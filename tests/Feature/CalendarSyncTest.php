@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->travelTo('2027-01-01 12:00:00');
+    // Zeitfenster festlegen, damit die Tests nicht von der .env abhängen (CI nutzt .env.example)
+    config(['calendar.sync_past_days' => 90, 'calendar.sync_future_days' => 365]);
     $this->group = Group::factory()->withCalendar()->create();
 });
 
