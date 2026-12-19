@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Models;
+
+use App\Services\LocationMatcher;
+use App\Support\WebUrl;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $group_id
+ * @property int|null $location_id
+ * @property string $uid
+ * @property string $instance_key
+ * @property string $title
+ * @property string|null $description
+ * @property string|null $location_raw
+ * @property string|null $url
+ * @property Carbon $starts_at
+ * @property Carbon|null $ends_at
+ * @property bool $all_day
+ * @property string|null $status
+ * @property string|null $recurrence
+ * @property-read Group $group
+ * @property-read Location|null $location
+ * @property-read Collection<int, Tag> $tags
+ */
+class Event extends Model
+{
+    protected $fillable = [
+        'group_id',
+        'location_id',
+        'uid',
+        'instance_key',
+        'title',
+        'description',
+        'location_raw',
+        'url',
+        'starts_at',
+        'ends_at',
+        'all_day',
+        'status',
+        'recurrence',
+    ];
+
+    /**
+     * Link des Termins, nur mit http(s) (auch für vor der Prüfung gespeicherte Daten).
+     */
+    public function link(): ?string
+    {
+        return WebUrl::sanitize($this->url);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'all_day' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // Ortsangabe automatisch zuordnen, sofern kein Ort ausdrücklich gesetzt wurde.
+        // (Die Synchronisation ordnet per Upsert gesammelt zu und umgeht dies.)
+        static::saving(function (Event $event) {
+            if ($event->isDirty('location_raw') && ! $event->isDirty('location_id')) {
+                $event->location_id = app(LocationMatcher::class)->match($event->location_raw);
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
+
+    /**
+     * @return BelongsTo<Location, $this>
+     */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * Termine, die sich mit dem Zeitraum [$from, $to) überschneiden.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopeBetween(Builder $query, Carbon $from, Carbon $to): void
+    {
+        $query->where('starts_at', '<', $to)
+            ->where(function (Builder $q) use ($from) {
+                $q->where('ends_at', '>', $from)
+                    ->orWhere(fn (Builder $q) => $q->whereNull('ends_at')->where('starts_at', '>=', $from));
+            });
+    }
+
+    public const STATUS_CANCELLED = 'CANCELLED';
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
+    }
+
+    /**
+     * Nicht abgesagte Termine.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopeNotCancelled(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('status')->orWhere('status', '!=', self::STATUS_CANCELLED));
+    }
+
+    /**
+     * Abgesagte Termine nur, solange sie nicht vorbei sind.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopeWithoutPastCancelled(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->notCancelled()->orWhere(fn (Builder $q) => $q->upcoming()));
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    public function scopeUpcoming(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where('ends_at', '>=', now())
+            ->orWhere(fn (Builder $q) => $q->whereNull('ends_at')->where('starts_at', '>=', now()->startOfDay())));
+    }
+
+    /**
+     * Anstehende Termine öffentlicher Gruppen mit allem, was eine Liste braucht.
+     *
+     * @param  Builder<Event>  $query
+     */
+    public function scopeUpcomingPublic(Builder $query): void
+    {
+        $query->upcoming()
+            ->whereHas('group', fn (Builder $q) => $q->where('is_public', true))
+            ->with(['group', 'location', 'tags' => fn ($q) => $q->visible()->orderBy('name')])
+            ->orderBy('starts_at')
+            ->orderBy('id');
+    }
+}

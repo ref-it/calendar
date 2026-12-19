@@ -1,0 +1,581 @@
+import { Calendar } from '@fullcalendar/core';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import listPlugin from '@fullcalendar/list';
+import deLocale from '@fullcalendar/core/locales/de';
+// MapLibre wird erst geladen, wenn eine Karte angezeigt wird.
+let mapLib = null;
+const loadMap = async () => (mapLib ??= await import('./map'));
+import { mapsAllowed } from './consent';
+import { component } from './alpine';
+
+const FILTER_KEYS = ['groups', 'locations', 'tags', 'q'];
+
+const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
+    weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+const shortFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Zeitraum eines Termins in lesbarer Form, z. B.
+ * "Fr., 18. Dezember 2026, 19:00–21:00" oder "18.–20. Dezember 2026".
+ */
+export function formatRange(start, end, allDay) {
+    if (allDay) {
+        // FullCalendar liefert bei ganztägigen Terminen ein exklusives Ende.
+        const last = end ? new Date(end.getTime() - 86400000) : start;
+
+        return last > start ? dateFormat.formatRange(start, last) : dateFormat.format(start);
+    }
+
+    return end && end > start ? dateTimeFormat.formatRange(start, end) : dateTimeFormat.format(start);
+}
+
+function node(tag, attrs = {}, ...children) {
+    const element = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+        element.setAttribute(key, value);
+    }
+    element.append(...children.filter((child) => child != null && child !== ''));
+
+    return element;
+}
+
+/**
+ * Inhalt eines Termins in Listenansichten: Titel und eine Zeile mit Ort, Gruppe
+ * und Tags, jeweils mit Icon. Ort und Gruppe verlinken auf ihre Seiten, Tags auf
+ * den nach ihnen gefilterten Kalender.
+ */
+const META_ICONS = {
+    // Lucide: map-pin, users, tags
+    Wo: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    Wer: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+    Was: '<path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>',
+};
+
+const ICONS = {
+    ...META_ICONS,
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    // Lucide: map-pin-house (Adresse)
+    address: '<path d="M15 22a1 1 0 0 1-1-1v-4a1 1 0 0 1 .445-.832l3-2a1 1 0 0 1 1.11 0l3 2A1 1 0 0 1 22 17v4a1 1 0 0 1-1 1z"/><path d="M18 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 .601.2"/><path d="M18 22v-3"/><circle cx="10" cy="10" r="3"/>',
+    // Lucide: text
+    text: '<path d="M15 18H3"/><path d="M17 6H3"/><path d="M21 12H3"/>',
+};
+
+/** Lucide-Icon als SVG-Element (Pfade aus ICONS, nur feste Zeichenketten) */
+function svgIcon(name, className = 'mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500') {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [key, value] of Object.entries({
+        viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: className,
+    })) {
+        icon.setAttribute(key, value);
+    }
+    icon.innerHTML = ICONS[name];
+
+    return icon;
+}
+
+const metaIcon = (label) => svgIcon(label);
+
+function listEventContent(event, config) {
+    const props = event.extendedProps;
+    const anchor = (href, text) => {
+        if (!href) {
+            return text;
+        }
+        const attrs = { href, class: 'fc-list-meta-link transition-colors hover:text-accent-content' };
+        if (config.embed) {
+            Object.assign(attrs, { target: '_blank', rel: 'noopener' });
+        }
+
+        return node('a', attrs, text);
+    };
+    const filtered = (key, slug) => {
+        if (!config.homeUrl || !slug) return null;
+        const url = new URL(config.homeUrl, window.location.href);
+        url.searchParams.set(`${key}[0]`, slug);
+
+        return url.toString();
+    };
+
+    const meta = [];
+    const where = props.location ? anchor(props.location.page, props.location.name) : props.locationRaw;
+    if (where) meta.push(['Wo', [where]]);
+    if (props.group) meta.push(['Wer', [anchor(props.group.page, props.group.name)]]);
+    if (props.tags?.length) meta.push(['Was', props.tags.map((tag) => anchor(filtered('tags', tag.slug), tag.name))]);
+
+    const line = node('div', { class: 'flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-zinc-600 dark:text-zinc-300' });
+    meta.forEach(([label, values]) => {
+        const item = node('span', { class: 'inline-flex items-start gap-1.5' },
+            metaIcon(label),
+            node('span', { class: 'sr-only' }, `${label}: `),
+        );
+        const text = node('span');
+        values.forEach((value, i) => text.append(...(i > 0 ? [', ', value] : [value])));
+        item.append(text);
+        line.append(item);
+    });
+
+    // In der Einbettung klappen die Details unter dem Termin auf (statt Modal)
+    const inline = config.embed;
+    const heading = props.cancelled
+        ? node('span', { class: 'flex flex-wrap items-center gap-2' },
+            node('span', { class: 'line-through decoration-1' }, event.title), cancelledBadge())
+        : event.title;
+    const title = node('div', { class: 'font-semibold text-zinc-900 dark:text-white' }, heading);
+    if (inline) {
+        // Pfeil rechts zeigt, dass sich der Termin aufklappen lässt
+        title.classList.add('flex', 'items-center', 'justify-between', 'gap-3');
+        title.append(svgIcon('chevron', `size-4 shrink-0 text-zinc-400 transition-transform dark:text-zinc-500 ${props.expanded ? 'rotate-180' : ''}`));
+    }
+
+    return {
+        domNodes: [node('div', { class: 'space-y-0.5' },
+            title,
+            meta.length ? line : null,
+            inline && props.expanded ? inlineDetails(event) : null,
+        )],
+    };
+}
+
+/** Kennzeichnung abgesagter Termine (Text, nicht nur Durchstreichen) */
+const cancelledBadge = () => node('span', { class: 'inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/20 dark:text-red-300' }, 'Abgesagt');
+
+
+/**
+ * Aufgeklappte Details eines Termins in der Einbettung: Zeitraum, Adresse und
+ * Beschreibung.
+ */
+function inlineDetails(event) {
+    const props = event.extendedProps;
+    const row = (icon, ...content) => node('div', { class: 'flex items-start gap-2.5' },
+        svgIcon(icon), node('div', { class: 'min-w-0' }, ...content));
+
+    return node('div', { class: 'mt-3 cursor-auto space-y-3 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
+        row('clock', formatRange(event.start, event.end, event.allDay)),
+        props.location?.address ? row('address', props.location.address) : null,
+        props.description ? row('text', node('div', { class: 'whitespace-pre-line break-words' }, props.description)) : null,
+    );
+}
+
+/**
+ * Durchsuchbare Filterliste (Gruppen, Orte). key: Livewire-Eigenschaft mit den
+ * ausgewählten Slugs, items: [{ name, slug }]; ausgewählte Einträge bleiben bei jeder Suche sichtbar.
+ */
+component('filterList', (key, items) => ({
+    term: '',
+    normalize: (text) => text.toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+    visible(name, slug) {
+        return this.term.trim() === ''
+            || this.normalize(name).includes(this.normalize(this.term.trim()))
+            || (this.$wire[key] ?? []).includes(slug);
+    },
+    get empty() {
+        return items.every(({ name, slug }) => !this.visible(name, slug));
+    },
+}));
+
+/**
+ * Alpine-Komponente für die öffentliche Kalenderansicht und die Einbettung.
+ *
+ * config:
+ *  feedUrl     URL des JSON-Feeds
+ *  view        Startansicht (listUpcoming: alle Termine ab heute, ohne Navigation)
+ *  upcomingDays  Zeitraum der Ansicht listUpcoming in Tagen
+ *  homeUrl     öffentlicher Kalender; Ziel der Links auf Ort, Gruppe und Tags in Listen
+ *  header      Navigationsleiste anzeigen
+ *  groups/locations/tags  feste Vorauswahl (Einbettung)
+ *  livewire    Filter aus den Livewire-Eigenschaften übernehmen
+ *  embed       Höhe an die einbettende Seite melden
+ */
+const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false };
+
+component('calendarView', (config) => ({
+    filters: {
+        groups: [...(config.groups ?? [])],
+        locations: [...(config.locations ?? [])],
+        tags: [...(config.tags ?? [])],
+        q: '',
+    },
+    fixed: {
+        groups: [...(config.groups ?? [])],
+        locations: [...(config.locations ?? [])],
+        tags: [...(config.tags ?? [])],
+    },
+    mode: 'calendar',
+    embedded: !!config.embed,
+    loading: false,
+    failed: false,
+    events: [],
+    selected: null,
+    calendar: null,
+    overview: null,
+    overviewMarkers: [],
+    detailMap: null,
+    refetchTimer: null,
+
+    init() {
+        const mobile = window.matchMedia('(max-width: 767px)').matches;
+        const view = mobile && config.view === 'dayGridMonth' ? 'listMonth' : config.view;
+        // Die Liste ab heute hat keinen Zeitraum zum Blättern.
+        const upcoming = view === 'listUpcoming';
+
+        this.calendar = new Calendar(this.$refs.calendar, {
+            plugins: [dayGridPlugin, timeGridPlugin, listPlugin],
+            locale: deLocale,
+            initialView: view || 'dayGridMonth',
+            headerToolbar: config.header === false || upcoming ? false : {
+                left: 'prev,next today',
+                center: 'title',
+                right: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
+            },
+            buttonText: { listMonth: 'Liste' },
+            views: {
+                listUpcoming: {
+                    type: 'list',
+                    visibleRange: (now) => {
+                        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                        const end = new Date(start);
+                        end.setDate(end.getDate() + (config.upcomingDays ?? 365));
+
+                        return { start, end };
+                    },
+                    noEventsText: 'Keine anstehenden Termine',
+                    displayEventEnd: false,
+                },
+                list: {
+                    listDayFormat: { weekday: 'long', day: 'numeric', month: 'long' },
+                    listDaySideFormat: { year: 'numeric' },
+                    eventContent: (arg) => listEventContent(arg.event, config),
+                },
+            },
+            height: 'auto',
+            firstDay: 1,
+            nowIndicator: true,
+            dayMaxEvents: 4,
+            // Datum als Link zur Tagesansicht, nicht in der Einbettung
+            navLinks: !config.embed,
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
+            noEventsText: 'Keine Termine in diesem Zeitraum',
+            events: (info, success, failure) => this.fetchEvents(info).then(success, failure),
+            loading: (state) => (this.loading = state),
+            eventClick: (info) => {
+                info.jsEvent.preventDefault();
+
+                this.activate(info.event, info.view);
+            },
+            eventDidMount: (info) => {
+                // Listenzeilen per Tastatur bedienbar (Enter/Leertaste)
+                if (info.view.type.startsWith('list')) {
+                    info.el.tabIndex = 0;
+                    info.el.dataset.eventId = info.event.id;
+                    if (config.embed) {
+                        info.el.setAttribute('aria-expanded', String(!!info.event.extendedProps.expanded));
+                    }
+                    info.el.addEventListener('keydown', (event) => {
+                        if (event.target === info.el && (event.key === 'Enter' || event.key === ' ')) {
+                            event.preventDefault();
+                            // info.event ist nach dem Neuzeichnen veraltet
+                            this.activate(this.calendar.getEventById(info.event.id) ?? info.event, info.view, true);
+                        }
+                    });
+                }
+                const location = info.event.extendedProps.location?.name ?? info.event.extendedProps.locationRaw;
+                const cancelled = info.event.extendedProps.cancelled ? 'Abgesagt: ' : '';
+                info.el.setAttribute('title', cancelled + [info.event.title, location].filter(Boolean).join(' – '));
+            },
+        });
+
+        // Links in Listenzeilen (Ort, Gruppe, Tags) normal öffnen.
+        // FullCalendar würde sonst den ersten Link der Zeile aufrufen.
+        this.$refs.calendar.addEventListener('click', (event) => {
+            if (event.target.closest('.fc-list-meta-link')) {
+                event.stopPropagation();
+            }
+        }, true);
+
+        this.calendar.render();
+        this.$watch('mode', (mode) => this.showMode(mode));
+
+        if (config.livewire) {
+            for (const key of FILTER_KEYS) {
+                this.filters[key] = this.$wire[key] ?? this.filters[key];
+                this.$wire.$watch(key, (value) => {
+                    this.filters[key] = value;
+                    this.refetch();
+                });
+            }
+            this.calendar.refetchEvents();
+        }
+
+        if (config.embed && window.parent !== window) {
+            const report = () => window.parent.postMessage(
+                { type: 'calendar-embed:height', height: document.documentElement.scrollHeight },
+                '*',
+            );
+            new ResizeObserver(report).observe(document.body);
+        }
+    },
+
+    destroy() {
+        this.calendar?.destroy();
+        this.overview?.remove();
+        this.detailMap?.remove();
+    },
+
+    // Für die Termindetails: der gewählte Termin, ohne Auswahl ein leerer, damit
+    // die Ausdrücke in der Vorlage ohne ?. auskommen (CSP-sicheres Alpine).
+    get detail() {
+        return this.selected ?? EMPTY_DETAIL;
+    },
+
+    get detailHasMap() {
+        return this.detail.location != null && this.detail.location.lat != null;
+    },
+
+    closeDetails() {
+        this.detailMap?.remove();
+        this.detailMap = null;
+    },
+
+    async fetchEvents(info) {
+        const params = new URLSearchParams({ start: info.startStr, end: info.endStr });
+
+        for (const key of ['groups', 'locations', 'tags']) {
+            if (this.filters[key]?.length) {
+                this.filters[key].forEach((slug, index) => params.set(`${key}[${index}]`, slug));
+            }
+        }
+
+        if (this.filters.q?.trim()) {
+            params.set('q', this.filters.q.trim());
+        }
+
+        try {
+            const response = await fetch(`${config.feedUrl}?${params}`, { headers: { Accept: 'application/json' } });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            this.events = await response.json();
+            this.failed = false;
+            this.renderOverview();
+
+            return this.events;
+        } catch (error) {
+            this.failed = true;
+            throw error;
+        }
+    },
+
+    refetch() {
+        clearTimeout(this.refetchTimer);
+        this.refetchTimer = setTimeout(() => this.calendar.refetchEvents(), 150);
+    },
+
+    // Filter-Pills der Einbettung
+    isActive(key, slug) {
+        return this.filters[key].includes(slug);
+    },
+
+    toggle(key, slug) {
+        const list = this.filters[key];
+        this.filters[key] = list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug];
+
+        // Leere Auswahl = Ausgangsauswahl der Einbettung
+        if (this.filters[key].length === 0) {
+            this.filters[key] = [...this.fixed[key]];
+        }
+
+        this.refetch();
+    },
+
+    reset(key) {
+        this.filters[key] = [...this.fixed[key]];
+        this.refetch();
+    },
+
+    /**
+     * Termin anzeigen: in Listen der Einbettung aufklappen, sonst Modal. Ein
+     * Modal läge in hohen iframes (automatische Höhe) oft außerhalb des
+     * sichtbaren Bereichs.
+     */
+    activate(event, view, keyboard = false) {
+        if (!(config.embed && view.type.startsWith('list'))) {
+            this.open(event);
+
+            return;
+        }
+
+        event.setExtendedProp('expanded', !event.extendedProps.expanded);
+        // FullCalendar zeichnet die Zeile neu: Zustand setzen, Fokus behalten
+        this.$nextTick(() => {
+            const row = this.calendar.el.querySelector(`[data-event-id="${CSS.escape(event.id)}"]`);
+            row?.setAttribute('aria-expanded', String(!!event.extendedProps.expanded));
+            if (keyboard) {
+                row?.focus();
+            }
+        });
+    },
+
+    open(event) {
+        const props = event.extendedProps;
+
+        this.selected = {
+            title: event.title,
+            when: formatRange(event.start, event.end, event.allDay),
+            group: props.group ?? {},
+            location: props.location,
+            locationRaw: props.locationRaw,
+            description: props.description,
+            link: props.link,
+            cancelled: !!props.cancelled,
+            tags: props.tags ?? [],
+        };
+
+        if (this.overview) {
+            this.overviewMarkers.forEach((m) => m.getPopup()?.remove());
+        }
+
+        this.$flux.modal('event-details').show();
+        this.$nextTick(() => this.renderDetailMap());
+    },
+
+    async renderDetailMap() {
+        this.detailMap?.remove();
+        this.detailMap = null;
+
+        // Das Flux-Modal hat ein eigenes Alpine-Scope, daher kein x-ref.
+        const container = document.getElementById('event-detail-map');
+        const location = this.selected?.location;
+        if (!location || location.lat == null || location.lng == null || !container) {
+            return;
+        }
+
+        // Erst nach Zustimmung laden; inzwischen kann ein anderer Termin gewählt sein.
+        const token = (this.detailToken = (this.detailToken ?? 0) + 1);
+        await mapsAllowed();
+        if (token !== this.detailToken) {
+            return;
+        }
+
+        const { createMap, marker } = await loadMap();
+        const point = [location.lng, location.lat];
+        this.detailMap = createMap(container, { center: point, zoom: 15, cooperativeGestures: true });
+        marker(this.selected.group?.color).setLngLat(point).addTo(this.detailMap);
+    },
+
+    // Kartenansicht: alle Orte mit Terminen im angezeigten Zeitraum
+    async showMode(mode) {
+        if (mode === 'map') {
+            await mapsAllowed();
+            const { createMap } = await loadMap();
+            this.$nextTick(() => {
+                this.overview ??= createMap(this.$refs.overview);
+                this.renderOverview(true);
+            });
+        }
+    },
+
+    mapLocations() {
+        const byLocation = new Map();
+
+        for (const event of this.events) {
+            const location = event.extendedProps.location;
+            // abgesagte Termine nicht auf der Karte
+            if (event.extendedProps.cancelled || !location || location.lat == null || location.lng == null) continue;
+
+            if (!byLocation.has(location.slug)) {
+                byLocation.set(location.slug, { location, events: [] });
+            }
+            byLocation.get(location.slug).events.push(event);
+        }
+
+        return [...byLocation.values()];
+    },
+
+    renderOverview(fit = false) {
+        if (!this.overview || !mapLib) return;
+
+        const { el, fitTo, marker, popup } = mapLib;
+        this.overviewMarkers.forEach((m) => m.remove());
+        const entries = this.mapLocations();
+
+        this.overviewMarkers = entries.map(({ location, events }) => {
+            const items = events.slice(0, 8).map((event) => el('li', {},
+                el('button', {
+                    type: 'button',
+                    class: 'text-left hover:underline',
+                    onclick: () => this.open(this.calendar.getEventById(event.id) ?? toCalendarEvent(event)),
+                },
+                el('span', { class: 'text-zinc-500' }, shortFormat.format(new Date(event.start)) + ' · '),
+                event.title),
+            ));
+
+            const content = el('div', { class: 'text-sm text-zinc-800 space-y-1' },
+                el('div', { class: 'font-semibold' }, location.name),
+                location.address ? el('div', { class: 'text-zinc-500' }, location.address) : null,
+                el('ul', { class: 'space-y-0.5 pt-1' }, items),
+                events.length > 8 ? el('div', { class: 'text-zinc-500' }, `… und ${events.length - 8} weitere`) : null,
+            );
+
+            return marker(events[0].backgroundColor)
+                .setLngLat([location.lng, location.lat])
+                .setPopup(popup(content))
+                .addTo(this.overview);
+        });
+
+        if (fit) {
+            const points = entries.map(({ location }) => [location.lng, location.lat]);
+            const apply = () => fitTo(this.overview, points);
+            this.overview.loaded() ? apply() : this.overview.once('load', apply);
+        }
+    },
+
+    get mappedCount() {
+        return this.mapLocations().length;
+    },
+}));
+
+function toCalendarEvent(raw) {
+    return {
+        ...raw,
+        start: new Date(raw.start),
+        end: raw.end ? new Date(raw.end) : null,
+        extendedProps: raw.extendedProps,
+    };
+}
+
+/**
+ * Karte mit einem Ort (Seite eines Orts); lädt erst nach Zustimmung.
+ */
+component('locationMap', (lat, lng) => ({
+    map: null,
+
+    init() {
+        mapsAllowed().then(async () => {
+            const { createMap, marker } = await loadMap();
+            this.map = createMap(this.$refs.map, { center: [lng, lat], zoom: 15, cooperativeGestures: true });
+            marker('#dc2626').setLngLat([lng, lat]).addTo(this.map);
+        });
+    },
+
+    destroy() {
+        this.map?.remove();
+    },
+}));
+
+/**
+ * Filterspalte: auf großen Bildschirmen offen, sonst über „Filter“ aufklappbar.
+ */
+component('filterPanel', () => ({
+    open: window.matchMedia('(min-width: 1024px)').matches,
+
+    toggle() {
+        this.open = !this.open;
+    },
+}));

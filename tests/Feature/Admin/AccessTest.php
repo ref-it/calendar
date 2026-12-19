@@ -1,0 +1,25 @@
+<?php
+
+use App\Models\Group;
+use App\Models\Location;
+
+test('admin pages require login', function (string $url) {
+    $this->get($url)->assertRedirect('/login');
+})->with(['/admin', '/admin/groups', '/admin/locations', '/admin/events', '/admin/tags', '/admin/embed']);
+
+test('admin pages are displayed', function (string $url, string $text) {
+    actingAsAdmin();
+    $group = Group::factory()->create(['name' => 'Chor']);
+    Location::factory()->create(['name' => 'Gemeindesaal', 'latitude' => 52.5, 'longitude' => 13.4]);
+    $group->events()->create(['uid' => 'a', 'instance_key' => 'a', 'title' => 'Chorprobe', 'location_raw' => 'Unbekannter Ort', 'starts_at' => now()->addDay()]);
+
+    $this->get($url)->assertOk()->assertSee($text);
+})->with([
+    ['/admin', 'Chorprobe'],
+    ['/admin/groups', 'Chor'],
+    ['/admin/locations', 'Unbekannter Ort'],
+    ['/admin/events', 'Chorprobe'],
+    ['/admin/tags', 'Tags'],
+    ['/admin/embed', 'iframe'],
+    ['/admin/legal', 'Markdown'],
+]);

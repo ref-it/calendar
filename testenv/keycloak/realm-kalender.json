@@ -1,0 +1,86 @@
+{
+  "realm": "kalender",
+  "enabled": true,
+  "displayName": "Kalender Testumgebung",
+  "registrationAllowed": false,
+  "groups": [
+    {
+      "name": "kalender-admins"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@example.org",
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/kalender-admins"
+      ]
+    },
+    {
+      "username": "gast",
+      "enabled": true,
+      "email": "gast@example.org",
+      "emailVerified": true,
+      "firstName": "Gerd",
+      "lastName": "Gast",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "gast",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "kalender",
+      "name": "Kalender",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "kalender-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8000/*",
+        "backchannel.logout.url": "http://localhost:8000/auth/oidc/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
+      "frontchannelLogout": false
+    }
+  ]
+}

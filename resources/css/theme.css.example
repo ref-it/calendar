@@ -1,0 +1,18 @@
+/*
+ * Farbschema. Wird beim ersten "npm run build" bzw. "npm run dev" nach
+ * resources/css/theme.css kopiert (nicht im Repository) und kann dort angepasst
+ * werden. accent: Schaltflächen, ausgewählte Filter, Links, heutiger Tag.
+ */
+@theme {
+    --color-accent: var(--color-sky-700);
+    --color-accent-content: var(--color-sky-700);
+    --color-accent-foreground: var(--color-white);
+}
+
+@layer theme {
+    .dark {
+        --color-accent: var(--color-yellow-400);
+        --color-accent-content: var(--color-yellow-300);
+        --color-accent-foreground: var(--color-yellow-950);
+    }
+}

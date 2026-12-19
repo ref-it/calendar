@@ -1,0 +1,134 @@
+<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav">
+ <d:response>
+  <d:href>/remote.php/dav/calendars/user/chor/probe.ics</d:href>
+  <d:propstat>
+   <d:prop>
+    <d:getetag>"1"</d:getetag>
+    <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Nextcloud//Test//DE
+BEGIN:VEVENT
+UID:probe@example.org
+DTSTAMP:20261201T000000Z
+DTSTART;TZID=Europe/Berlin:20270104T193000
+DTEND;TZID=Europe/Berlin:20270104T213000
+RRULE:FREQ=WEEKLY;COUNT=4
+EXDATE;TZID=Europe/Berlin:20270111T193000
+SUMMARY:Chorprobe
+DESCRIPTION:Bitte Noten mitbringen.
+LOCATION:Gemeindesaal\, Kirchplatz 1
+CATEGORIES:Probe,Chor
+URL:https://example.org/chor
+END:VEVENT
+BEGIN:VEVENT
+UID:probe@example.org
+DTSTAMP:20261201T000000Z
+RECURRENCE-ID;TZID=Europe/Berlin:20270118T193000
+DTSTART;TZID=Europe/Berlin:20270118T200000
+DTEND;TZID=Europe/Berlin:20270118T220000
+SUMMARY:Chorprobe (später)
+LOCATION:Gemeindesaal
+CATEGORIES:Probe
+END:VEVENT
+BEGIN:VEVENT
+UID:probe@example.org
+DTSTAMP:20261201T000000Z
+RECURRENCE-ID;TZID=Europe/Berlin:20270125T193000
+DTSTART;TZID=Europe/Berlin:20270125T193000
+DTEND;TZID=Europe/Berlin:20270125T213000
+SUMMARY:Chorprobe
+DESCRIPTION:Bitte Noten mitbringen.
+LOCATION:Gemeindesaal\, Kirchplatz 1
+CATEGORIES:Probe,Chor
+URL:https://example.org/chor
+STATUS:CANCELLED
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+   </d:prop>
+   <d:status>HTTP/1.1 200 OK</d:status>
+  </d:propstat>
+ </d:response>
+ <d:response>
+  <d:href>/remote.php/dav/calendars/user/chor/freizeit.ics</d:href>
+  <d:propstat>
+   <d:prop>
+    <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Nextcloud//Test//DE
+BEGIN:VEVENT
+UID:freizeit@example.org
+DTSTAMP:20261201T000000Z
+DTSTART;VALUE=DATE:20270206
+DTEND;VALUE=DATE:20270208
+SUMMARY:Chorfreizeit
+LOCATION:Jugendherberge am See
+CATEGORIES:Ausflug
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+   </d:prop>
+  </d:propstat>
+ </d:response>
+ <d:response>
+  <d:href>/remote.php/dav/calendars/user/chor/abgesagt.ics</d:href>
+  <d:propstat>
+   <d:prop>
+    <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:abgesagt@example.org
+DTSTAMP:20261201T000000Z
+DTSTART:20270120T180000Z
+DTEND:20270120T190000Z
+SUMMARY:Abgesagt
+STATUS:CANCELLED
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+   </d:prop>
+  </d:propstat>
+ </d:response>
+ <d:response>
+  <d:href>/remote.php/dav/calendars/user/chor/privat.ics</d:href>
+  <d:propstat>
+   <d:prop>
+    <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:privat@example.org
+DTSTAMP:20261201T000000Z
+DTSTART:20270121T180000Z
+DTEND:20270121T190000Z
+SUMMARY:Privater Termin
+CLASS:PRIVATE
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+   </d:prop>
+  </d:propstat>
+ </d:response>
+ <d:response>
+  <d:href>/remote.php/dav/calendars/user/chor/vertraulich.ics</d:href>
+  <d:propstat>
+   <d:prop>
+    <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:vertraulich@example.org
+DTSTAMP:20261201T000000Z
+DTSTART:20270122T180000Z
+DTEND:20270122T190000Z
+SUMMARY:Geheimes Treffen
+DESCRIPTION:Geheim
+LOCATION:Gemeindesaal
+CLASS:CONFIDENTIAL
+CATEGORIES:Intern
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+   </d:prop>
+  </d:propstat>
+ </d:response>
+</d:multistatus>

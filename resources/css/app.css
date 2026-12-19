@@ -1,0 +1,270 @@
+@import 'tailwindcss';
+@import '@fontsource/adwaita-sans/400.css';
+@import '@fontsource/adwaita-sans/500.css';
+@import '@fontsource/adwaita-sans/600.css';
+@import '@fontsource/adwaita-sans/700.css';
+@import '../../vendor/livewire/flux/dist/flux.css';
+/* Farbschema (accent), Vorlage: theme.css.example */
+@import './theme.css';
+
+@source "../views";
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'Adwaita Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-zinc-50: #fafafa;
+    --color-zinc-100: #f5f5f5;
+    --color-zinc-200: #e5e5e5;
+    --color-zinc-300: #d4d4d4;
+    --color-zinc-400: #a3a3a3;
+    --color-zinc-500: #737373;
+    --color-zinc-600: #525252;
+    --color-zinc-700: #404040;
+    --color-zinc-800: #262626;
+    --color-zinc-900: #171717;
+    --color-zinc-950: #0a0a0a;
+}
+
+@layer base {
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+[data-flux-field] {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply  !mb-0 !leading-tight;
+}
+
+input:focus[data-flux-control],
+textarea:focus[data-flux-control],
+select:focus[data-flux-control] {
+    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+}
+
+/* \[:where(&)\]:size-4 {
+    @apply size-4;
+} */
+
+/* ------------------------------------------------------------------ */
+/* FullCalendar an Flux/Tailwind anpassen                               */
+/* ------------------------------------------------------------------ */
+
+.fc {
+    --fc-border-color: var(--color-zinc-200);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: var(--color-zinc-50);
+    --fc-list-event-hover-bg-color: var(--color-zinc-100);
+    --fc-today-bg-color: color-mix(in oklab, var(--color-accent) 8%, transparent);
+    --fc-button-bg-color: white;
+    --fc-button-border-color: var(--color-zinc-200);
+    --fc-button-text-color: var(--color-zinc-800);
+    --fc-button-hover-bg-color: var(--color-zinc-50);
+    --fc-button-hover-border-color: var(--color-zinc-300);
+    --fc-button-active-bg-color: var(--color-accent);
+    --fc-button-active-border-color: var(--color-accent);
+    --fc-now-indicator-color: var(--color-red-500);
+    font-size: 0.875rem;
+}
+
+.dark .fc {
+    --fc-border-color: var(--color-zinc-700);
+    --fc-neutral-bg-color: var(--color-zinc-800);
+    --fc-list-event-hover-bg-color: var(--color-zinc-700);
+    --fc-button-bg-color: var(--color-zinc-800);
+    --fc-button-border-color: var(--color-zinc-600);
+    --fc-button-text-color: var(--color-zinc-100);
+    --fc-button-hover-bg-color: var(--color-zinc-700);
+    --fc-button-hover-border-color: var(--color-zinc-500);
+}
+
+.fc .fc-toolbar-title {
+    @apply text-lg font-semibold;
+}
+
+.fc .fc-button {
+    @apply rounded-lg px-3 py-1.5 text-sm font-medium shadow-xs capitalize;
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active {
+    color: var(--color-accent-foreground);
+}
+
+.fc .fc-button:focus,
+.fc .fc-button-primary:focus {
+    box-shadow: none !important;
+}
+
+.fc .fc-event {
+    @apply cursor-pointer;
+}
+
+.fc .fc-daygrid-event {
+    @apply rounded-md px-1;
+}
+
+.fc .fc-list-event-title,
+.fc .fc-list-event-time {
+    @apply text-zinc-800 dark:text-zinc-100;
+}
+
+/* Einbettung: Listen ohne seitlichen Rahmen (das iframe hat oft schon einen) */
+.calendar-embed .fc .fc-list,
+.calendar-embed .fc .fc-list-table :is(td, th) {
+    border-left-width: 0;
+    border-right-width: 0;
+}
+
+/* Tagesüberschriften in Listen bleiben beim Scrollen deckend über den Terminen.
+   --calendar-sticky-top: Höhe eines fixierten Seitenkopfs darüber */
+.fc .fc-list-sticky .fc-list-day > * {
+    top: var(--calendar-sticky-top, 0);
+    z-index: 2;
+    background: var(--fc-neutral-bg-color);
+}
+
+/* Tabellenrahmen wandern beim Fixieren nicht mit. Die Linie unter der
+   Tagesüberschrift ist daher ein eigenes Element in der Zelle (box-shadow an
+   Tabellenzellen zeichnet Firefox nicht); der Tabellenrahmen an dieser Stelle
+   entfällt, sonst ergäben beide je nach Position eine doppelte Linie. */
+.fc .fc-list-day > * {
+    border-bottom-width: 0;
+}
+
+.fc .fc-list-day + tr > * {
+    border-top-width: 0;
+}
+
+.fc .fc-list-day > *::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--fc-border-color);
+}
+
+/* Abgesagte Termine in Monats- und Wochenansicht: blass und durchgestrichen
+   (in Listen zusätzlich mit Hinweis „Abgesagt“, siehe calendar.js) */
+.fc .is-cancelled:not(.fc-list-event) {
+    opacity: 0.55;
+}
+
+.fc .is-cancelled:not(.fc-list-event) .fc-event-title {
+    @apply line-through;
+}
+
+/* Links auf Ort, Gruppe und Tags: beim Überfahren in der Akzentfarbe
+   (FullCalendar setzt sonst color: inherit mit höherer Spezifität) */
+.fc .fc-list-event-title a.fc-list-meta-link:hover,
+.fc .fc-list-event-title a.fc-list-meta-link:focus-visible {
+    color: var(--color-accent-content);
+}
+
+/* Listenzeilen sind per Tastatur fokussierbar. FullCalendars Fokus-Overlay
+   (.fc-event:focus::before/::after) bleibt bei Tabellenzeilen nicht in der
+   Zeile und legt sich über die ganze Seite; stattdessen ein Fokusrahmen. */
+.fc .fc-list-event:focus::before,
+.fc .fc-list-event:focus::after {
+    display: none;
+}
+
+.fc .fc-list-event:focus {
+    outline: none;
+}
+
+.fc .fc-list-event:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+/* Links in Listen nie unterstreichen. FullCalendar unterstreicht bei Terminen
+   mit URL beim Überfahren der Zeile alle Links (.fc-event-forced-url:hover a). */
+.fc .fc-list-event a,
+.fc .fc-list-event:hover a {
+    text-decoration: none !important;
+}
+
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number,
+.fc .fc-list-day-text,
+.fc .fc-list-day-side-text {
+    @apply text-zinc-700 no-underline dark:text-zinc-200;
+}
+
+@media (max-width: 640px) {
+    .fc .fc-toolbar {
+        @apply flex-wrap gap-2;
+    }
+
+    .fc .fc-toolbar-title {
+        @apply text-base;
+    }
+}
+
+.maplibregl-popup-content {
+    @apply rounded-lg shadow-lg;
+}
+
+/* ------------------------------------------------------------------ */
+/* Backend-Navigation im Stil von GISELA                                */
+/* ------------------------------------------------------------------ */
+
+ui-sidebar ui-tooltip > a,
+ui-sidebar ui-tooltip > button {
+    @apply -mx-3! h-10! w-[calc(100%_+_1.5rem)]!;
+}
+
+ui-sidebar ui-tooltip > a > div:last-of-type,
+ui-sidebar ui-tooltip > button > div:last-of-type {
+    @apply text-base! font-medium! text-zinc-800 dark:text-white;
+}
+
+ui-sidebar ui-tooltip a svg,
+ui-sidebar ui-tooltip button svg {
+    @apply size-6!;
+}
+
+.breadcrumbs svg {
+    @apply text-zinc-400 dark:text-zinc-500;
+}
+
+.breadcrumbs div:last-of-type > div {
+    @apply text-zinc-600! dark:text-white/80!;
+}
+
+ui-toast-group {
+    @apply mt-[5.5rem]!;
+}
+
+/* Pill-Checkboxes (Filter) mit leicht abgerundeten statt runden Seiten */
+[data-flux-checkbox-pills] {
+    @apply rounded-md!;
+}
+
+/* Markdown der rechtlichen Texte */
+.legal-text {
+    @apply space-y-4 text-zinc-700 dark:text-zinc-300;
+
+    & h1, & h2 { @apply pt-2 text-lg font-semibold text-zinc-900 dark:text-white; }
+    & h3, & h4 { @apply font-semibold text-zinc-900 dark:text-white; }
+    /* wie flux:link */
+    & a { @apply font-medium text-[var(--color-accent-content)] underline decoration-[color-mix(in_oklab,var(--color-accent-content),transparent_80%)] underline-offset-[6px] hover:decoration-current; }
+    & ul { @apply list-disc space-y-1 ps-6; }
+    & ol { @apply list-decimal space-y-1 ps-6; }
+    & blockquote { @apply border-s-4 border-zinc-200 ps-4 dark:border-zinc-700; }
+}

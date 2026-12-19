@@ -1,0 +1,59 @@
+# Testumgebung: Keycloak (OIDC), Nextcloud (CalDAV), MariaDB und PostgreSQL.
+# Die App selbst läuft auf dem Host (siehe testenv/README.md), damit Browser und
+# App den Identity Provider unter derselben Adresse (localhost) erreichen.
+name: kalender-testenv
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    # Im Netz des Hosts (nur auf 127.0.0.1), damit Keycloak die App unter
+    # localhost:8000 für den Back-Channel-Logout erreicht
+    network_mode: host
+    command: start-dev --import-realm --http-host=127.0.0.1 --http-port=8080
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8080
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+
+  nextcloud:
+    image: docker.io/library/nextcloud:31-apache
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: Kalender-Test-2026
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost
+      OVERWRITECLIURL: http://localhost:8081
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - nextcloud:/var/www/html
+
+  mariadb:
+    image: docker.io/library/mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: kalender
+      MARIADB_USER: kalender
+      MARIADB_PASSWORD: kalender
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mariadb:/var/lib/mysql
+
+  postgres:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_DB: kalender
+      POSTGRES_USER: kalender
+      POSTGRES_PASSWORD: kalender
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+
+volumes:
+  nextcloud:
+  mariadb:
+  postgres:

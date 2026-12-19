@@ -1,0 +1,76 @@
+{{-- Termindetails; wird von der Kalenderansicht und der Einbettung genutzt (Daten aus Alpine: selected) --}}
+@php
+    // Links als Schaltflächen; <a> statt flux:button, weil href aus Alpine kommt
+    $buttonClass = 'inline-flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-800 shadow-xs hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600';
+@endphp
+<flux:modal name="event-details" class="w-full md:w-[36rem]" x-on:close="closeDetails()">
+    <div class="flex flex-col gap-5" x-show="selected">
+        <div class="space-y-2 pe-8">
+            <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">
+                <span class="size-3 rounded-full" :style="{ backgroundColor: detail.group.color }"></span>
+                <a :href="detail.group.page" :target="embedded ? '_blank' : null" class="hover:underline" x-text="detail.group.name"></a>
+            </div>
+            <flux:heading size="xl" level="2" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span x-text="detail.title" :class="detail.cancelled ? 'line-through decoration-2' : ''"></span>
+                <flux:badge x-show="detail.cancelled" color="red" size="sm">{{ __('Abgesagt') }}</flux:badge>
+            </flux:heading>
+            <template x-if="detail.tags.length">
+                <div class="flex flex-wrap gap-1 pt-1">
+                    <template x-for="tag in selected.tags" :key="tag.slug">
+                        <flux:badge size="sm"><span x-text="tag.name"></span></flux:badge>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <div class="flex items-start gap-3">
+            <flux:icon.clock variant="mini" class="mt-0.5 shrink-0 text-zinc-400" />
+            <span x-text="detail.when"></span>
+        </div>
+
+        <template x-if="detail.location || detail.locationRaw">
+            <div class="flex items-start gap-3">
+                <flux:icon.map-pin variant="mini" class="mt-0.5 shrink-0 text-zinc-400" />
+                <div class="min-w-0 space-y-1">
+                    <template x-if="selected.location">
+                        <div>
+                            <a :href="selected.location.page" :target="embedded ? '_blank' : null" class="font-medium hover:underline" x-text="selected.location.name"></a>
+                            <div class="text-sm text-zinc-500 dark:text-zinc-400" x-show="selected.location.address" x-text="selected.location.address"></div>
+                            <div class="mt-1 whitespace-pre-line text-sm text-zinc-600 dark:text-zinc-300" x-show="selected.location.description" x-text="selected.location.description"></div>
+                            <div class="mt-3 flex flex-wrap gap-2" x-show="selected.location.mapUrl || selected.location.url">
+                                <a class="{{ $buttonClass }}" x-show="selected.location.mapUrl" :href="selected.location.mapUrl" target="_blank" rel="noopener">
+                                    <flux:icon.map variant="micro" />
+                                    {{ __('In OpenStreetMap öffnen') }}
+                                </a>
+                                <a class="{{ $buttonClass }}" x-show="selected.location.url" :href="selected.location.url" target="_blank" rel="noopener">
+                                    <flux:icon.globe variant="micro" />
+                                    {{ __('Website des Orts') }}
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="!selected.location">
+                        <div x-text="selected.locationRaw"></div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <div x-show="detailHasMap" class="relative h-48 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <div id="event-detail-map" class="size-full"></div>
+            <x-map-consent />
+        </div>
+
+        <div x-show="detail.description" class="max-h-72 overflow-y-auto whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300" x-text="detail.description"></div>
+
+        {{-- ohne Link kein leerer Block (sonst bleibt unten zusätzlicher Abstand) --}}
+        <template x-if="detail.link">
+            <div class="flex gap-2">
+                <a :href="selected.link" target="_blank" rel="noopener" class="{{ $buttonClass }}">
+                    {{ __('Weitere Informationen') }}
+                    <flux:icon.external-link variant="micro" />
+                </a>
+            </div>
+        </template>
+    </div>
+</flux:modal>

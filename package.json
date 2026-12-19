@@ -1,0 +1,24 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "theme": "node -e \"const fs=require('fs');const f='resources/css/theme.css';fs.existsSync(f)||fs.copyFileSync(f+'.example',f)\"",
+        "predev": "npm run theme --silent",
+        "prebuild": "npm run theme --silent",
+        "build": "vite build",
+        "dev": "vite"
+    },
+    "dependencies": {
+        "@fontsource/adwaita-sans": "^5.3.1",
+        "@fullcalendar/core": "^6.1.22",
+        "@fullcalendar/daygrid": "^6.1.22",
+        "@fullcalendar/list": "^6.1.22",
+        "@fullcalendar/timegrid": "^6.1.22",
+        "@tailwindcss/vite": "^4.3.5",
+        "concurrently": "^10.1.0",
+        "laravel-vite-plugin": "^3.2.1",
+        "maplibre-gl": "^6.22.0",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.4.4"
+    }
+}

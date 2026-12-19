@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - config/calendar.php
+        - database
+        - routes
+    tmpDir: storage/framework/cache/phpstan
+    ignoreErrors:
+        # Wird in den Livewire-Single-File-Komponenten (resources/views/pages) verwendet,
+        # die PHPStan nicht analysiert.
+        - identifier: trait.unused
+          path: app/Livewire/Concerns/*
