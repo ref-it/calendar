@@ -49,6 +49,11 @@ self:
         machine.succeed("curl -fsS http://localhost/storage/test.txt | grep -qx logo")
         machine.fail("curl -fsS http://localhost/.env")
         machine.fail("curl -fsS http://localhost/storage/../.env")
+        machine.succeed("sudo -u calendar sh -c 'umask 077; mkdir -p /var/lib/calendar/storage/app/public/logos && echo png > /var/lib/calendar/storage/app/public/logos/x.png'")
+        machine.fail("sudo -u nginx cat /var/lib/calendar/storage/app/public/logos/x.png")
+        machine.succeed("curl -fsS http://localhost/storage/logos/x.png | grep -qx png")
+        machine.succeed("sudo -u calendar sh -c 'echo geheim > /var/lib/calendar/storage/app/private/geheim.txt'")
+        machine.fail("curl -fsS http://localhost/storage/geheim.txt")
 
     with subtest("Scheduler und Verwaltung"):
         machine.succeed("systemctl start calendar-scheduler.service")

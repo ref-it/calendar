@@ -86,3 +86,14 @@ test('cancelled events are marked on profile pages and not counted', function ()
     $this->get('/groups/chor')->assertSeeInOrder(['Konzert', 'Abgesagt']);
     $this->get('/groups')->assertSee('1 anstehender Termin');
 });
+
+test('uploaded logos are served by the app when the web server does not serve them', function () {
+    Storage::fake('public')->put('logos/chor.png', 'PNG');
+    Storage::fake('local')->put('geheim.txt', 'privat');
+
+    expect($this->get('/storage/logos/chor.png')->assertOk()->streamedContent())->toBe('PNG');
+
+    $this->get('/storage/geheim.txt')->assertNotFound();
+    $this->get('/storage/logos/fehlt.png')->assertNotFound();
+    $this->get('/storage/..%2F..%2F.env')->assertNotFound();
+});
