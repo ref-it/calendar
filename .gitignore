@@ -32,3 +32,7 @@ yarn-error.log
 /public/favicon.svg
 /public/apple-touch-icon.png
 /resources/css/theme.css
+
+# Nix
+/result
+/result-*

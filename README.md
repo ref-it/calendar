@@ -89,6 +89,44 @@ Livewire läuft im CSP-sicheren Modus (`csp_safe` in `config/livewire.php`), dah
 
 Externe Verbindungen sind nur zum Host des Kartenstils (`MAP_STYLE_URL`) erlaubt. Lädt ein anderer Kartenstil Kacheln, Schriften oder Bilder von weiteren Hosts, gehören diese kommagetrennt in `CSP_HOSTS`. `/embed` darf auf beliebigen Websites eingebettet werden, alle anderen Seiten gar nicht (`frame-ancestors 'none'`). Setzt ein Proxy bereits eine eigene Policy, lässt sich der Header mit `CSP_ENABLED=false` abschalten.
 
+### NixOS
+
+Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP 8.6, Composer, Node 24) und ein NixOS-Modul mit PostgreSQL, PHP-FPM, nginx und Scheduler-Timer:
+
+```nix
+{
+  inputs.calendar.url = "git+https://…/calendar.git";
+
+  outputs = { nixpkgs, calendar, ... }: {
+    nixosConfigurations.server = nixpkgs.lib.nixosSystem {
+      modules = [
+        calendar.nixosModules.default
+        {
+          services.calendar = {
+            enable = true;
+            hostName = "kalender.example.org";
+            nginx = { forceSSL = true; enableACME = true; };
+            oidc = {
+              baseUrl = "https://id.example.org/realms/main";
+              clientId = "kalender";
+              clientSecretFile = "/run/secrets/kalender-oidc";
+              allowedGroups = [ "kalender-admins" ];
+            };
+            # theme = ./theme.css;
+            # publicFiles."logo.svg" = ./logo.svg;
+            # settings.CALENDAR_SYNC_PAST_DAYS = 90;
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+Datenbank und `APP_KEY` werden beim ersten Start angelegt, Migrationen laufen bei jedem Update automatisch. Artisan-Befehle als Dienstbenutzer: `calendar-artisan calendar:sync`. Test in einer VM: `nix build .#checks.x86_64-linux.nixos`.
+
+Nach Änderungen an `composer.lock` oder `package-lock.json` die Hashes in `nix/package.nix` mit `nix/update-hashes.sh` neu berechnen; sonst schlägt der Nix-Build (und der CI-Job `nix`) mit „hash mismatch“ fehl.
+
 ## Einbettung
 
 Den Code erzeugt das Backend unter **Einbetten**. Die Parameter von `/embed`:
