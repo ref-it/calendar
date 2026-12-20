@@ -53,6 +53,26 @@ export function popup(element) {
     return new maplibregl.Popup({ offset: 28, maxWidth: '320px' }).setDOMContent(element);
 }
 
+/**
+ * Kopf eines Ort-Popups: Name (mit Link auf die Ortsseite, falls vorhanden)
+ * und Adresse. Rechts bleibt Platz für den Schließen-Button.
+ */
+export function popupHeader(location, { newTab = false } = {}) {
+    const name = location.page
+        ? el('a', {
+            href: location.page,
+            class: 'transition-colors hover:text-accent-content',
+            target: newTab ? '_blank' : null,
+            rel: newTab ? 'noopener' : null,
+        }, location.name)
+        : location.name;
+
+    return el('div', { class: 'py-3 pr-10 pl-4' },
+        el('div', { class: 'font-semibold text-zinc-900 dark:text-white' }, name),
+        location.address ? el('div', { class: 'mt-0.5 text-zinc-500 dark:text-zinc-400' }, location.address) : null,
+    );
+}
+
 // Höhe eines Markers über seinem Punkt (die Spitze zeigt auf den Ort)
 const MARKER_HEIGHT = 41;
 
@@ -198,10 +218,7 @@ component('locationsOverview', (locations) => ({
             points.push(point);
             marker('#2563eb')
                 .setLngLat(point)
-                .setPopup(popup(el('div', { class: 'text-sm text-zinc-800' },
-                    el('div', { class: 'font-semibold' }, location.name),
-                    location.address ? el('div', {}, location.address) : null,
-                )))
+                .setPopup(popup(el('div', { class: 'text-sm' }, popupHeader(location))))
                 .addTo(this.map);
         }
 

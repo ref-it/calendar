@@ -225,8 +225,42 @@ select:focus[data-flux-control] {
     }
 }
 
-.maplibregl-popup-content {
-    @apply rounded-lg shadow-lg;
+/* Popups auf Karten: Schrift der Seite, Abstände setzt der Inhalt selbst.
+   MapLibres CSS wird erst mit der Karte geladen und gewinnt bei gleicher
+   Spezifität, daher jeweils mit .maplibregl-popup davor. */
+.maplibregl-popup .maplibregl-popup-content {
+    @apply rounded-lg bg-white p-0 font-sans shadow-lg ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:ring-white/10;
+}
+
+.maplibregl-popup .maplibregl-popup-close-button {
+    @apply top-2 right-2 flex size-7 items-center justify-center rounded-md text-xl leading-none text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-white;
+}
+
+.maplibregl-popup .maplibregl-popup-close-button:focus-visible {
+    @apply outline-2 outline-accent;
+}
+
+/* Am Kartenrand setzt MapLibre das Popup über Eck an; die Spitze säße dann
+   schräg an der abgerundeten Ecke. Sie entfällt dort. */
+.maplibregl-popup:is(.maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right, .maplibregl-popup-anchor-bottom-left, .maplibregl-popup-anchor-bottom-right) .maplibregl-popup-tip {
+    display: none;
+}
+
+/* Spitze in der Farbe des Popups (MapLibre färbt sie fest weiß) */
+.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+    border-top-color: var(--color-zinc-800);
+}
+
+.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+    border-bottom-color: var(--color-zinc-800);
+}
+
+.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+    border-right-color: var(--color-zinc-800);
+}
+
+.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+    border-left-color: var(--color-zinc-800);
 }
 
 /* ------------------------------------------------------------------ */

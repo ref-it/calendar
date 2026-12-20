@@ -5,7 +5,7 @@ Kalenderanzeige für Gruppen auf Basis von Laravel 13, Livewire 4, Flux UI und F
 - **Gruppen** lassen sich jeweils mit einem CalDAV-Kalender aus Nextcloud verknüpfen: privat per App-Passwort oder über einen öffentlichen Freigabe-Link.
 - **Orte** haben Aliasse und Koordinaten. Termine werden anhand ihrer Ortsangabe automatisch zugeordnet. Ortsangaben ohne Zuordnung lassen sich im Backend mit einem Klick als neuer Ort anlegen oder einem bestehenden Ort als Alias zuweisen.
 - **Tags** werden aus den Kategorien der Termine (`CATEGORIES`) übernommen und können zum Filtern genutzt werden.
-- **Frontend**: Kalender mit Filtern nach Gruppen, Orten, Tags und Volltext. Die Filter stehen in der URL, Links lassen sich also teilen. Dazu kommen eine Kartenansicht und Termindetails mit Karte.
+- **Frontend**: Kalender mit Filtern nach Gruppen, Orten, Tags und Volltext. Die Filter und die Wahl der Kartenansicht (`?mode=map`) stehen in der URL, Links lassen sich also teilen. Dazu kommen eine Kartenansicht und Termindetails mit Karte.
 - **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Website, Social-Media-Links und den nächsten Terminen, bei Orten mit Karte. Übersichten unter `/groups` und `/locations`.
 - **Info-Menü** wie in GISELA mit Impressum, Datenschutzerklärung und Erklärung zur Barrierefreiheit. Die Texte werden im Backend unter „Rechtliches“ in Markdown gepflegt. Einträge ohne Text erscheinen nicht, ohne Einträge entfällt das Menü.
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend und automatischer Höhenanpassung.

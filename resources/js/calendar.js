@@ -15,7 +15,8 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'nu
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
     weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
-const shortFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 /**
  * Zeitraum eines Termins in lesbarer Form, z. B.
@@ -162,6 +163,32 @@ function inlineDetails(event) {
 }
 
 /**
+ * Parameter in der URL setzen (null entfernt ihn), ohne neuen Verlaufseintrag.
+ * history.state bleibt erhalten, Livewire legt dort seinen Zustand ab.
+ */
+function setUrlParam(key, value) {
+    const url = new URL(window.location.href);
+    if (value == null) {
+        url.searchParams.delete(key);
+    } else {
+        url.searchParams.set(key, value);
+    }
+    history.replaceState(history.state, '', url);
+}
+
+/**
+ * Ende eines Termins aus dem Feed; ohne Ende: ganztägig bis Tagesende, sonst der Beginn.
+ */
+function endOf(event) {
+    if (event.end) {
+        return new Date(event.end);
+    }
+    const start = new Date(event.start);
+
+    return event.allDay ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) : start;
+}
+
+/**
  * Versatz der aufgeklappten Details bis zum Anfang der Zeile (Text der Uhrzeit).
  * Auf schmalen Bildschirmen beginnen die Details dort (app.css), statt nur die
  * schmale Titelspalte zu nutzen. Die Breite der Zeitspalte hängt vom Inhalt ab.
@@ -221,7 +248,9 @@ component('calendarView', (config) => ({
         locations: [...(config.locations ?? [])],
         tags: [...(config.tags ?? [])],
     },
-    mode: 'calendar',
+    // Kalender oder Karte; die Karte steht als ?mode=map in der URL (teilbare Links)
+    mode: config.livewire && new URLSearchParams(window.location.search).get('mode') === 'map' ? 'map' : 'calendar',
+    overviewFitted: false,
     embedded: !!config.embed,
     loading: false,
     failed: false,
@@ -315,7 +344,15 @@ component('calendarView', (config) => ({
         }, true);
 
         this.calendar.render();
-        this.$watch('mode', (mode) => this.showMode(mode));
+        this.$watch('mode', (mode) => {
+            this.showMode(mode);
+            if (config.livewire) {
+                setUrlParam('mode', mode === 'map' ? 'map' : null);
+            }
+        });
+        if (this.mode === 'map') {
+            this.showMode('map');
+        }
 
         if (config.livewire) {
             for (const key of FILTER_KEYS) {
@@ -380,7 +417,8 @@ component('calendarView', (config) => ({
 
             this.events = await response.json();
             this.failed = false;
-            this.renderOverview();
+            // Beim Aufruf mit ?mode=map steht die Karte vor den Terminen bereit
+            this.renderOverview(!this.overviewFitted);
 
             return this.events;
         } catch (error) {
@@ -519,35 +557,61 @@ component('calendarView', (config) => ({
     renderOverview(fit = false) {
         if (!this.overview || !mapLib) return;
 
-        const { el, fitTo, marker, popup } = mapLib;
+        const { el, fitTo, marker, popup, popupHeader } = mapLib;
+        const muted = 'tabular-nums text-zinc-500 dark:text-zinc-400';
         this.overviewMarkers.forEach((m) => m.remove());
         const entries = this.mapLocations();
 
-        this.overviewMarkers = entries.map(({ location, events }) => {
-            const items = events.slice(0, 8).map((event) => el('li', {},
-                el('button', {
-                    type: 'button',
-                    class: 'text-left hover:underline',
-                    onclick: () => this.open(this.calendar.getEventById(event.id) ?? toCalendarEvent(event)),
-                },
-                el('span', { class: 'text-zinc-500' }, shortFormat.format(new Date(event.start)) + ' · '),
-                event.title),
-            ));
+        // Im Popup nur Termine, die noch nicht vorbei sind. Liegt der gewählte
+        // Zeitraum ganz in der Vergangenheit, bleiben dessen Termine sichtbar.
+        const now = new Date();
+        const pastRange = this.calendar?.view && this.calendar.view.activeEnd <= now;
+        const upcoming = (event) => endOf(event) > now;
 
-            const content = el('div', { class: 'text-sm text-zinc-800 space-y-1' },
-                el('div', { class: 'font-semibold' }, location.name),
-                location.address ? el('div', { class: 'text-zinc-500' }, location.address) : null,
-                el('ul', { class: 'space-y-0.5 pt-1' }, items),
-                events.length > 8 ? el('div', { class: 'text-zinc-500' }, `… und ${events.length - 8} weitere`) : null,
+        this.overviewMarkers = entries.map(({ location, events }) => {
+            const shown = pastRange ? events : events.filter(upcoming);
+
+            // Datum, Uhrzeit und Titel in Spalten (Subgrid), die ganze Zeile öffnet den Termin
+            const items = shown.slice(0, 8).map((event) => {
+                const start = new Date(event.start);
+
+                return el('li', { class: 'col-span-3 grid grid-cols-subgrid' },
+                    el('button', {
+                        type: 'button',
+                        class: 'col-span-3 grid cursor-pointer grid-cols-subgrid items-baseline rounded-md px-2 py-1 text-left transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-accent dark:hover:bg-white/10',
+                        onclick: () => this.open(this.calendar.getEventById(event.id) ?? toCalendarEvent(event)),
+                    },
+                    el('span', { class: muted }, dayFormat.format(start)),
+                    el('span', { class: muted }, event.allDay ? 'ganztägig' : timeFormat.format(start)),
+                    el('span', { class: 'flex min-w-0 items-baseline gap-2 font-medium text-zinc-800 dark:text-zinc-100' },
+                        el('span', {
+                            class: 'size-2 shrink-0 translate-y-[-1px] rounded-full',
+                            style: `background-color: ${event.backgroundColor}`,
+                            'aria-hidden': 'true',
+                        }),
+                        el('span', { class: 'break-words' }, event.title),
+                    ),
+                ));
+            });
+
+            const content = el('div', { class: 'min-w-64 text-sm' },
+                popupHeader(location, { newTab: config.embed }),
+                items.length
+                    ? el('ul', { class: 'grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 border-t border-zinc-200 p-2 dark:border-white/10' }, items)
+                    : el('div', { class: 'border-t border-zinc-200 px-4 py-3 text-zinc-500 dark:border-white/10 dark:text-zinc-400' }, 'Keine anstehenden Termine'),
+                shown.length > 8
+                    ? el('div', { class: 'px-4 pb-3 text-zinc-500 dark:text-zinc-400' }, `… und ${shown.length - 8} weitere`)
+                    : null,
             );
 
-            return marker(events[0].backgroundColor)
+            return marker((shown[0] ?? events[0]).backgroundColor)
                 .setLngLat([location.lng, location.lat])
                 .setPopup(popup(content))
                 .addTo(this.overview);
         });
 
-        if (fit) {
+        if (fit && entries.length) {
+            this.overviewFitted = true;
             const points = entries.map(({ location }) => [location.lng, location.lat]);
             const apply = () => fitTo(this.overview, points);
             this.overview.loaded() ? apply() : this.overview.once('load', apply);
