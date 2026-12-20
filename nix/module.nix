@@ -414,11 +414,11 @@ in
     services.phpfpm.pools.calendar = {
       inherit (cfg) user group;
       phpPackage = php;
-      phpOptions = ''
-        upload_max_filesize = 16M
-        post_max_size = 16M
-        memory_limit = 256M
-      '';
+      phpOptions = {
+        upload_max_filesize = "16M";
+        post_max_size = "16M";
+        memory_limit = "256M";
+      };
       settings = {
         "listen.owner" = config.services.nginx.user;
         "listen.group" = config.services.nginx.group;
