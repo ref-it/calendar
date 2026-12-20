@@ -36,19 +36,19 @@
                     @if ($groups->count() > 1)
                         @foreach ($groups as $group)
                             <button type="button" x-on:click="toggle('groups', @js($group->slug))"
-                                class="inline-flex items-center gap-2 rounded-md border px-3 py-1 transition"
+                                class="inline-flex max-w-full items-center gap-2 rounded-md border px-3 py-1 text-left transition"
                                 :class="filters.groups.length === 0 || isActive('groups', @js($group->slug))
                                     ? 'border-accent bg-accent text-accent-foreground'
                                     : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700'">
-                                <span class="size-2.5 rounded-full" style="background-color: {{ $group->color }}"></span>
-                                {{ $group->name }}
+                                <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $group->color }}"></span>
+                                <span class="min-w-0 [overflow-wrap:anywhere]">{{ $group->name }}</span>
                             </button>
                         @endforeach
                     @endif
 
                     @foreach ($tags as $tag)
                         <button type="button" x-on:click="toggle('tags', @js($tag->slug))"
-                            class="rounded-md border px-3 py-1 transition"
+                            class="max-w-full rounded-md border px-3 py-1 text-left transition [overflow-wrap:anywhere]"
                             :class="isActive('tags', @js($tag->slug))
                                 ? 'border-accent bg-accent text-accent-foreground'
                                 : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700'">

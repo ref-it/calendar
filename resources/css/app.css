@@ -122,6 +122,14 @@ select:focus[data-flux-control] {
     @apply text-zinc-800 dark:text-zinc-100;
 }
 
+/* Lange Wörter (Titel, Links, Tags, Adressen) umbrechen. Die Liste ist eine
+   Tabelle und würde sonst nie schmaler als ihr längstes Wort: Auf Mobilgeräten
+   und in schmalen iframes ließe sich die Seite dann seitlich scrollen. */
+.fc .fc-list-event-title {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
 /* Einbettung: Listen ohne seitlichen Rahmen (das iframe hat oft schon einen) */
 .calendar-embed .fc .fc-list,
 .calendar-embed .fc .fc-list-table :is(td, th) {
@@ -156,6 +164,38 @@ select:focus[data-flux-control] {
     bottom: 0;
     height: 1px;
     background: var(--fc-border-color);
+}
+
+/* Tagesüberschrift: Datum links, Jahr rechts. FullCalendar setzt beides als
+   Floats, deren Mindestbreiten sich addieren; mit Flex rutscht das Jahr auf
+   sehr schmalen Bildschirmen in die nächste Zeile. */
+.fc .fc-list-day-cushion {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+}
+
+.fc .fc-list-day-cushion::after {
+    display: none;
+}
+
+.fc .fc-list-day-text,
+.fc .fc-list-day-side-text {
+    float: none;
+}
+
+/* Schmale Bildschirme und iframes: Uhrzeit darf umbrechen („17:00 -“ / „20:00“),
+   engere Zellen, damit für den Titel genug Breite bleibt */
+@media (max-width: 480px) {
+    .fc .fc-list-event-time {
+        white-space: normal;
+    }
+
+    .fc .fc-list-table td,
+    .fc .fc-list-day-cushion {
+        padding-inline: 0.5rem;
+    }
 }
 
 /* Abgesagte Termine in Monats- und Wochenansicht: blass und durchgestrichen

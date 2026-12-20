@@ -158,7 +158,7 @@ function inlineDetails(event) {
     return node('div', { class: 'fc-inline-details mt-3 cursor-auto space-y-3 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
         row('clock', formatRange(event.start, event.end, event.allDay)),
         props.location?.address ? row('address', props.location.address) : null,
-        props.description ? row('text', node('div', { class: 'whitespace-pre-line break-words' }, props.description)) : null,
+        props.description ? row('text', node('div', { class: 'whitespace-pre-line' }, props.description)) : null,
     );
 }
 
@@ -589,7 +589,7 @@ component('calendarView', (config) => ({
                             style: `background-color: ${event.backgroundColor}`,
                             'aria-hidden': 'true',
                         }),
-                        el('span', { class: 'break-words' }, event.title),
+                        el('span', { class: '[overflow-wrap:anywhere]' }, event.title),
                     ),
                 ));
             });
