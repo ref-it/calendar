@@ -303,6 +303,18 @@ select:focus[data-flux-control] {
     border-left-color: var(--color-zinc-800);
 }
 
+/* Öffentliche Navigation: Flux färbt nicht aktive Einträge zinc-500, auf dem
+   Hintergrund zinc-100 nur 4,35:1 (WCAG AA verlangt 4,5:1) */
+[data-flux-navbar-items]:not([data-current]):not(:hover),
+[data-flux-sidebar-item]:not([data-current]):not(:hover) {
+    @apply text-zinc-600 dark:text-white/80;
+}
+
+/* Umschalter (Kalender/Karte): Flux zeigt keinen Tastaturfokus */
+[data-flux-radio-segmented]:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+}
+
 /* ------------------------------------------------------------------ */
 /* Backend-Navigation im Stil von GISELA                                */
 /* ------------------------------------------------------------------ */

@@ -10,6 +10,7 @@ import { mapsAllowed } from './consent';
 import { component } from './alpine';
 
 const FILTER_KEYS = ['groups', 'locations', 'tags', 'q'];
+const VIEW_HINTS = { Tag: 'Tagesansicht', Woche: 'Wochenansicht', Monat: 'Monatsansicht', Liste: 'Listenansicht' };
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
@@ -278,6 +279,10 @@ component('calendarView', (config) => ({
                 right: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
             },
             buttonText: { listMonth: 'Liste' },
+            // FullCalendars deutsche Übersetzung macht aus „Liste“ „Listeesansicht“
+            viewHint: (text) => VIEW_HINTS[text] ?? `Ansicht ${text}`,
+            // Pfeile der Blätter-Knöpfe sind Schmuck (Name kommt aus dem Titel des Knopfs)
+            datesSet: () => this.hideToolbarIcons(),
             views: {
                 listUpcoming: {
                     type: 'list',
@@ -344,6 +349,7 @@ component('calendarView', (config) => ({
         }, true);
 
         this.calendar.render();
+        this.hideToolbarIcons();
         this.$watch('mode', (mode) => {
             this.showMode(mode);
             if (config.livewire) {
@@ -452,6 +458,10 @@ component('calendarView', (config) => ({
     reset(key) {
         this.filters[key] = [...this.fixed[key]];
         this.refetch();
+    },
+
+    hideToolbarIcons() {
+        this.$refs.calendar.querySelectorAll('.fc-icon[role="img"]').forEach((icon) => icon.setAttribute('aria-hidden', 'true'));
     },
 
     /**

@@ -86,14 +86,16 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
         </div>
 
         <div x-show="open" x-collapse class="space-y-6">
-            <flux:input wire:model.live.debounce.400ms="q" icon="search" :placeholder="__('Termine durchsuchen …')" clearable />
+            <label for="calendar-search" class="sr-only">{{ __('Termine durchsuchen') }}</label>
+            <flux:input id="calendar-search" wire:model.live.debounce.400ms="q" icon="search" :placeholder="__('Termine durchsuchen …')" clearable />
 
             {{-- Lange Listen scrollen; ab FILTER_SEARCH_FROM Einträgen gibt es ein Suchfeld,
                  ausgewählte Einträge bleiben dabei sichtbar. --}}
             @if ($this->groupOptions->count() > 1)
                 <flux:checkbox.group wire:model.live="groups" :label="__('Gruppen')" x-data="filterList('groups', {{ Js::encode($this->groupOptions->map->only('name', 'slug')->values()) }})">
                     @if ($this->groupOptions->count() >= $this::FILTER_SEARCH_FROM)
-                        <flux:input x-model="term" size="sm" icon="search" :placeholder="__('Gruppen filtern …')" :aria-label="__('Gruppen filtern')" class="mb-3" />
+                        <label for="filter-groups" class="sr-only">{{ __('Gruppen filtern') }}</label>
+                        <flux:input id="filter-groups" x-model="term" size="sm" icon="search" :placeholder="__('Gruppen filtern …')" class="mb-3" />
                     @endif
                     <div class="max-h-[10.5rem] space-y-3 overflow-y-auto pe-1">
                         @foreach ($this->groupOptions as $group)
@@ -115,7 +117,8 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
             @if ($this->locationOptions->isNotEmpty())
                 <flux:checkbox.group wire:model.live="locations" :label="__('Orte')" x-data="filterList('locations', {{ Js::encode($this->locationOptions->map->only('name', 'slug')->values()) }})">
                     @if ($this->locationOptions->count() >= $this::FILTER_SEARCH_FROM)
-                        <flux:input x-model="term" size="sm" icon="search" :placeholder="__('Orte filtern …')" :aria-label="__('Orte filtern')" class="mb-3" />
+                        <label for="filter-locations" class="sr-only">{{ __('Orte filtern') }}</label>
+                        <flux:input id="filter-locations" x-model="term" size="sm" icon="search" :placeholder="__('Orte filtern …')" class="mb-3" />
                     @endif
                     <div class="max-h-[10.5rem] space-y-3 overflow-y-auto pe-1">
                         @foreach ($this->locationOptions as $location)
