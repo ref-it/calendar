@@ -192,6 +192,15 @@ select:focus[data-flux-control] {
     outline-offset: -2px;
 }
 
+/* Einbettung, schmale Bildschirme: aufgeklappte Details beginnen am Zeilenanfang
+   (unter Uhrzeit und Punkt ist Platz) statt nur in der schmalen Titelspalte.
+   --details-offset setzt calendar.js (alignInlineDetails). */
+@media (max-width: 640px) {
+    .calendar-embed .fc .fc-inline-details {
+        margin-inline-start: calc(-1 * var(--details-offset, 0px));
+    }
+}
+
 /* Links in Listen nie unterstreichen. FullCalendar unterstreicht bei Terminen
    mit URL beim Überfahren der Zeile alle Links (.fc-event-forced-url:hover a). */
 .fc .fc-list-event a,

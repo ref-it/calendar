@@ -154,11 +154,27 @@ function inlineDetails(event) {
     const row = (icon, ...content) => node('div', { class: 'flex items-start gap-2.5' },
         svgIcon(icon), node('div', { class: 'min-w-0' }, ...content));
 
-    return node('div', { class: 'mt-3 cursor-auto space-y-3 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
+    return node('div', { class: 'fc-inline-details mt-3 cursor-auto space-y-3 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
         row('clock', formatRange(event.start, event.end, event.allDay)),
         props.location?.address ? row('address', props.location.address) : null,
         props.description ? row('text', node('div', { class: 'whitespace-pre-line break-words' }, props.description)) : null,
     );
+}
+
+/**
+ * Versatz der aufgeklappten Details bis zum Anfang der Zeile (Text der Uhrzeit).
+ * Auf schmalen Bildschirmen beginnen die Details dort (app.css), statt nur die
+ * schmale Titelspalte zu nutzen. Die Breite der Zeitspalte hängt vom Inhalt ab.
+ */
+function alignInlineDetails(row) {
+    const details = row?.querySelector('.fc-inline-details');
+    const first = row?.firstElementChild;
+    if (!details || !first) {
+        return;
+    }
+    const start = first.getBoundingClientRect().left + (parseFloat(getComputedStyle(first).paddingLeft) || 0);
+    const offset = Math.max(0, details.getBoundingClientRect().left - start);
+    details.style.setProperty('--details-offset', `${offset}px`);
 }
 
 /**
@@ -274,6 +290,7 @@ component('calendarView', (config) => ({
                     info.el.dataset.eventId = info.event.id;
                     if (config.embed) {
                         info.el.setAttribute('aria-expanded', String(!!info.event.extendedProps.expanded));
+                        alignInlineDetails(info.el);
                     }
                     info.el.addEventListener('keydown', (event) => {
                         if (event.target === info.el && (event.key === 'Enter' || event.key === ' ')) {
@@ -416,6 +433,7 @@ component('calendarView', (config) => ({
         this.$nextTick(() => {
             const row = this.calendar.el.querySelector(`[data-event-id="${CSS.escape(event.id)}"]`);
             row?.setAttribute('aria-expanded', String(!!event.extendedProps.expanded));
+            alignInlineDetails(row);
             if (keyboard) {
                 row?.focus();
             }
