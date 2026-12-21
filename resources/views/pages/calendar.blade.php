@@ -75,7 +75,7 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
     class="mx-auto grid max-w-7xl gap-8 [--calendar-sticky-top:4rem] lg:grid-cols-[16rem_1fr]">
 
     {{-- Filter --}}
-    <aside class="space-y-6" x-data="filterPanel">
+    <aside x-data="filterPanel">
         <div class="flex items-center justify-between lg:hidden">
             <flux:button x-on:click="toggle()" icon="funnel" size="sm">
                 {{ __('Filter') }}
@@ -85,7 +85,7 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
             </flux:button>
         </div>
 
-        <div x-show="open" x-collapse class="space-y-6">
+        <div x-show="open" x-collapse class="space-y-6 pt-6 lg:pt-0">
             <label for="calendar-search" class="sr-only">{{ __('Termine durchsuchen') }}</label>
             <flux:input id="calendar-search" wire:model.live.debounce.400ms="q" icon="search" :placeholder="__('Termine durchsuchen …')" clearable />
 
@@ -159,7 +159,7 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
             </div>
         </div>
 
-        <div wire:ignore x-show="mode === 'calendar'">
+        <div wire:ignore x-bind:data-mode="mode">
             <div x-ref="calendar"></div>
         </div>
 
@@ -168,10 +168,7 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
                 <div x-ref="overview" class="size-full"></div>
                 <x-map-consent />
             </div>
-            <flux:text size="sm">
-                {{ __('Die Karte zeigt die Orte der Termine im gewählten Zeitraum.') }}
-                <span x-show="events.length > 0 && mappedCount === 0">{{ __('Für diese Termine sind keine Orte mit Koordinaten hinterlegt.') }}</span>
-            </flux:text>
+            <flux:text size="sm" x-show="events.length > 0 && mappedCount === 0">{{ __('Für diese Termine sind keine Orte mit Koordinaten hinterlegt.') }}</flux:text>
         </div>
     </section>
 

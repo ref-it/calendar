@@ -282,7 +282,11 @@ component('calendarView', (config) => ({
             // FullCalendars deutsche Übersetzung macht aus „Liste“ „Listeesansicht“
             viewHint: (text) => VIEW_HINTS[text] ?? `Ansicht ${text}`,
             // Pfeile der Blätter-Knöpfe sind Schmuck (Name kommt aus dem Titel des Knopfs)
-            datesSet: () => this.hideToolbarIcons(),
+            datesSet: () => {
+                this.hideToolbarIcons();
+                this.overviewFitted = false;
+                setTimeout(() => this.loading || this.renderOverview(true));
+            },
             views: {
                 listUpcoming: {
                     type: 'list',
@@ -537,6 +541,9 @@ component('calendarView', (config) => ({
 
     // Kartenansicht: alle Orte mit Terminen im angezeigten Zeitraum
     async showMode(mode) {
+        if (mode === 'calendar') {
+            this.$nextTick(() => this.calendar.updateSize());
+        }
         if (mode === 'map') {
             await mapsAllowed();
             const { createMap } = await loadMap();
@@ -549,11 +556,13 @@ component('calendarView', (config) => ({
 
     mapLocations() {
         const byLocation = new Map();
+        const view = this.calendar?.view;
 
         for (const event of this.events) {
             const location = event.extendedProps.location;
             // abgesagte Termine nicht auf der Karte
             if (event.extendedProps.cancelled || !location || location.lat == null || location.lng == null) continue;
+            if (view && (new Date(event.start) >= view.currentEnd || endOf(event) <= view.currentStart)) continue;
 
             if (!byLocation.has(location.slug)) {
                 byLocation.set(location.slug, { location, events: [] });
@@ -572,17 +581,9 @@ component('calendarView', (config) => ({
         this.overviewMarkers.forEach((m) => m.remove());
         const entries = this.mapLocations();
 
-        // Im Popup nur Termine, die noch nicht vorbei sind. Liegt der gewählte
-        // Zeitraum ganz in der Vergangenheit, bleiben dessen Termine sichtbar.
-        const now = new Date();
-        const pastRange = this.calendar?.view && this.calendar.view.activeEnd <= now;
-        const upcoming = (event) => endOf(event) > now;
-
         this.overviewMarkers = entries.map(({ location, events }) => {
-            const shown = pastRange ? events : events.filter(upcoming);
-
             // Datum, Uhrzeit und Titel in Spalten (Subgrid), die ganze Zeile öffnet den Termin
-            const items = shown.slice(0, 8).map((event) => {
+            const items = events.slice(0, 8).map((event) => {
                 const start = new Date(event.start);
 
                 return el('li', { class: 'col-span-3 grid grid-cols-subgrid' },
@@ -606,15 +607,13 @@ component('calendarView', (config) => ({
 
             const content = el('div', { class: 'min-w-64 text-sm' },
                 popupHeader(location, { newTab: config.embed }),
-                items.length
-                    ? el('ul', { class: 'grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 border-t border-zinc-200 p-2 dark:border-white/10' }, items)
-                    : el('div', { class: 'border-t border-zinc-200 px-4 py-3 text-zinc-500 dark:border-white/10 dark:text-zinc-400' }, 'Keine anstehenden Termine'),
-                shown.length > 8
-                    ? el('div', { class: 'px-4 pb-3 text-zinc-500 dark:text-zinc-400' }, `… und ${shown.length - 8} weitere`)
+                el('ul', { class: 'grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 border-t border-zinc-200 p-2 dark:border-white/10' }, items),
+                events.length > 8
+                    ? el('div', { class: 'px-4 pb-3 text-zinc-500 dark:text-zinc-400' }, `… und ${events.length - 8} weitere`)
                     : null,
             );
 
-            return marker((shown[0] ?? events[0]).backgroundColor)
+            return marker(events[0].backgroundColor)
                 .setLngLat([location.lng, location.lat])
                 .setPopup(popup(content))
                 .addTo(this.overview);

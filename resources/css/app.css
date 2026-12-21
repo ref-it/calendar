@@ -91,6 +91,22 @@ select:focus[data-flux-control] {
     --fc-button-hover-border-color: var(--color-zinc-500);
 }
 
+[data-mode='map'] .fc .fc-view-harness {
+    display: none;
+}
+
+[data-mode='map'] .fc .fc-listMonth-button {
+    visibility: hidden;
+}
+
+[data-mode='map'] .fc .fc-button-group > .fc-button:has(+ .fc-listMonth-button) {
+    @apply rounded-e-lg;
+}
+
+[data-mode='map'] .fc .fc-header-toolbar {
+    margin-bottom: 0;
+}
+
 .fc .fc-popover {
     @apply overflow-hidden rounded-lg bg-white shadow-lg dark:bg-zinc-900;
 }
@@ -261,7 +277,15 @@ select:focus[data-flux-control] {
 
 @media (max-width: 640px) {
     .fc .fc-toolbar {
-        @apply flex-wrap gap-2;
+        @apply flex-wrap gap-3;
+    }
+
+    .fc .fc-toolbar-chunk:nth-child(2) {
+        @apply order-first w-full;
+    }
+
+    .fc .fc-toolbar-chunk:nth-child(3) {
+        @apply ms-auto;
     }
 
     .fc .fc-toolbar-title {
