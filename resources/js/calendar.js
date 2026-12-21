@@ -600,7 +600,7 @@ component('calendarView', (config) => ({
                             style: `background-color: ${event.backgroundColor}`,
                             'aria-hidden': 'true',
                         }),
-                        el('span', { class: '[overflow-wrap:anywhere]' }, event.title),
+                        el('span', { class: 'hyphens-auto [overflow-wrap:anywhere]' }, event.title),
                     ),
                 ));
             });
@@ -613,10 +613,13 @@ component('calendarView', (config) => ({
                     : null,
             );
 
-            return marker(events[0].backgroundColor)
+            const pin = marker(events[0].backgroundColor)
                 .setLngLat([location.lng, location.lat])
-                .setPopup(popup(content))
+                .setPopup(popup(content, this.overview))
                 .addTo(this.overview);
+            pin.getElement().setAttribute('aria-label', location.name);
+
+            return pin;
         });
 
         if (fit && entries.length) {
@@ -652,6 +655,33 @@ component('locationMap', (lat, lng) => ({
             const { createMap, marker } = await loadMap();
             this.map = createMap(this.$refs.map, { center: [lng, lat], zoom: 15, cooperativeGestures: true });
             marker('#dc2626').setLngLat([lng, lat]).addTo(this.map);
+        });
+    },
+
+    destroy() {
+        this.map?.remove();
+    },
+}));
+
+component('locationsMap', (locations) => ({
+    map: null,
+
+    init() {
+        mapsAllowed().then(async () => {
+            const { createMap, el, fitTo, marker, popup, popupHeader } = await loadMap();
+            this.map = createMap(this.$refs.map, { cooperativeGestures: true });
+
+            for (const location of locations) {
+                const content = el('div', { class: 'text-sm' },
+                    popupHeader(location),
+                    el('div', { class: 'border-t border-zinc-200 px-4 py-3 text-zinc-500 dark:border-white/10 dark:text-zinc-400' }, location.upcoming),
+                );
+                const pin = marker('#dc2626').setLngLat([location.lng, location.lat]).setPopup(popup(content, this.map)).addTo(this.map);
+                pin.getElement().setAttribute('aria-label', location.name);
+            }
+
+            const points = locations.map((location) => [location.lng, location.lat]);
+            this.map.loaded() ? fitTo(this.map, points) : this.map.once('load', () => fitTo(this.map, points));
         });
     },
 

@@ -3,6 +3,7 @@
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
+use Illuminate\Support\Js;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -57,6 +58,18 @@ test('pages of non-public groups and unknown entries are not found', function (s
 test('the overviews list public groups and all locations', function () {
     $this->get('/groups')->assertOk()->assertSee(['Chor', '1 anstehender Termin'])->assertDontSee('Vorstand');
     $this->get('/locations')->assertOk()->assertSee(['Gemeindesaal', 'Kirchplatz 1', '1 anstehender Termin']);
+});
+
+test('the location overview shows locations with coordinates on a map', function () {
+    Location::factory()->create(['name' => 'Ohne Koordinaten', 'slug' => 'ohne', 'latitude' => null, 'longitude' => null]);
+
+    $points = Js::encode([[
+        'name' => 'Gemeindesaal', 'address' => 'Kirchplatz 1', 'page' => route('locations.show', 'saal'),
+        'lat' => 52.5, 'lng' => 13.4, 'upcoming' => '1 anstehender Termin',
+    ]]);
+
+    $this->get('/locations')->assertOk()->assertSee("locationsMap({$points})");
+    $this->get('/groups')->assertOk()->assertDontSee('locationsMap');
 });
 
 test('the feed links groups and locations to their pages', function () {

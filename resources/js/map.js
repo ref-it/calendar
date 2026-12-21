@@ -49,8 +49,25 @@ export function marker(color = '#2563eb', options = {}) {
     return new maplibregl.Marker({ color, ...options });
 }
 
-export function popup(element) {
-    return new maplibregl.Popup({ offset: 28, maxWidth: '320px' }).setDOMContent(element);
+export function popup(element, map) {
+    const instance = new maplibregl.Popup({ offset: 28, maxWidth: '320px', focusAfterOpen: false }).setDOMContent(element);
+
+    instance.on('open', () => requestAnimationFrame(() => {
+        if (document.activeElement?.matches('.maplibregl-marker:focus-visible')) {
+            element.querySelector('a, button')?.focus();
+        }
+
+        const box = instance.getElement().getBoundingClientRect();
+        const bounds = map.getContainer().getBoundingClientRect();
+        const margin = 8;
+        const dx = Math.min(0, box.left - bounds.left - margin) || Math.max(0, box.right - bounds.right + margin);
+        const dy = Math.min(0, box.top - bounds.top - margin) || Math.max(0, box.bottom - bounds.bottom + margin);
+        if (dx || dy) {
+            map.panBy([dx, dy]);
+        }
+    }));
+
+    return instance;
 }
 
 /**
@@ -61,7 +78,7 @@ export function popupHeader(location, { newTab = false } = {}) {
     const name = location.page
         ? el('a', {
             href: location.page,
-            class: 'transition-colors hover:text-accent-content',
+            class: 'rounded-sm transition-colors hover:text-accent-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             target: newTab ? '_blank' : null,
             rel: newTab ? 'noopener' : null,
         }, location.name)
@@ -218,7 +235,7 @@ component('locationsOverview', (locations) => ({
             points.push(point);
             marker('#2563eb')
                 .setLngLat(point)
-                .setPopup(popup(el('div', { class: 'text-sm' }, popupHeader(location))))
+                .setPopup(popup(el('div', { class: 'text-sm' }, popupHeader(location)), this.map))
                 .addTo(this.map);
         }
 
