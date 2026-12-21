@@ -107,8 +107,60 @@ select:focus[data-flux-control] {
     margin-bottom: 0;
 }
 
-.fc .fc-popover {
-    @apply overflow-hidden rounded-lg bg-white shadow-lg dark:bg-zinc-900;
+.fc .fc-popover.fc-more-popover {
+    @apply max-w-80 min-w-64 overflow-hidden rounded-lg border-0 bg-white text-sm shadow-lg ring-1 ring-zinc-950/5 dark:bg-zinc-800 dark:ring-white/10;
+}
+
+.fc .fc-more-popover .fc-popover-header {
+    @apply relative bg-transparent py-3 pr-10 pl-4;
+}
+
+.fc .fc-more-popover .fc-popover-title {
+    @apply m-0 font-semibold text-zinc-900 dark:text-white;
+}
+
+.fc .fc-more-popover .fc-popover-close {
+    @apply absolute top-2 right-2 flex size-7 items-center justify-center rounded-md text-base text-zinc-400 opacity-100 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-white;
+}
+
+.fc .fc-more-popover .fc-popover-close:focus-visible {
+    @apply outline-2 outline-accent;
+}
+
+.fc .fc-more-popover .fc-popover-body {
+    @apply min-w-0 space-y-0.5 border-t border-zinc-200 p-2 dark:border-white/10;
+}
+
+.fc .fc-more-popover .fc-daygrid-event-harness {
+    @apply m-0;
+}
+
+.fc .fc-more-popover .fc-daygrid-dot-event {
+    @apply m-0 items-baseline gap-2 rounded-md px-2 py-1 transition-colors hover:bg-zinc-100 dark:hover:bg-white/10;
+}
+
+.fc .fc-more-popover .fc-daygrid-dot-event:focus-visible {
+    @apply outline-2 outline-accent;
+}
+
+.fc .fc-more-popover .fc-daygrid-dot-event::after {
+    @apply hidden;
+}
+
+.fc .fc-more-popover .fc-daygrid-dot-event .fc-event-time {
+    @apply -order-1 m-0 w-10 shrink-0 font-normal text-zinc-500 tabular-nums dark:text-zinc-400;
+}
+
+.fc .fc-more-popover .fc-daygrid-event-dot {
+    @apply m-0 shrink-0 translate-y-[-1px];
+}
+
+.fc .fc-more-popover .fc-daygrid-dot-event .fc-event-title {
+    @apply font-medium whitespace-normal text-zinc-800 hyphens-auto [overflow-wrap:anywhere] dark:text-zinc-100;
+}
+
+.fc .fc-more-popover .fc-daygrid-block-event {
+    @apply mx-0 rounded-md px-2 py-1;
 }
 
 .fc .fc-toolbar-title {
