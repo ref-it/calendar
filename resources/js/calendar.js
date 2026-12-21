@@ -10,6 +10,7 @@ import { mapsAllowed } from './consent';
 import { component } from './alpine';
 
 const FILTER_KEYS = ['groups', 'locations', 'tags', 'q'];
+const UPCOMING_STEP = 14;
 const VIEW_HINTS = { Tag: 'Tagesansicht', Woche: 'Wochenansicht', Monat: 'Monatsansicht', Liste: 'Listenansicht' };
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
@@ -227,8 +228,8 @@ component('filterList', (key, items) => ({
  *
  * config:
  *  feedUrl     URL des JSON-Feeds
- *  view        Startansicht (listUpcoming: alle Termine ab heute, ohne Navigation)
- *  upcomingDays  Zeitraum der Ansicht listUpcoming in Tagen
+ *  view        Startansicht (listUpcoming: Termine ab heute, ohne Navigation, mit „Weitere Termine“)
+ *  upcomingDays  größter Zeitraum der Ansicht listUpcoming in Tagen
  *  homeUrl     öffentlicher Kalender; Ziel der Links auf Ort, Gruppe und Tags in Listen
  *  header      Navigationsleiste anzeigen
  *  groups/locations/tags  feste Vorauswahl (Einbettung)
@@ -327,12 +328,34 @@ component('calendarView', (config) => withEventDetails(config, {
     overview: null,
     overviewMarkers: [],
     refetchTimer: null,
+    upcomingShown: 0,
+
+    get canLoadMore() {
+        return this.upcomingShown > 0 && this.upcomingShown < (config.upcomingDays ?? 365);
+    },
+
+    upcomingRange() {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const end = new Date(start);
+        end.setDate(end.getDate() + this.upcomingShown);
+
+        return { start, end };
+    },
+
+    loadMore(days = UPCOMING_STEP) {
+        this.upcomingShown = Math.min(this.upcomingShown + days, config.upcomingDays ?? 365);
+        this.calendar.changeView('listUpcoming', this.upcomingRange());
+    },
 
     init() {
         const mobile = window.matchMedia('(max-width: 767px)').matches;
         const view = mobile && config.view === 'dayGridMonth' ? 'listMonth' : config.view;
         // Die Liste ab heute hat keinen Zeitraum zum Blättern.
         const upcoming = view === 'listUpcoming';
+        if (upcoming) {
+            this.upcomingShown = Math.min(UPCOMING_STEP, config.upcomingDays ?? 365);
+        }
 
         this.calendar = new Calendar(this.$refs.calendar, {
             plugins: [dayGridPlugin, timeGridPlugin, listPlugin],
@@ -355,13 +378,7 @@ component('calendarView', (config) => withEventDetails(config, {
             views: {
                 listUpcoming: {
                     type: 'list',
-                    visibleRange: (now) => {
-                        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-                        const end = new Date(start);
-                        end.setDate(end.getDate() + (config.upcomingDays ?? 365));
-
-                        return { start, end };
-                    },
+                    visibleRange: () => this.upcomingRange(),
                     noEventsText: 'Keine anstehenden Termine',
                     displayEventEnd: false,
                 },
@@ -477,6 +494,9 @@ component('calendarView', (config) => withEventDetails(config, {
 
             this.events = await response.json();
             this.failed = false;
+            if (this.events.length === 0 && this.canLoadMore) {
+                setTimeout(() => this.loadMore(Infinity));
+            }
             // Beim Aufruf mit ?mode=map steht die Karte vor den Terminen bereit
             this.renderOverview(!this.overviewFitted);
 

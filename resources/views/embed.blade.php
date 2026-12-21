@@ -60,6 +60,10 @@
 
             <div x-ref="calendar"></div>
 
+            <div x-show="canLoadMore" x-cloak class="flex justify-center">
+                <flux:button size="sm" icon="chevron-down" x-on:click="loadMore()" x-bind:disabled="loading">{{ __('Weitere Termine') }}</flux:button>
+            </div>
+
             <p x-show="failed" x-cloak class="text-sm text-red-600">{{ __('Termine konnten nicht geladen werden.') }}</p>
 
             @include('partials.event-details')
