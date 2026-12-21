@@ -237,7 +237,75 @@ component('filterList', (key, items) => ({
  */
 const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false };
 
-component('calendarView', (config) => ({
+const eventDetails = (config) => ({
+    embedded: !!config.embed,
+    selected: null,
+    detailMap: null,
+
+    // Für die Termindetails: der gewählte Termin, ohne Auswahl ein leerer, damit
+    // die Ausdrücke in der Vorlage ohne ?. auskommen (CSP-sicheres Alpine).
+    get detail() {
+        return this.selected ?? EMPTY_DETAIL;
+    },
+
+    get detailHasMap() {
+        return this.detail.location != null && this.detail.location.lat != null;
+    },
+
+    closeDetails() {
+        this.detailMap?.remove();
+        this.detailMap = null;
+    },
+
+    openDetails(event) {
+        const props = event.extendedProps;
+
+        this.selected = {
+            title: event.title,
+            when: formatRange(event.start, event.end, event.allDay),
+            group: props.group ?? {},
+            location: props.location,
+            locationRaw: props.locationRaw,
+            description: props.description,
+            link: props.link,
+            cancelled: !!props.cancelled,
+            tags: props.tags ?? [],
+        };
+
+        this.$flux.modal('event-details').show();
+        this.$nextTick(() => this.renderDetailMap());
+    },
+
+    async renderDetailMap() {
+        this.detailMap?.remove();
+        this.detailMap = null;
+
+        // Das Flux-Modal hat ein eigenes Alpine-Scope, daher kein x-ref.
+        const container = document.getElementById('event-detail-map');
+        const location = this.selected?.location;
+        if (!location || location.lat == null || location.lng == null || !container) {
+            return;
+        }
+
+        // Erst nach Zustimmung laden; inzwischen kann ein anderer Termin gewählt sein.
+        const token = (this.detailToken = (this.detailToken ?? 0) + 1);
+        await mapsAllowed();
+        if (token !== this.detailToken) {
+            return;
+        }
+
+        const { createMap, marker } = await loadMap();
+        const point = [location.lng, location.lat];
+        this.detailMap = createMap(container, { center: point, zoom: 15, cooperativeGestures: true });
+        marker(this.selected.group?.color).setLngLat(point).addTo(this.detailMap);
+    },
+});
+
+function withEventDetails(config, data) {
+    return Object.defineProperties(eventDetails(config), Object.getOwnPropertyDescriptors(data));
+}
+
+component('calendarView', (config) => withEventDetails(config, {
     filters: {
         groups: [...(config.groups ?? [])],
         locations: [...(config.locations ?? [])],
@@ -252,15 +320,12 @@ component('calendarView', (config) => ({
     // Kalender oder Karte; die Karte steht als ?mode=map in der URL (teilbare Links)
     mode: config.livewire && new URLSearchParams(window.location.search).get('mode') === 'map' ? 'map' : 'calendar',
     overviewFitted: false,
-    embedded: !!config.embed,
     loading: false,
     failed: false,
     events: [],
-    selected: null,
     calendar: null,
     overview: null,
     overviewMarkers: [],
-    detailMap: null,
     refetchTimer: null,
 
     init() {
@@ -390,21 +455,6 @@ component('calendarView', (config) => ({
         this.detailMap?.remove();
     },
 
-    // Für die Termindetails: der gewählte Termin, ohne Auswahl ein leerer, damit
-    // die Ausdrücke in der Vorlage ohne ?. auskommen (CSP-sicheres Alpine).
-    get detail() {
-        return this.selected ?? EMPTY_DETAIL;
-    },
-
-    get detailHasMap() {
-        return this.detail.location != null && this.detail.location.lat != null;
-    },
-
-    closeDetails() {
-        this.detailMap?.remove();
-        this.detailMap = null;
-    },
-
     async fetchEvents(info) {
         const params = new URLSearchParams({ start: info.startStr, end: info.endStr });
 
@@ -493,50 +543,8 @@ component('calendarView', (config) => ({
     },
 
     open(event) {
-        const props = event.extendedProps;
-
-        this.selected = {
-            title: event.title,
-            when: formatRange(event.start, event.end, event.allDay),
-            group: props.group ?? {},
-            location: props.location,
-            locationRaw: props.locationRaw,
-            description: props.description,
-            link: props.link,
-            cancelled: !!props.cancelled,
-            tags: props.tags ?? [],
-        };
-
-        if (this.overview) {
-            this.overviewMarkers.forEach((m) => m.getPopup()?.remove());
-        }
-
-        this.$flux.modal('event-details').show();
-        this.$nextTick(() => this.renderDetailMap());
-    },
-
-    async renderDetailMap() {
-        this.detailMap?.remove();
-        this.detailMap = null;
-
-        // Das Flux-Modal hat ein eigenes Alpine-Scope, daher kein x-ref.
-        const container = document.getElementById('event-detail-map');
-        const location = this.selected?.location;
-        if (!location || location.lat == null || location.lng == null || !container) {
-            return;
-        }
-
-        // Erst nach Zustimmung laden; inzwischen kann ein anderer Termin gewählt sein.
-        const token = (this.detailToken = (this.detailToken ?? 0) + 1);
-        await mapsAllowed();
-        if (token !== this.detailToken) {
-            return;
-        }
-
-        const { createMap, marker } = await loadMap();
-        const point = [location.lng, location.lat];
-        this.detailMap = createMap(container, { center: point, zoom: 15, cooperativeGestures: true });
-        marker(this.selected.group?.color).setLngLat(point).addTo(this.detailMap);
+        this.overviewMarkers.forEach((m) => m.getPopup()?.remove());
+        this.openDetails(event);
     },
 
     // Kartenansicht: alle Orte mit Terminen im angezeigten Zeitraum
@@ -632,6 +640,19 @@ component('calendarView', (config) => ({
 
     get mappedCount() {
         return this.mapLocations().length;
+    },
+}));
+
+component('eventList', (events) => withEventDetails({}, {
+    show(id) {
+        const event = events.find((candidate) => candidate.id === id);
+        if (event) {
+            this.openDetails(toCalendarEvent(event));
+        }
+    },
+
+    destroy() {
+        this.detailMap?.remove();
     },
 }));
 

@@ -3,6 +3,7 @@
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
+use App\Support\FeedEvent;
 use Illuminate\Support\Js;
 use Illuminate\Support\Facades\Storage;
 
@@ -39,7 +40,7 @@ test('the group page shows its profile and upcoming events', function () {
         ->assertSee(route('locations.show', 'saal'), false)
         ->assertSee(route('home').'?groups[0]=chor', false)
         ->assertDontSee('Vergangen')
-        ->assertDontSee('Jede Woche Montag');
+        ->assertDontSeeText('Jede Woche Montag');
 });
 
 test('the location page shows its profile and upcoming events of public groups', function () {
@@ -58,6 +59,12 @@ test('pages of non-public groups and unknown entries are not found', function (s
 test('the overviews list public groups and all locations', function () {
     $this->get('/groups')->assertOk()->assertSee(['Chor', '1 anstehender Termin'])->assertDontSee('Vorstand');
     $this->get('/locations')->assertOk()->assertSee(['Gemeindesaal', 'Kirchplatz 1', '1 anstehender Termin']);
+});
+
+test('profile pages pass the event details to the details modal', function () {
+    $this->get('/groups/chor')
+        ->assertSee('eventList('.Js::encode([FeedEvent::from($this->chor->events()->where('title', 'Probe')->first())]).')')
+        ->assertSee('event-details');
 });
 
 test('the location overview shows locations with coordinates on a map', function () {

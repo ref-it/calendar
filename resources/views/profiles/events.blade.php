@@ -5,7 +5,8 @@
 @if ($events->isEmpty())
     <flux:text>{{ __('Zurzeit sind keine Termine geplant.') }}</flux:text>
 @else
-    <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
+    <div x-data="eventList({{ Js::encode($events->map(fn ($event) => \App\Support\FeedEvent::from($event))->values()) }})"
+         class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
         @foreach ($events->groupBy(fn ($event) => $event->starts_at->toDateString()) as $day => $dayEvents)
             <h3 class="flex justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 [&:not(:first-child)]:border-t">
                 <span>{{ $dayEvents->first()->starts_at->isoFormat('dddd, D. MMMM') }}</span>
@@ -21,11 +22,7 @@
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex flex-wrap items-center gap-2 font-semibold text-zinc-900 dark:text-white">
                                 <span @class(['line-through decoration-1' => $event->isCancelled()])>
-                                    @if ($event->link())
-                                        <a href="{{ $event->link() }}" target="_blank" rel="noopener" class="hover:underline">{{ $event->title }}</a>
-                                    @else
-                                        {{ $event->title }}
-                                    @endif
+                                    <button type="button" x-on:click="show('{{ $event->id }}')" class="cursor-pointer text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{{ $event->title }}</button>
                                 </span>
                                 @if ($event->isCancelled())
                                     <flux:badge color="red" size="sm">{{ __('Abgesagt') }}</flux:badge>
@@ -70,5 +67,7 @@
                 @endforeach
             </ul>
         @endforeach
+
+        @include('partials.event-details')
     </div>
 @endif
