@@ -91,6 +91,10 @@ select:focus[data-flux-control] {
     --fc-button-hover-border-color: var(--color-zinc-500);
 }
 
+.fc .fc-popover {
+    @apply overflow-hidden rounded-lg bg-white shadow-lg dark:bg-zinc-900;
+}
+
 .fc .fc-toolbar-title {
     @apply text-lg font-semibold;
 }

@@ -94,7 +94,6 @@ class EventFeedController extends Controller
                 ? ($event->all_day ? $event->ends_at->toDateString() : $event->ends_at->toIso8601String())
                 : null,
             'allDay' => $event->all_day,
-            'url' => null,
             'backgroundColor' => $event->group->color,
             'borderColor' => $event->group->color,
             'textColor' => $this->contrastColor($event->group->color),
