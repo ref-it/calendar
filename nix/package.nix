@@ -45,7 +45,7 @@ php.buildComposerProject2 (finalAttrs: {
     );
   };
 
-  vendorHash = "sha256-q0fjXP0K6hXkFUBQgZhluU6Wbsf56fAcPMtJ1O97PSg=";
+  vendorHash = "sha256-nTeEH8wc0BOvtCROTbG1k2aoNfrdaoAFCY3rD7hVPgQ=";
 
   npmDeps = fetchNpmDeps {
     name = "calendar-npm-deps";
@@ -56,7 +56,7 @@ php.buildComposerProject2 (finalAttrs: {
         ../package-lock.json
       ];
     };
-    hash = "sha256-SH5JMDffp6n0qe+6I6Bgq007B8dvK4qbyFcmkdYNJ5k=";
+    hash = "sha256-qWy0d0a33vKK2q8OZR9fHgGWDp2EoAOka6+AAVfhEAw=";
   };
 
   nativeBuildInputs = [
