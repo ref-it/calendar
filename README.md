@@ -76,12 +76,6 @@ Standardmäßig werden [OpenFreeMap](https://openfreemap.org) für Karten und [N
 
 Karten werden erst nach Zustimmung geladen. Der Hinweis nennt den Dienst aus `MAP_PROVIDER` und verlinkt `MAP_PRIVACY_URL`.
 
-### Content Security Policy
-
-Externe Verbindungen sind nur zum Host von `MAP_STYLE_URL` erlaubt. Lädt ein anderer Kartenstil von weiteren Hosts, gehören diese kommagetrennt in `CSP_HOSTS`. Mit `CSP_ENABLED=false` lässt sich der Header abschalten, etwa wenn ein Proxy eine eigene Policy setzt.
-
-Livewire läuft im CSP-sicheren Modus: In Alpine-Attributen nur einfache Ausdrücke, Logik in Komponenten aus `resources/js/alpine.js`. Inline-Skripte brauchen `nonce="{{ Vite::cspNonce() }}"`.
-
 ### NixOS
 
 Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP 8.6, Composer, Node 24) und ein NixOS-Modul mit PostgreSQL, PHP-FPM, nginx und Scheduler-Timer:
