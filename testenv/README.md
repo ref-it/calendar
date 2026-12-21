@@ -39,3 +39,11 @@ testenv/teardown.sh --volumes   # zusätzlich alle Daten löschen
 ```
 
 Die Zugangsdaten sind absichtlich einfach und nur für den lokalen Test gedacht; alle Ports sind ausschließlich an 127.0.0.1 gebunden.
+
+## Tests gegen MariaDB oder PostgreSQL
+
+```bash
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5433 DB_DATABASE=kalender DB_USERNAME=kalender DB_PASSWORD=kalender vendor/bin/pest
+```
+
+Für MariaDB `DB_CONNECTION=mariadb` und `DB_PORT=3307`.
