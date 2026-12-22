@@ -69,8 +69,8 @@ class MonitorData
             'weather' => $weather,
             'canteens' => $monitor->shows('canteen')
                 ? $monitor->canteens()->orderBy('name')->get()
-                    ->filter(fn (Canteen $canteen) => (bool) $canteen->todaysMenu())
-                    ->map(fn (Canteen $canteen) => ['name' => $canteen->name, 'groups' => $canteen->todaysMenu()])
+                    ->filter(fn (Canteen $canteen) => (bool) $canteen->todaysMenu($monitor->locale))
+                    ->map(fn (Canteen $canteen) => ['name' => $canteen->name, 'groups' => $canteen->todaysMenu($monitor->locale)])
                     ->values()->all()
                 : [],
             'media' => $monitor->shows('media')

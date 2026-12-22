@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * @property list<string> $slides
  * @property int $slide_duration
  * @property string $theme
+ * @property string $locale
  * @property list<int>|null $group_ids
  * @property list<int>|null $location_ids
  * @property list<int>|null $tag_ids
@@ -50,22 +51,14 @@ class Monitor extends Model
 
     public const THEMES = ['dark' => 'Dunkel', 'light' => 'Hell'];
 
-    /** Sprüche für „Wir haben geschlossen“, solange am Monitor keine eigenen hinterlegt sind. */
-    public const CLOSED_MESSAGES = [
-        'Lust, hinter der Theke zu stehen? Komm zur Versammlung vorbei!',
-        'Wärst du gerne länger geblieben? Werde Mitglied und ändere das!',
-        'Hier wird jetzt aufgeräumt. Wie wäre es mit ein bisschen Hilfe?',
-        'Hast du noch alles dabei? Handy, Schlüssel, Brille, gute Laune, Würde …',
-        'Schon gewusst? Wir arbeiten hier ehrenamtlich und bekommen kein Geld.',
-        'Kein Alkohol am Steuer!',
-        'Ja, das hier zu lesen ist lustig, aber du solltest bestimmt nach Hause …',
-        'Bis ganz zum Ende geblieben? Du bist die perfekte Verstärkung für uns!',
-    ];
+    public const LOCALES = ['de' => 'Deutsch', 'en' => 'English'];
 
     protected $fillable = [
-        'name', 'slides', 'slide_duration', 'theme', 'group_ids', 'location_ids', 'tag_ids',
+        'name', 'slides', 'slide_duration', 'theme', 'locale', 'group_ids', 'location_ids', 'tag_ids',
         'bar_group_ids', 'bar_location_ids', 'closed_messages', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
     ];
+
+    protected $attributes = ['locale' => 'de'];
 
     protected $hidden = ['token'];
 
@@ -123,7 +116,29 @@ class Monitor extends Model
      */
     public function closedMessages(): array
     {
-        return $this->closed_messages ?? self::CLOSED_MESSAGES;
+        return $this->closed_messages ?? self::defaultClosedMessages($this->locale);
+    }
+
+    /**
+     * Sprüche für „Wir haben geschlossen“, solange am Monitor keine eigenen hinterlegt sind.
+     *
+     * @return list<string>
+     */
+    public static function defaultClosedMessages(string $locale): array
+    {
+        /** @var list<string> */
+        return trans('monitor.closed_messages', [], $locale);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function translations(): array
+    {
+        /** @var array<string, mixed> $lines */
+        $lines = trans('monitor', [], $this->locale);
+
+        return array_filter($lines, 'is_string');
     }
 
     public function shows(string $slide): bool

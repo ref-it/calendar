@@ -19,7 +19,7 @@ class FetchCanteenMenus extends Command
 
         foreach (Canteen::query()->has('monitors')->get() as $canteen) {
             try {
-                $menu = $menus->fetch($canteen->external_id, now());
+                $canteen->refreshMenu($menus);
             } catch (Throwable $e) {
                 $failed = true;
                 $this->error("{$canteen->name}: {$e->getMessage()}");
@@ -27,14 +27,7 @@ class FetchCanteenMenus extends Command
                 continue;
             }
 
-            $changed = $menu !== $canteen->menu || ! $canteen->menu_date?->isToday();
-            $canteen->forceFill(['menu' => $menu, 'menu_date' => today(), 'fetched_at' => now()])->save();
-
-            if ($changed) {
-                $canteen->monitors->each->notify();
-            }
-
-            $this->info("{$canteen->name}: ".collect($menu)->sum(fn (array $group) => count($group['meals'])).' Essen.');
+            $this->info("{$canteen->name}: {$canteen->mealCount()} Essen.");
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;

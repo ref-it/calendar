@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" @class(['monitor', 'dark' => $monitor->theme === 'dark', 'monitor-light' => $monitor->theme === 'light'])>
+<html lang="{{ app()->getLocale() }}" @class(['monitor', 'dark' => $monitor->theme === 'dark', 'monitor-light' => $monitor->theme === 'light'])>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -39,7 +39,7 @@
                             <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center gap-[2.5vh] self-stretch overflow-hidden">
                                 <p class="monitor-kicker text-(--monitor-muted)" x-text="slide.content.dayLabel + ' · ' + slide.content.time"></p>
                                 <h1 class="monitor-event-name line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" :class="slide.content.cancelled && 'monitor-cancelled'" x-text="slide.content.title"></h1>
-                                <p x-show="slide.content.cancelled" class="text-[4.5vh] font-bold text-[tomato]">{{ __('Abgesagt') }}</p>
+                                <p x-show="slide.content.cancelled" class="text-[4.5vh] font-bold text-[tomato]">{{ __('monitor.cancelled') }}</p>
                                 <div class="flex flex-col gap-[1.4vh] text-[4.7vh] text-(--monitor-muted)">
                                     <p class="flex items-center gap-[1.5vh]">
                                         <flux:icon name="users" class="size-[4.4vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.group"></span>
@@ -81,7 +81,7 @@
 
                     <template x-if="slide.type === 'weather'">
                         <section class="h-full p-[4vh] flex flex-col">
-                            <h1 class="monitor-title" x-text="'{{ __('Das Wetter in') }} ' + slide.content.station"></h1>
+                            <h1 class="monitor-title" x-text="t('weather_in', { station: slide.content.station })"></h1>
                             <div class="monitor-hours" x-bind:style="slide.content.gridStyle">
                                 <template x-for="day in slide.content.days" :key="day.key">
                                     <div class="monitor-card row-start-1 py-[2vh]" x-bind:style="day.style">
@@ -106,13 +106,13 @@
                                     </div>
                                 </div>
                             </div>
-                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Deutscher Wetterdienst (DWD)') }}</span></p>
+                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('monitor.no_guarantee') }}</span><span>{{ __('monitor.source_dwd') }}</span></p>
                         </section>
                     </template>
 
                     <template x-if="slide.type === 'forecast'">
                         <section class="h-full p-[4vh] flex flex-col">
-                            <h1 class="monitor-title" x-text="'{{ __('Das Wetter in') }} ' + slide.content.station"></h1>
+                            <h1 class="monitor-title" x-text="t('weather_in', { station: slide.content.station })"></h1>
                             <div class="monitor-columns">
                                 <template x-for="day in slide.content.days" :key="day.key">
                                     <div class="monitor-card">
@@ -129,7 +129,7 @@
                                     </div>
                                 </template>
                             </div>
-                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Deutscher Wetterdienst (DWD)') }}</span></p>
+                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('monitor.no_guarantee') }}</span><span>{{ __('monitor.source_dwd') }}</span></p>
                         </section>
                     </template>
 
@@ -141,8 +141,8 @@
                                 <div x-show="slide.content.prices" class="monitor-meal-row text-[3vh] text-(--monitor-muted)">
                                     <span class="w-[5vh] shrink-0"></span>
                                     <span class="flex-1"></span>
-                                    @foreach (['Studierende', 'Beschäftigte', 'Gäste'] as $label)
-                                        <span class="monitor-meal-price">{{ __($label) }}</span>
+                                    @foreach (['students', 'staff', 'guests'] as $label)
+                                        <span class="monitor-meal-price">{{ __('monitor.'.$label) }}</span>
                                     @endforeach
                                 </div>
                                 <template x-for="meal in slide.content.meals" :key="meal.name">
@@ -161,10 +161,10 @@
                             </div>
                             <div class="monitor-source flex justify-between gap-[4vh]">
                                 <span x-show="slide.content.legend" class="flex gap-[3vh] font-bold">
-                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegan)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('vegan') }}</span>
-                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegetarian)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('vegetarisch') }}</span>
+                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegan)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('monitor.vegan') }}</span>
+                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegetarian)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('monitor.vegetarian') }}</span>
                                 </span>
-                                <span class="ms-auto">{{ __('Alle Angaben ohne Gewähr · Quelle: Studierendenwerk Thüringen') }}</span>
+                                <span class="ms-auto">{{ __('monitor.no_guarantee') }} · {{ __('monitor.source_canteen') }}</span>
                             </div>
                         </section>
                     </template>
@@ -190,7 +190,7 @@
                             <h1 class="line-clamp-2 text-[10.5vh] leading-[1.2] font-bold hyphens-auto [overflow-wrap:anywhere]" x-text="slide.content.title"></h1>
                             <p class="line-clamp-6 text-[4.4vh] leading-[1.4] whitespace-pre-line hyphens-auto" x-text="slide.content.description"></p>
                             <div class="monitor-warning-footer">
-                                <span>{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</span>
+                                <span>{{ __('monitor.source_nina') }}</span>
                                 <span class="text-[6vh] leading-none" x-text="clock"></span>
                             </div>
                         </section>
@@ -211,16 +211,16 @@
                                         </div>
                                         <template x-if="item.until">
                                             <div class="shrink-0 text-right text-[3.8vh] text-(--monitor-muted)">
-                                                <div x-text="'bis ' + item.until.day"></div>
+                                                <div x-text="t('until', { time: item.until.day })"></div>
                                                 <div x-text="item.until.time"></div>
                                             </div>
                                         </template>
                                     </div>
                                 </template>
-                                <p x-show="slide.content.more" class="text-[4vh] text-(--monitor-muted)" x-text="'und ' + slide.content.more + ' weitere'"></p>
+                                <p x-show="slide.content.more" class="text-[4vh] text-(--monitor-muted)" x-text="t('more', { count: slide.content.more })"></p>
                             </div>
                             <div class="monitor-warning-footer text-(--monitor-muted)">
-                                <span>{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</span>
+                                <span>{{ __('monitor.source_nina') }}</span>
                                 <span class="text-[6vh] leading-none" x-text="clock"></span>
                             </div>
                         </section>
@@ -231,8 +231,8 @@
             <div x-show="idle || !data" class="flex h-full flex-col items-center justify-center p-[5vh] text-center text-[6vh]">
                 <div class="text-[10vh] text-(--monitor-title)" x-text="name"></div>
                 <flux:icon name="monitor" class="my-[5vh] size-[15vh]" />
-                <div x-show="!data && !failed">{{ __('wird geladen …') }}</div>
-                <div x-show="failed" x-cloak class="text-[tomato]">{{ __('Inhalte konnten nicht geladen werden.') }}</div>
+                <div x-show="!data && !failed">{{ __('monitor.loading') }}</div>
+                <div x-show="failed" x-cloak class="text-[tomato]">{{ __('monitor.failed') }}</div>
             </div>
 
             <div x-show="showBanner" x-cloak class="absolute inset-x-0 bottom-0 z-10 flex h-[10.5vh] items-center gap-[2vh] px-[4vh] text-[5vh] font-bold text-white" :class="banner && banner.severe ? 'bg-red-700' : 'bg-amber-700'">

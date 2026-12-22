@@ -104,6 +104,19 @@ test('canteen menus are parsed', function () {
     Http::assertSent(fn (Request $request) => $request['resources_id'] === 46 && $request['date'] === '22.12.2026');
 });
 
+test('english canteen menus are parsed', function () {
+    $menu = (new CanteenMenu)->parse(fixtureContents('stw-menu-en.html'));
+
+    expect($menu[0]['title'])->toBe('Lunch')
+        ->and($menu[0]['meals'][0])->toBe([
+            'name' => 'plant-based soy goulash, pumpkin seed rolls',
+            'prices' => [1.8, 4.2, 5.6],
+            'vegetarian' => true,
+            'vegan' => true,
+            'allergens' => ['So', 'Wz', 'Ro', 'Gs', 'Hf'],
+        ]);
+});
+
 test('an empty menu page yields no groups', function () {
     expect((new CanteenMenu)->parse('<div>Heute geschlossen</div>'))->toBe([]);
 });

@@ -134,6 +134,22 @@ test('only todays canteen menus are delivered', function () {
     expect(monitorData($this->monitor)['canteens'])->toBe([['name' => 'Ehrenberg', 'groups' => $menu]]);
 });
 
+test('english monitors get the english canteen menu if there is one', function () {
+    $german = [['title' => 'Mittagessen', 'meals' => [['name' => 'Suppe', 'prices' => [1.5], 'vegetarian' => true, 'vegan' => false, 'allergens' => []]]]];
+    $english = [['title' => 'Lunch', 'meals' => [['name' => 'Soup', 'prices' => [1.5], 'vegetarian' => true, 'vegan' => false, 'allergens' => []]]]];
+    $both = Canteen::create(['name' => 'Ehrenberg', 'external_id' => 46, 'english_external_id' => 597]);
+    $both->forceFill(['menu' => $german, 'english_menu' => $english, 'menu_date' => today()])->save();
+    $germanOnly = Canteen::create(['name' => 'Röntgenbau', 'external_id' => 47]);
+    $germanOnly->forceFill(['menu' => $german, 'menu_date' => today()])->save();
+    $this->monitor->update(['slides' => ['canteen'], 'locale' => 'en']);
+    $this->monitor->canteens()->attach([$both->id, $germanOnly->id]);
+
+    expect(monitorData($this->monitor)['canteens'])->toBe([
+        ['name' => 'Ehrenberg', 'groups' => $english],
+        ['name' => 'Röntgenbau', 'groups' => $german],
+    ]);
+});
+
 test('media slides respect their date range and enabled state', function () {
     $slides = collect([
         ['name' => 'Immer'],
@@ -260,4 +276,21 @@ test('closings are delivered with their time windows and messages', function () 
             'closing' => ['start' => Carbon::parse('2027-03-01 11:30')->toIso8601String(), 'end' => Carbon::parse('2027-03-01 11:45')->toIso8601String()],
             'closed' => ['start' => Carbon::parse('2027-03-01 11:45')->toIso8601String(), 'end' => Carbon::parse('2027-03-01 12:15')->toIso8601String()],
         ]);
+});
+
+test('the display uses the language of the monitor', function () {
+    $this->get($this->monitor->url())
+        ->assertOk()
+        ->assertSee('<html lang="de"', false)
+        ->assertSee('wird geladen');
+
+    $this->monitor->update(['locale' => 'en']);
+
+    $this->get($this->monitor->url())
+        ->assertOk()
+        ->assertSee('<html lang="en"', false)
+        ->assertSee('loading')
+        ->assertSee('Source: NINA')
+        ->assertSee('Last call!')
+        ->assertDontSee('wird geladen');
 });

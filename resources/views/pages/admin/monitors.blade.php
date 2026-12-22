@@ -22,6 +22,7 @@ new #[Title('Monitore')] class extends Component {
     public array $slides = ['events'];
     public int $slide_duration = 12;
     public string $theme = 'dark';
+    public string $locale = 'de';
     /** @var list<string> */
     public array $group_ids = [];
     /** @var list<string> */
@@ -70,7 +71,7 @@ new #[Title('Monitore')] class extends Component {
     public function create(): void
     {
         $this->resetForm();
-        $this->closed_messages = implode("\n", Monitor::CLOSED_MESSAGES);
+        $this->closed_messages = implode("\n", Monitor::defaultClosedMessages($this->locale));
         Flux::modal('monitor-form')->show();
     }
 
@@ -84,6 +85,7 @@ new #[Title('Monitore')] class extends Component {
         $this->slides = $monitor->slides;
         $this->slide_duration = $monitor->slide_duration;
         $this->theme = $monitor->theme;
+        $this->locale = $monitor->locale;
         $this->group_ids = array_map('strval', $monitor->group_ids ?? []);
         $this->location_ids = array_map('strval', $monitor->location_ids ?? []);
         $this->tag_ids = array_map('strval', $monitor->tag_ids ?? []);
@@ -98,6 +100,13 @@ new #[Title('Monitore')] class extends Component {
         $this->media_ids = $monitor->mediaSlides->pluck('id')->map(fn ($id) => (string) $id)->all();
 
         Flux::modal('monitor-form')->show();
+    }
+
+    public function updatingLocale(string $locale): void
+    {
+        if ($this->closed_messages === implode("\n", Monitor::defaultClosedMessages($this->locale)) && array_key_exists($locale, Monitor::LOCALES)) {
+            $this->closed_messages = implode("\n", Monitor::defaultClosedMessages($locale));
+        }
     }
 
     public function selectStation(string $id): void
@@ -122,6 +131,7 @@ new #[Title('Monitore')] class extends Component {
             'slides.*' => [Rule::in(array_keys(Monitor::SLIDES))],
             'slide_duration' => ['integer', 'min:3', 'max:300'],
             'theme' => [Rule::in(array_keys(Monitor::THEMES))],
+            'locale' => [Rule::in(array_keys(Monitor::LOCALES))],
             'group_ids.*' => ['integer', 'exists:groups,id'],
             'location_ids.*' => ['integer', 'exists:locations,id'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
@@ -164,6 +174,7 @@ new #[Title('Monitore')] class extends Component {
             'slides' => array_values($this->slides),
             'slide_duration' => $this->slide_duration,
             'theme' => $this->theme,
+            'locale' => $this->locale,
             'group_ids' => $ids($this->group_ids),
             'location_ids' => $ids($this->location_ids),
             'tag_ids' => $ids($this->tag_ids),
@@ -236,7 +247,7 @@ new #[Title('Monitore')] class extends Component {
                 <flux:table.row :key="$monitor->id">
                     <flux:table.cell>
                         <div class="font-medium text-zinc-800 dark:text-white">{{ $monitor->name }}</div>
-                        <div class="text-xs text-zinc-500">{{ \App\Models\Monitor::THEMES[$monitor->theme] ?? $monitor->theme }}, {{ trans_choice(':count Sekunde pro Folie|:count Sekunden pro Folie', $monitor->slide_duration) }}</div>
+                        <div class="text-xs text-zinc-500">{{ \App\Models\Monitor::THEMES[$monitor->theme] ?? $monitor->theme }}, {{ \App\Models\Monitor::LOCALES[$monitor->locale] ?? $monitor->locale }}, {{ trans_choice(':count Sekunde pro Folie|:count Sekunden pro Folie', $monitor->slide_duration) }}</div>
                     </flux:table.cell>
                     <flux:table.cell>
                         <div class="flex max-w-xl flex-wrap gap-1">
@@ -324,6 +335,11 @@ new #[Title('Monitore')] class extends Component {
                 <flux:select wire:model="theme" :label="__('Farbschema')">
                     @foreach (\App\Models\Monitor::THEMES as $key => $label)
                         <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="locale" :label="__('Sprache')">
+                    @foreach (\App\Models\Monitor::LOCALES as $key => $label)
+                        <flux:select.option :value="$key">{{ $label }}</flux:select.option>
                     @endforeach
                 </flux:select>
                 <flux:input wire:model="slide_duration" type="number" min="3" max="300" :label="__('Anzeigedauer je Folie (Sekunden)')" />

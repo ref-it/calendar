@@ -1,0 +1,431 @@
+<div id="splFilterPanel" class="hide filterPanel">
+    <div class="container" style="font-size:11px; font-weight:bold">
+    <div class="row pt-1">
+        <div class="col-12 col-md-10" onclick="clearSplFilter()">
+            Exclude meals which contain the checked additives / allergens.
+        </div>
+        <div class="col-12 col-md-2 ptr clearFilter" onclick="clearSplFilter()">
+            <i class="fas fa-trash"></i>
+            reset filter
+        </div>
+    </div>
+
+</div><div class="container" style="font-size:11px">
+    <span style="font-weight: bold">
+        <a href="mensen/zusatzstoffe-und-allergene.html">
+            Additives
+        </a>
+    </span>
+    <div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-1">(1) with colorants</label>
+    <input type="checkbox" id="stoff-1" class="itemkennz" onclick="filterArtikel()"> (1) with colorants
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-2">(2) with preservatives</label>
+    <input type="checkbox" id="stoff-2" class="itemkennz" onclick="filterArtikel()"> (2) with preservatives
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-3">(3) with antioxidants</label>
+    <input type="checkbox" id="stoff-3" class="itemkennz" onclick="filterArtikel()"> (3) with antioxidants
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-4">(4) with flavour enhancers</label>
+    <input type="checkbox" id="stoff-4" class="itemkennz" onclick="filterArtikel()"> (4) with flavour enhancers
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-6">(6) blackening</label>
+    <input type="checkbox" id="stoff-6" class="itemkennz" onclick="filterArtikel()"> (6) blackening
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-7">(7) wax (on fruit]</label>
+    <input type="checkbox" id="stoff-7" class="itemkennz" onclick="filterArtikel()"> (7) wax (on fruit]
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-8">(8) with phosphate</label>
+    <input type="checkbox" id="stoff-8" class="itemkennz" onclick="filterArtikel()"> (8) with phosphate
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-9">(9) with sweeteners</label>
+    <input type="checkbox" id="stoff-9" class="itemkennz" onclick="filterArtikel()"> (9) with sweeteners
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-10">(10) contains a source of phenylalanine</label>
+    <input type="checkbox" id="stoff-10" class="itemkennz" onclick="filterArtikel()"> (10) contains a source of phenylalanine
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-13"><span style='cursor:pointer' title='(13) can affect the activitiy and attention span of children'>(13) can affect the activitiy and attention ...</span></label>
+    <input type="checkbox" id="stoff-13" class="itemkennz" onclick="filterArtikel()"> <span style='cursor:pointer' title='(13) can affect the activitiy and attention span of children'>(13) can affect the activitiy and attention ...</span>
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-14">(14) frosting contains cocoa powder</label>
+    <input type="checkbox" id="stoff-14" class="itemkennz" onclick="filterArtikel()"> (14) frosting contains cocoa powder
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-15">(15) contains caffeine</label>
+    <input type="checkbox" id="stoff-15" class="itemkennz" onclick="filterArtikel()"> (15) contains caffeine
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-16">(16) contains quinine</label>
+    <input type="checkbox" id="stoff-16" class="itemkennz" onclick="filterArtikel()"> (16) contains quinine
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-T""><span style='cursor:pointer' title='(T") contains animal ingredients, unsuitable for vegetarians'>(T") contains animal ingredients, unsuitable ...</span></label>
+    <input type="checkbox" id="stoff-T"" class="itemkennz" onclick="filterArtikel()"> <span style='cursor:pointer' title='(T") contains animal ingredients, unsuitable for vegetarians'>(T") contains animal ingredients, unsuitable ...</span>
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-T*"><span style='cursor:pointer' title='(T*) contains animal ingredients, unsuitable for vegans'>(T*) contains animal ingredients, unsuitable ...</span></label>
+    <input type="checkbox" id="stoff-T*" class="itemkennz" onclick="filterArtikel()"> <span style='cursor:pointer' title='(T*) contains animal ingredients, unsuitable for vegans'>(T*) contains animal ingredients, unsuitable ...</span>
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-T1">(T1) contains animal gelatin</label>
+    <input type="checkbox" id="stoff-T1" class="itemkennz" onclick="filterArtikel()"> (T1) contains animal gelatin
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-T2">(T2) contains animal rennet</label>
+    <input type="checkbox" id="stoff-T2" class="itemkennz" onclick="filterArtikel()"> (T2) contains animal rennet
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-T3">(T3) contains real carmine</label>
+    <input type="checkbox" id="stoff-T3" class="itemkennz" onclick="filterArtikel()"> (T3) contains real carmine
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-T4">(T4) contains squid ink</label>
+    <input type="checkbox" id="stoff-T4" class="itemkennz" onclick="filterArtikel()"> (T4) contains squid ink
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-T5">(T5) contains honey</label>
+    <input type="checkbox" id="stoff-T5" class="itemkennz" onclick="filterArtikel()"> (T5) contains honey
+</div>
+</div>
+</div><div class="container" style="font-size:11px">
+    <span style="font-weight: bold">
+        <a href="mensen/zusatzstoffe-und-allergene.html">
+            Allergens
+        </a>
+    </span>
+    <div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Wz">(Wz) contains wheat</label>
+    <input type="checkbox" id="stoff-Wz" class="itemkennz" onclick="filterArtikel()"> (Wz) contains wheat
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ro">(Ro) contains rye</label>
+    <input type="checkbox" id="stoff-Ro" class="itemkennz" onclick="filterArtikel()"> (Ro) contains rye
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Gs">(Gs) contains barley</label>
+    <input type="checkbox" id="stoff-Gs" class="itemkennz" onclick="filterArtikel()"> (Gs) contains barley
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Hf">(Hf) contains oats</label>
+    <input type="checkbox" id="stoff-Hf" class="itemkennz" onclick="filterArtikel()"> (Hf) contains oats
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Di">(Di) contains spelt</label>
+    <input type="checkbox" id="stoff-Di" class="itemkennz" onclick="filterArtikel()"> (Di) contains spelt
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ka">(Ka) contains kamut (khorasan-wheat)</label>
+    <input type="checkbox" id="stoff-Ka" class="itemkennz" onclick="filterArtikel()"> (Ka) contains kamut (khorasan-wheat)
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Kr">(Kr) contains crustaceans</label>
+    <input type="checkbox" id="stoff-Kr" class="itemkennz" onclick="filterArtikel()"> (Kr) contains crustaceans
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ei">(Ei) contains chicken egg</label>
+    <input type="checkbox" id="stoff-Ei" class="itemkennz" onclick="filterArtikel()"> (Ei) contains chicken egg
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Fi">(Fi) contains fish</label>
+    <input type="checkbox" id="stoff-Fi" class="itemkennz" onclick="filterArtikel()"> (Fi) contains fish
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Er">(Er) contains peanuts</label>
+    <input type="checkbox" id="stoff-Er" class="itemkennz" onclick="filterArtikel()"> (Er) contains peanuts
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-So">(So) contains soya</label>
+    <input type="checkbox" id="stoff-So" class="itemkennz" onclick="filterArtikel()"> (So) contains soya
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Mi">(Mi) contains milk and milk sugar</label>
+    <input type="checkbox" id="stoff-Mi" class="itemkennz" onclick="filterArtikel()"> (Mi) contains milk and milk sugar
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Ma">(Ma) contains almond</label>
+    <input type="checkbox" id="stoff-Ma" class="itemkennz" onclick="filterArtikel()"> (Ma) contains almond
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ha">(Ha) contains hazelnut</label>
+    <input type="checkbox" id="stoff-Ha" class="itemkennz" onclick="filterArtikel()"> (Ha) contains hazelnut
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Wa">(Wa) contains walnut</label>
+    <input type="checkbox" id="stoff-Wa" class="itemkennz" onclick="filterArtikel()"> (Wa) contains walnut
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Ca">(Ca) contains cashew</label>
+    <input type="checkbox" id="stoff-Ca" class="itemkennz" onclick="filterArtikel()"> (Ca) contains cashew
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Pe">(Pe) contains pecan</label>
+    <input type="checkbox" id="stoff-Pe" class="itemkennz" onclick="filterArtikel()"> (Pe) contains pecan
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Pa">(Pa) contains brazil nuts</label>
+    <input type="checkbox" id="stoff-Pa" class="itemkennz" onclick="filterArtikel()"> (Pa) contains brazil nuts
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Pi">(Pi) contains pistachio</label>
+    <input type="checkbox" id="stoff-Pi" class="itemkennz" onclick="filterArtikel()"> (Pi) contains pistachio
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Mc">(Mc) contains macadamia</label>
+    <input type="checkbox" id="stoff-Mc" class="itemkennz" onclick="filterArtikel()"> (Mc) contains macadamia
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Sel">(Sel) contains celery</label>
+    <input type="checkbox" id="stoff-Sel" class="itemkennz" onclick="filterArtikel()"> (Sel) contains celery
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Sen">(Sen) contains mustard</label>
+    <input type="checkbox" id="stoff-Sen" class="itemkennz" onclick="filterArtikel()"> (Sen) contains mustard
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ses">(Ses) contains sesame</label>
+    <input type="checkbox" id="stoff-Ses" class="itemkennz" onclick="filterArtikel()"> (Ses) contains sesame
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Su">(Su) contains sulfur dioxide/sulfites</label>
+    <input type="checkbox" id="stoff-Su" class="itemkennz" onclick="filterArtikel()"> (Su) contains sulfur dioxide/sulfites
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-Lu">(Lu) contains lupin</label>
+    <input type="checkbox" id="stoff-Lu" class="itemkennz" onclick="filterArtikel()"> (Lu) contains lupin
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-We">(We) contains molluscs</label>
+    <input type="checkbox" id="stoff-We" class="itemkennz" onclick="filterArtikel()"> (We) contains molluscs
+</div>
+</div>
+</div><div class="container" style="font-size:11px">
+    <span style="font-weight: bold">
+        <a href="mensen/zusatzstoffe-und-allergene.html">
+            Other ingredients
+        </a>
+    </span>
+    <div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-A">contains alcohol (A)</label>
+    <input type="checkbox" id="stoff-A" class="itemkennz" onclick="filterArtikel()"> contains alcohol (A)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-F">fish (F)</label>
+    <input type="checkbox" id="stoff-F" class="itemkennz" onclick="filterArtikel()"> fish (F)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-G">poultry (G)</label>
+    <input type="checkbox" id="stoff-G" class="itemkennz" onclick="filterArtikel()"> poultry (G)
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-K">garlic (K)</label>
+    <input type="checkbox" id="stoff-K" class="itemkennz" onclick="filterArtikel()"> garlic (K)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ko">(Ko) coriander (Ko)</label>
+    <input type="checkbox" id="stoff-Ko" class="itemkennz" onclick="filterArtikel()"> (Ko) coriander (Ko)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Kn">rabbit (Kn)</label>
+    <input type="checkbox" id="stoff-Kn" class="itemkennz" onclick="filterArtikel()"> rabbit (Kn)
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-L">lamb / mutton (L)</label>
+    <input type="checkbox" id="stoff-L" class="itemkennz" onclick="filterArtikel()"> lamb / mutton (L)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-R">beef (R)</label>
+    <input type="checkbox" id="stoff-R" class="itemkennz" onclick="filterArtikel()"> beef (R)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-S">pork (S)</label>
+    <input type="checkbox" id="stoff-S" class="itemkennz" onclick="filterArtikel()"> pork (S)
+</div>
+</div><div class="row">
+    <div class="col-md-4">
+    <label class="sr-only" for="stoff-W">venison (W)</label>
+    <input type="checkbox" id="stoff-W" class="itemkennz" onclick="filterArtikel()"> venison (W)
+</div><div class="col-md-4">
+    <label class="sr-only" for="stoff-Ws">wild boar (Ws)</label>
+    <input type="checkbox" id="stoff-Ws" class="itemkennz" onclick="filterArtikel()"> wild boar (Ws)
+</div>
+</div>
+</div>
+</div><div class="container-fluid px-xl-0 splGroupWrapper">
+    <div class="row mb-1">
+        <div class="d-none d-sm-none col-md-6 d-md-block pr-0">
+            <div class="splGroup pl-3 py-2">Lunch</div>
+        </div>
+        <div class="d-none d-sm-none col-md-6 d-md-block pl-0 text-right">
+            <div class="splGroup pr-3 py-2 hide">Preise student | bedienstet | gast</div>
+        </div>
+
+        <div class="d-sm-block col-sm-12 d-md-none">
+            <div class="splGroup">
+                <div class="pl-2">Lunch</div>
+                <div class="pl-2 hide" style="font-size:14px">Preise student | bedienstet | gast</div>
+            </div>
+        </div>
+    </div>
+    <div class="row px-3 mb-2 rowMeal">
+
+    <!-- Kommaliste der Kennzeichnungen für Allergenfilter -->
+    <span class="hide kennzKommaliste">So,Wz,Ro,Gs,Hf,odZ,V,V*</span>
+
+    <div class="container">
+        <div class="row rowMealInner p-3 rounded">
+
+            <div class="col-12 col-md-8">
+
+                
+
+                <div class="mealText">plant-based soy goulash, pumpkin seed rolls</div>
+                <div class="zusatzstoffe">
+                     
+				<a href='https://www.stw-thueringen.de/en/dining-halls/additives-and-allergens.html'><img src='assets/mensen/icons/odZ.png' style='width:33px;height:17px;margin-top:-5px' alt='without additives subject to declaration, in accordance with information required to be provided for bulk sales pursuant to Art. 44 LMIV in conjunction with § 5 LMIDV, as well as designations in accordance with the relevant food law regulations.' title='without additives subject to declaration, in accordance with information required to be provided for bulk sales pursuant to Art. 44 LMIV in conjunction with § 5 LMIDV, as well as designations in accordance with the relevant food law regulations.'></a>
+                    
+                </div>
+                <div class="allergene">Allergens: So,Wz,Ro,Gs,Hf</div>
+
+                <div class="komponententrigger ptr">show components</div><div class="komponenten hide"><strong>&bull; plant-based soy goulash (So,odZ,V,V*)<br>&bull; pumpkin seed rolls (Wz,Ro,Gs,Hf,odZ,V,V*)</strong></div>
+
+                
+
+                
+
+                
+
+            </div>
+            <div class="col-12 col-md-4 text-right">
+                <div class="mealPreiskopf">Students* / Employees* / Guests</div>
+                <div class="mealPreise">1,80 / 4,20 / 5,60 &euro;</div>
+                <div>
+                    <div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/V.png?v=2' class='splIconMeal' alt='vegetarian meals (V)'><span class='tooltip'>vegetarian meals (V)</span></div><div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/vegan.png?v=2' class='splIconMeal' alt='vegan meals (V*)'><span class='tooltip'>vegan meals (V*)</span></div><div class='tooltip-container'>
+			            <img src='https://www.stw-thueringen.de/vendor/infomax/mensen/co2-labels/CO2_LABEL_415.png?t=1797910496' style='height:36px; margin:4px 0 0 10px;' alt='415g CO2-Äquivalent pro Portion'>
+			            <span class='tooltip'>The CO<sub>2</sub> equivalents are given in grams per portion.</span>
+			        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div><div class="row px-3 mb-2 rowMeal">
+
+    <!-- Kommaliste der Kennzeichnungen für Allergenfilter -->
+    <span class="hide kennzKommaliste">1,Mi,K,Wz,V</span>
+
+    <div class="container">
+        <div class="row rowMealInner p-3 rounded">
+
+            <div class="col-12 col-md-8">
+
+                
+
+                <div class="mealText">creamed spinach, polenta spinach cushion</div>
+                <div class="zusatzstoffe">
+                    
+                        Additives: 1 
+                </div>
+                <div class="allergene">Allergens: Mi,Wz</div>
+
+                <div class="komponententrigger ptr">show components</div><div class="komponenten hide"><strong>&bull; creamed spinach (1,Mi,Wz,V)<br>&bull; polenta spinach cushion (Mi,K,Wz,odZ,V)</strong></div>
+
+                
+
+                
+
+                
+
+            </div>
+            <div class="col-12 col-md-4 text-right">
+                <div class="mealPreiskopf">Students* / Employees* / Guests</div>
+                <div class="mealPreise">3,10 / 5,30 / 6,70 &euro;</div>
+                <div>
+                    <div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/V.png?v=2' class='splIconMeal' alt='vegetarian meals (V)'><span class='tooltip'>vegetarian meals (V)</span></div><div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/K.png?v=2' class='splIconMeal' alt='garlic (K)'><span class='tooltip'>garlic (K)</span></div><div class='tooltip-container'>
+			            <img src='https://www.stw-thueringen.de/vendor/infomax/mensen/co2-labels/CO2_LABEL_386.png?t=1797910496' style='height:36px; margin:4px 0 0 10px;' alt='386g CO2-Äquivalent pro Portion'>
+			            <span class='tooltip'>The CO<sub>2</sub> equivalents are given in grams per portion.</span>
+			        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div><div class="row px-3 mb-2 rowMeal">
+
+    <!-- Kommaliste der Kennzeichnungen für Allergenfilter -->
+    <span class="hide kennzKommaliste">1,Ei,Mi,Sen,S,R,K,Wz</span>
+
+    <div class="container">
+        <div class="row rowMealInner p-3 rounded">
+
+            <div class="col-12 col-md-8">
+
+                
+
+                <div class="mealText">fried meatball, parsley potatoes, creamed vegetable</div>
+                <div class="zusatzstoffe">
+                    
+                        Additives: 1 
+                </div>
+                <div class="allergene">Allergens: Ei,Mi,Sen,Wz</div>
+
+                <div class="komponententrigger ptr">show components</div><div class="komponenten hide"><strong>&bull; fried meatball (Ei,Sen,S,R,K,Wz,odZ)<br>&bull; parsley potatoes (odZ,V,V*)<br>&bull; creamed vegetable (1,Mi,Wz,V)</strong></div>
+
+                
+
+                
+
+                
+
+            </div>
+            <div class="col-12 col-md-4 text-right">
+                <div class="mealPreiskopf">Students* / Employees* / Guests</div>
+                <div class="mealPreise">3,10 / 5,30 / 6,70 &euro;</div>
+                <div>
+                    <div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/S.png?v=2' class='splIconMeal' alt='pork (S)'><span class='tooltip'>pork (S)</span></div><div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/R.png?v=2' class='splIconMeal' alt='beef (R)'><span class='tooltip'>beef (R)</span></div><div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/K.png?v=2' class='splIconMeal' alt='garlic (K)'><span class='tooltip'>garlic (K)</span></div><div class='tooltip-container'>
+			            <img src='https://www.stw-thueringen.de/vendor/infomax/mensen/co2-labels/CO2_LABEL_213.png?t=1797910496' style='height:36px; margin:4px 0 0 10px;' alt='213g CO2-Äquivalent pro Portion'>
+			            <span class='tooltip'>The CO<sub>2</sub> equivalents are given in grams per portion.</span>
+			        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div><div class="row px-3 mb-2 rowMeal">
+
+    <!-- Kommaliste der Kennzeichnungen für Allergenfilter -->
+    <span class="hide kennzKommaliste">Mi,G,Wz,odZ</span>
+
+    <div class="container">
+        <div class="row rowMealInner p-3 rounded">
+
+            <div class="col-12 col-md-8">
+
+                
+
+                <div class="mealText">chicken crossies, chips, mixed vegetables</div>
+                <div class="zusatzstoffe">
+                     
+				<a href='https://www.stw-thueringen.de/en/dining-halls/additives-and-allergens.html'><img src='assets/mensen/icons/odZ.png' style='width:33px;height:17px;margin-top:-5px' alt='without additives subject to declaration, in accordance with information required to be provided for bulk sales pursuant to Art. 44 LMIV in conjunction with § 5 LMIDV, as well as designations in accordance with the relevant food law regulations.' title='without additives subject to declaration, in accordance with information required to be provided for bulk sales pursuant to Art. 44 LMIV in conjunction with § 5 LMIDV, as well as designations in accordance with the relevant food law regulations.'></a>
+                    
+                </div>
+                <div class="allergene">Allergens: Mi,Wz</div>
+
+                <div class="komponententrigger ptr">show components</div><div class="komponenten hide"><strong>&bull; chicken crossies (G,Wz,odZ)<br>&bull; chips (odZ,V,V*)<br>&bull; mixed vegetables (Mi,odZ,V)</strong></div>
+
+                
+
+                
+
+                
+
+            </div>
+            <div class="col-12 col-md-4 text-right">
+                <div class="mealPreiskopf">Students* / Employees* / Guests</div>
+                <div class="mealPreise">5,20 / 7,20 / 8,60 &euro;</div>
+                <div>
+                    <div class='tooltip-container'><img src='https://www.stw-thueringen.de/vendor/infomax/mensen/icons/G.png?v=2' class='splIconMeal' alt='poultry (G)'><span class='tooltip'>poultry (G)</span></div><div class='tooltip-container'>
+			            <img src='https://www.stw-thueringen.de/vendor/infomax/mensen/co2-labels/CO2_LABEL_987.png?t=1797910496' style='height:36px; margin:4px 0 0 10px;' alt='987g CO2-Äquivalent pro Portion'>
+			            <span class='tooltip'>The CO<sub>2</sub> equivalents are given in grams per portion.</span>
+			        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</div><div style="color:whitesmoke;padding:0 0 10px 25px">
+    *Please note: Dishes at student or staff prices are only available upon presentation of the valid thoska (Thuringian university and student union card).
+</div>

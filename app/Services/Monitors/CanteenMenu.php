@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Speiseplan einer Mensa des Studierendenwerks Thüringen, gelesen aus dem
- * HTML-Fragment, das dessen Website nachlädt.
+ * HTML-Fragment, das dessen Website nachlädt. Englische Speisepläne haben
+ * eine eigene Nummer.
  */
 class CanteenMenu
 {
@@ -48,7 +49,7 @@ class CanteenMenu
 
             if ($meals !== []) {
                 $groups[] = [
-                    'title' => $this->text($xpath, 'splGroup', $wrapper) ?: 'Essen',
+                    'title' => $this->text($xpath, 'splGroup', $wrapper) ?: '',
                     'meals' => $meals,
                 ];
             }
@@ -64,15 +65,15 @@ class CanteenMenu
      */
     private function meal(DOMXPath $xpath, DOMElement $row): array
     {
-        $icons = array_map(fn (DOMElement $icon) => $icon->getAttribute('alt'), $this->byClass($xpath, 'splIconMeal', $row));
+        $icons = array_map(fn (DOMElement $icon) => basename((string) parse_url($icon->getAttribute('src'), PHP_URL_PATH), '.png'), $this->byClass($xpath, 'splIconMeal', $row));
         $prices = explode('/', $this->text($xpath, 'mealPreise', $row));
-        $allergens = trim((string) preg_replace('/^Allergene:/', '', $this->text($xpath, 'allergene', $row)));
+        $allergens = trim((string) preg_replace('/^Allergen(e|s):/', '', $this->text($xpath, 'allergene', $row)));
 
         return [
             'name' => $this->name($this->text($xpath, 'mealText', $row)),
             'prices' => array_map(fn (string $price) => is_numeric($price = str_replace(',', '.', trim(str_replace('€', '', $price)))) ? (float) $price : null, $prices),
-            'vegetarian' => in_array('Vegetarische Speisen (V)', $icons, true),
-            'vegan' => in_array('Vegane Speisen (V*)', $icons, true),
+            'vegetarian' => in_array('V', $icons, true),
+            'vegan' => in_array('vegan', $icons, true),
             'allergens' => $allergens === '' ? [] : array_map('trim', explode(',', $allergens)),
         ];
     }

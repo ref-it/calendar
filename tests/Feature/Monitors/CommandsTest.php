@@ -10,6 +10,7 @@ use App\Services\Monitors\DwdStations;
 use App\Services\Monitors\DwdWeather;
 use App\Services\Monitors\NinaWarnings;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -89,6 +90,18 @@ test('canteen menus are fetched for canteens shown on a monitor', function () {
     expect($used->fresh()->todaysMenu()[0]['meals'])->toHaveCount(4)
         ->and($unused->fresh()->menu)->toBeNull();
     Http::assertSentCount(1);
+});
+
+test('english canteen menus are fetched alongside the german ones', function () {
+    Http::fake(fn (Request $request) => Http::response(fixtureContents($request['resources_id'] === 597 ? 'stw-menu-en.html' : 'stw-menu.html')));
+    $canteen = Canteen::create(['name' => 'Mensa Ehrenberg', 'external_id' => 46, 'english_external_id' => 597]);
+    Monitor::create(['name' => 'Foyer', 'slides' => ['canteen']])->canteens()->attach($canteen);
+
+    $this->artisan('monitors:canteens')->assertSuccessful();
+
+    expect($canteen->fresh()->todaysMenu('de')[0]['title'])->toBe('Mittagessen')
+        ->and($canteen->fresh()->todaysMenu('en')[0]['title'])->toBe('Lunch');
+    Http::assertSentCount(2);
 });
 
 test('the jobs are scheduled', function () {

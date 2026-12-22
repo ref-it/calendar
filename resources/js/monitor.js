@@ -10,15 +10,44 @@ const WEATHER_HOURS = 6;
 const POLL_INTERVAL = 5 * 60 * 1000;
 const RETRY_INTERVAL = 30 * 1000;
 
-const clockFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-const shortDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
-const longDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
-const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
-const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
-const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
-const priceFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-const PRICE_LABELS = ['Studierende', 'Beschäftigte', 'Gäste'];
+let translations = {};
+let clockFormat;
+let dayFormat;
+let shortDayFormat;
+let longDayFormat;
+let shortDateFormat;
+let timeFormat;
+let numberFormat;
+let priceFormat;
+let decimalFormat;
+const PRICE_LABELS = ['students', 'staff', 'guests'];
+
+function setLanguage(lines) {
+    translations = lines;
+    const locale = lines.intl || 'de-DE';
+
+    const twelveHours = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12;
+    clockFormat = new Intl.DateTimeFormat(locale, { hour: twelveHours ? 'numeric' : '2-digit', minute: '2-digit' });
+    dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+    shortDayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    longDayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+    shortDateFormat = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });
+    timeFormat = clockFormat;
+    numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    priceFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+    decimalFormat = new Intl.NumberFormat(locale);
+}
+
+function t(key, params = {}) {
+    return Object.entries(params).reduce(
+        (text, [name, value]) => text.replaceAll(`:${name}`, value),
+        translations[key] ?? key,
+    );
+}
+
+function time(date) {
+    return t('time', { time: timeFormat.format(date) });
+}
 
 function dayKey(date) {
     return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -33,10 +62,10 @@ function dayLabel(date, now) {
     tomorrow.setDate(now.getDate() + 1);
 
     if (dayKey(date) === dayKey(now)) {
-        return 'Heute';
+        return t('today');
     }
 
-    return dayKey(date) === dayKey(tomorrow) ? 'Morgen' : dayFormat.format(date);
+    return dayKey(date) === dayKey(tomorrow) ? t('tomorrow') : dayFormat.format(date);
 }
 
 function until(value, now) {
@@ -48,8 +77,8 @@ function until(value, now) {
     const day = dayLabel(date, now);
 
     return {
-        day: ['Heute', 'Morgen'].includes(day) ? day.toLowerCase() : day,
-        time: `${timeFormat.format(date)} Uhr`,
+        day: [t('today'), t('tomorrow')].includes(day) ? day.toLowerCase() : day,
+        time: time(date),
     };
 }
 
@@ -62,19 +91,19 @@ function hourDayLabel(date, hours) {
 }
 
 function eventTime(event) {
-    return event.allDay ? 'ganztägig' : `${timeFormat.format(new Date(event.start))} Uhr`;
+    return event.allDay ? t('all_day') : time(new Date(event.start));
 }
 
 function countdown(milliseconds) {
     const total = Math.max(0, Math.ceil(milliseconds / 1000));
     const hours = Math.floor(total / 3600);
     const parts = [
-        { value: Math.floor(total / 60) % 60, label: 'Minuten' },
-        { value: total % 60, label: 'Sekunden' },
+        { value: Math.floor(total / 60) % 60, label: t('minutes') },
+        { value: total % 60, label: t('seconds') },
     ];
 
     if (hours) {
-        parts.unshift({ value: hours, label: hours === 1 ? 'Stunde' : 'Stunden' });
+        parts.unshift({ value: hours, label: t(hours === 1 ? 'hour' : 'hours') });
     }
 
     return parts.map((part) => ({ ...part, value: String(part.value).padStart(2, '0') }));
@@ -211,6 +240,7 @@ component('monitorDisplay', (config) => ({
     pollTimer: null,
 
     init() {
+        setLanguage(config.translations);
         background = config.theme === 'light' ? '#ffffff' : '#000000';
         this.tick();
         setInterval(() => this.tick(), 1000);
@@ -289,7 +319,7 @@ component('monitorDisplay', (config) => ({
 
         if (warnings.length > 1) {
             add('warnings', {
-                heading: `${warnings.length} aktuelle Warnungen`,
+                heading: t('warnings', { count: warnings.length }),
                 items: warnings.slice(0, WARNINGS_PAGE),
                 more: Math.max(0, warnings.length - WARNINGS_PAGE),
             });
@@ -376,20 +406,20 @@ component('monitorDisplay', (config) => ({
         return {
             ...warning,
             description: warning.description && warning.description.replace(/(\d) (?=\S)|(Bft) (?=\d)/g, '$1$2\u00a0'),
-            label: warning.severe ? 'Schwere Warnung' : 'Warnung',
+            label: t(warning.severe ? 'severe_warning' : 'warning'),
             until: end,
-            kicker: end ? `bis ${end.day}, ${end.time}` : null,
+            kicker: end ? t('until', { time: `${end.day}, ${end.time}` }) : null,
         };
     },
 
     closing(event) {
         return {
             icon: 'door-open',
-            title: 'Wir schließen in Kürze',
+            title: t('closing'),
             highlight: null,
             info: null,
             color: event.color,
-            kicker: `Schluss um ${timeFormat.format(new Date(event.end))} Uhr`,
+            kicker: t('closing_at', { time: time(new Date(event.end)) }),
             timer: true,
             start: new Date(event.start).getTime(),
             end: new Date(event.end).getTime(),
@@ -401,11 +431,11 @@ component('monitorDisplay', (config) => ({
 
         return {
             icon: 'door-closed',
-            title: 'Wir haben geschlossen!',
+            title: t('closed'),
             highlight: null,
             info: messages.length ? messages[Math.floor(Math.random() * messages.length)] : null,
             color: event.color,
-            kicker: `Seit ${timeFormat.format(new Date(event.start))} Uhr`,
+            kicker: t('closed_since', { time: time(new Date(event.start)) }),
             timer: false,
         };
     },
@@ -414,11 +444,11 @@ component('monitorDisplay', (config) => ({
         return {
             icon: 'bell',
             timer: true,
-            title: 'Letzte Runde!',
+            title: t('last_round'),
             highlight: null,
             info: null,
             color: event.color,
-            kicker: `Bestellungen bis ${timeFormat.format(new Date(event.end))} Uhr`,
+            kicker: t('orders_until', { time: time(new Date(event.end)) }),
             start: new Date(event.start).getTime(),
             end: new Date(event.end).getTime(),
         };
@@ -432,7 +462,7 @@ component('monitorDisplay', (config) => ({
             info: happyHour.info,
             icon: happyHour.icon,
             color: happyHour.color,
-            kicker: `Happy Hour · bis ${timeFormat.format(new Date(happyHour.end))} Uhr`,
+            kicker: t('happy_hour', { time: time(new Date(happyHour.end)) }),
             start: new Date(happyHour.start).getTime(),
             end: new Date(happyHour.end).getTime(),
         };
@@ -517,11 +547,11 @@ component('monitorDisplay', (config) => ({
 
                 return {
                     key: day.date,
-                    label: dayKey(date) === today ? 'Heute' : shortDayFormat.format(date),
+                    label: dayKey(date) === today ? t('today') : shortDayFormat.format(date),
                     min: temperature(day.min),
                     max: temperature(day.max),
-                    precipitation: day.precipitation === null ? null : day.precipitation.toLocaleString('de-DE'),
-                    sunshine: day.sunshine === null ? null : day.sunshine.toLocaleString('de-DE'),
+                    precipitation: day.precipitation === null ? null : decimalFormat.format(day.precipitation),
+                    sunshine: day.sunshine === null ? null : decimalFormat.format(day.sunshine),
                     icon: weatherIcon(day.icon),
                     description: day.description,
                 };
@@ -630,6 +660,10 @@ component('monitorDisplay', (config) => ({
 
     get name() {
         return config.name;
+    },
+
+    t(key, params) {
+        return t(key, params);
     },
 
     get fullscreen() {

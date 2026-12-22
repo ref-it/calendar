@@ -187,7 +187,7 @@ test('closed messages are prefilled and stored one per line', function () {
 
     Livewire::test('pages::admin.monitors')
         ->call('create')
-        ->assertSet('closed_messages', implode("\n", Monitor::CLOSED_MESSAGES))
+        ->assertSet('closed_messages', implode("\n", Monitor::defaultClosedMessages('de')))
         ->set('name', 'Bar')
         ->set('slides', ['closed'])
         ->set('closed_messages', " Gute Nacht! \n\nKommt gut heim.\n")
@@ -197,5 +197,27 @@ test('closed messages are prefilled and stored one per line', function () {
     expect(Monitor::sole()->closedMessages())->toBe(['Gute Nacht!', 'Kommt gut heim.']);
 
     Monitor::sole()->update(['closed_messages' => null]);
-    expect(Monitor::sole()->closedMessages())->toBe(Monitor::CLOSED_MESSAGES);
+    expect(Monitor::sole()->closedMessages())->toBe(Monitor::defaultClosedMessages('de'));
+});
+
+test('switching the language replaces untouched default messages', function () {
+    Event::fake([MonitorUpdated::class]);
+
+    Livewire::test('pages::admin.monitors')
+        ->call('create')
+        ->set('locale', 'en')
+        ->assertSet('closed_messages', implode("\n", Monitor::defaultClosedMessages('en')))
+        ->set('closed_messages', 'Good night!')
+        ->set('locale', 'de')
+        ->assertSet('closed_messages', 'Good night!')
+        ->set('name', 'Bar')
+        ->set('slides', ['closed'])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Monitor::sole()->locale)->toBe('de');
+
+    Monitor::sole()->update(['locale' => 'en', 'closed_messages' => null]);
+    expect(Monitor::sole()->closedMessages())->toBe(Monitor::defaultClosedMessages('en'))
+        ->and(Monitor::defaultClosedMessages('en'))->not->toBe(Monitor::defaultClosedMessages('de'));
 });

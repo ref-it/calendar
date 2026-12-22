@@ -7,6 +7,7 @@ use App\Services\Monitors\MonitorData;
 use App\Support\MonitorWebsocket;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\App;
 
 /**
  * Anzeige eines Monitors über seine geheime Adresse.
@@ -15,11 +16,14 @@ class MonitorController extends Controller
 {
     public function show(Monitor $monitor): View
     {
+        App::setLocale($monitor->locale);
+
         return view('monitor', [
             'monitor' => $monitor,
             'config' => [
                 'name' => $monitor->name,
                 'theme' => $monitor->theme,
+                'translations' => $monitor->translations(),
                 'dataUrl' => route('monitors.data', $monitor),
                 'channel' => $monitor->channel(),
                 'version' => MonitorData::version(),

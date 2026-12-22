@@ -13,6 +13,7 @@ new #[Title('Mensen')] class extends Component {
 
     public string $name = '';
     public string $external_id = '';
+    public string $english_external_id = '';
 
     /**
      * @return Collection<int, Canteen>
@@ -38,6 +39,7 @@ new #[Title('Mensen')] class extends Component {
         $this->editingId = $canteen->id;
         $this->name = $canteen->name;
         $this->external_id = (string) $canteen->external_id;
+        $this->english_external_id = (string) $canteen->english_external_id;
 
         Flux::modal('canteen-form')->show();
     }
@@ -50,6 +52,7 @@ new #[Title('Mensen')] class extends Component {
         return [
             'name' => ['required', 'string', 'max:255'],
             'external_id' => ['required', 'integer', 'min:1'],
+            'english_external_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -58,7 +61,7 @@ new #[Title('Mensen')] class extends Component {
      */
     protected function validationAttributes(): array
     {
-        return ['name' => 'Name', 'external_id' => 'Mensa-Nummer'];
+        return ['name' => 'Name', 'external_id' => 'Mensa-Nummer', 'english_external_id' => 'Englische Mensa-Nummer'];
     }
 
     public function save(): void
@@ -66,11 +69,14 @@ new #[Title('Mensen')] class extends Component {
         $this->validate();
 
         $canteen = $this->editingId ? Canteen::findOrFail($this->editingId) : new Canteen;
-        $changed = $canteen->exists && $canteen->external_id !== (int) $this->external_id;
-        $canteen->fill(['name' => $this->name, 'external_id' => (int) $this->external_id]);
+        $canteen->fill([
+            'name' => $this->name,
+            'external_id' => (int) $this->external_id,
+            'english_external_id' => $this->english_external_id !== '' ? (int) $this->english_external_id : null,
+        ]);
 
-        if ($changed) {
-            $canteen->forceFill(['menu' => null, 'menu_date' => null, 'fetched_at' => null]);
+        if ($canteen->exists && $canteen->isDirty(['external_id', 'english_external_id'])) {
+            $canteen->forceFill(['menu' => null, 'english_menu' => null, 'menu_date' => null, 'fetched_at' => null]);
         }
 
         $canteen->save();
@@ -86,7 +92,7 @@ new #[Title('Mensen')] class extends Component {
         $canteen = Canteen::findOrFail($id);
 
         try {
-            $menu = $menus->fetch($canteen->external_id, now());
+            $canteen->refreshMenu($menus);
         } catch (Throwable $e) {
             report($e);
             Flux::toast(text: __('Der Speiseplan von „:name“ konnte nicht abgerufen werden.', ['name' => $canteen->name]), variant: 'danger');
@@ -94,10 +100,7 @@ new #[Title('Mensen')] class extends Component {
             return;
         }
 
-        $canteen->forceFill(['menu' => $menu, 'menu_date' => today(), 'fetched_at' => now()])->save();
-        $canteen->monitors->each->notify();
-
-        Flux::toast(text: trans_choice('{0} Heute gibt es in „:name“ keine Essen.|{1} 1 Essen in „:name“ abgerufen.|[2,*] :count Essen in „:name“ abgerufen.', collect($menu)->sum(fn (array $group) => count($group['meals'])), ['name' => $canteen->name]), variant: 'success');
+        Flux::toast(text: trans_choice('{0} Heute gibt es in „:name“ keine Essen.|{1} 1 Essen in „:name“ abgerufen.|[2,*] :count Essen in „:name“ abgerufen.', $canteen->mealCount(), ['name' => $canteen->name]), variant: 'success');
     }
 
     public function delete(int $id): void
@@ -136,12 +139,12 @@ new #[Title('Mensen')] class extends Component {
                 @php($menu = $canteen->todaysMenu())
                 <flux:table.row :key="$canteen->id">
                     <flux:table.cell variant="strong">{{ $canteen->name }}</flux:table.cell>
-                    <flux:table.cell>{{ $canteen->external_id }}</flux:table.cell>
+                    <flux:table.cell>{{ $canteen->external_id }}@if ($canteen->english_external_id) <span class="text-zinc-500">· {{ __('englisch :id', ['id' => $canteen->english_external_id]) }}</span>@endif</flux:table.cell>
                     <flux:table.cell>
                         @if ($menu === null)
                             <flux:text size="sm">{{ __('noch nicht abgerufen') }}</flux:text>
                         @else
-                            {{ trans_choice('{0} keine Essen|{1} 1 Essen|[2,*] :count Essen', collect($menu)->sum(fn (array $group) => count($group['meals']))) }}
+                            {{ trans_choice('{0} keine Essen|{1} 1 Essen|[2,*] :count Essen', $canteen->mealCount()) }}
                             <flux:text size="sm">{{ __('Stand :time Uhr', ['time' => $canteen->fetched_at?->format('H:i')]) }}</flux:text>
                         @endif
                     </flux:table.cell>
@@ -188,6 +191,7 @@ new #[Title('Mensen')] class extends Component {
 
             <flux:input wire:model="name" :label="__('Name')" :placeholder="__('Mensa Ehrenberg')" required />
             <flux:input wire:model="external_id" type="number" min="1" :label="__('Mensa-Nummer')" :description:trailing="__('Die Nummer aus der Speiseplan-Seite des Studierendenwerks, z. B. 46 für die Mensa Ehrenberg in Ilmenau.')" required />
+            <flux:input wire:model="english_external_id" type="number" min="1" :label="__('Englische Mensa-Nummer')" :description:trailing="__('Die Nummer aus der englischen Speiseplan-Seite, z. B. 597 für die Mensa Ehrenberg. Englische Monitore zeigen dann den englischen Speiseplan, sonst den deutschen.')" />
 
             <div class="flex gap-2">
                 <flux:spacer />
