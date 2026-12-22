@@ -119,7 +119,7 @@ new #[Title('Mensen')] class extends Component {
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('Mensen') }}</flux:heading>
-            <flux:subheading>{{ __('Speisepläne des Studierendenwerks Thüringen, die auf den Monitoren angezeigt werden können. Sie werden stündlich automatisch abgerufen.') }}</flux:subheading>
+            <flux:subheading>{{ __('Speisepläne des Studierendenwerks Thüringen, die auf den Monitoren angezeigt werden können. Sie werden alle 30 Minuten automatisch abgerufen.') }}</flux:subheading>
         </div>
 
         <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Mensa') }}</flux:button>

@@ -130,7 +130,7 @@ Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine g
 - **Bilder und Videos**, auf Wunsch nur in einem Zeitraum, an bestimmten Wochentagen oder zu bestimmten Uhrzeiten. Für verschiedene Bildschirmformate lassen sich mehrere Dateien hochladen.
 - **Warnungen** aus der Warn-App NINA für einen Landkreis (zwölfstelliger Regionalschlüssel, z. B. `160700000000` für den Ilm-Kreis). Sie erscheinen als eigene Folie und als Banner auf allen anderen.
 
-Abgerufen werden Wetter alle 15 Minuten, Warnungen alle 5 Minuten und Speisepläne stündlich, manuell mit `php artisan monitors:weather`, `monitors:warnings` und `monitors:canteens`.
+Abgerufen werden Wetter alle 30 Minuten, Warnungen alle 5 Minuten und Speisepläne alle 30 Minuten, manuell mit `php artisan monitors:weather`, `monitors:warnings` und `monitors:canteens`.
 
 Änderungen erreichen die Monitore sofort per WebSocket über [Laravel Reverb](https://reverb.laravel.com). Ohne Reverb fragen sie alle fünf Minuten nach. Einrichtung in der `.env` (siehe `.env.example`):
 

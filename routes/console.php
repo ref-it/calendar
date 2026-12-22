@@ -7,8 +7,8 @@ Schedule::command('calendar:sync')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
 
-Schedule::command('monitors:weather')->everyFifteenMinutes()->withoutOverlapping();
-Schedule::command('monitors:canteens')->hourly()->withoutOverlapping();
+Schedule::command('monitors:weather')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('monitors:canteens')->everyThirtyMinutes()->withoutOverlapping();
 Schedule::command('monitors:warnings')->everyFiveMinutes()->withoutOverlapping();
 
 // Zuordnungen zu abgelaufenen Sitzungen entfernen (Back-Channel-Logout)
