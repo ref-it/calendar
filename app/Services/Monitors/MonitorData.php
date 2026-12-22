@@ -47,11 +47,13 @@ class MonitorData
                     ->map(fn (Slide $slide) => $slide->toDisplay())->all()
                 : [],
             'warnings' => $monitor->nina_ars
-                ? Warning::query()->where('ars', $monitor->nina_ars)->active()->orderByDesc('onset')->get()
+                ? Warning::query()->where('ars', $monitor->nina_ars)->active()
+                    ->orderByRaw("case when severity in ('Severe', 'Extreme') then 0 else 1 end")->orderByDesc('onset')->get()
                     ->map(fn (Warning $warning) => [
                         'title' => $warning->title,
                         'description' => $warning->description ? Str::limit($warning->description, 600) : null,
                         'severe' => in_array($warning->severity, ['Severe', 'Extreme'], true),
+                        'expires' => $warning->expires?->toIso8601String(),
                     ])->all()
                 : [],
         ];

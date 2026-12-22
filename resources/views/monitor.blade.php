@@ -37,7 +37,7 @@
                                 </template>
                             </div>
                             <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center gap-[2.5vh] self-stretch overflow-hidden">
-                                <p class="monitor-event-when" x-text="slide.content.dayLabel + ' · ' + slide.content.time"></p>
+                                <p class="monitor-kicker text-(--monitor-muted)" x-text="slide.content.dayLabel + ' · ' + slide.content.time"></p>
                                 <h1 class="monitor-event-name line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" :class="slide.content.cancelled && 'monitor-cancelled'" x-text="slide.content.title"></h1>
                                 <p x-show="slide.content.cancelled" class="text-[4.5vh] font-bold text-[tomato]">{{ __('Abgesagt') }}</p>
                                 <div class="flex flex-col gap-[1.4vh] text-[4.7vh] text-(--monitor-muted)">
@@ -136,11 +136,47 @@
                     </template>
 
                     <template x-if="slide.type === 'warning'">
-                        <section class="monitor-alert">
-                            <h1 class="monitor-alert-title" x-text="slide.content.title"></h1>
-                            <p class="monitor-alert-message" x-text="slide.content.description"></p>
-                            <flux:icon name="triangle-exclamation-point" class="absolute right-[4vh] bottom-[4vh] size-[8vh] opacity-60" />
-                            <p class="absolute bottom-[4vh] left-[4vh] text-[3.2vh] opacity-80">{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</p>
+                        <section class="flex h-full flex-col gap-[3vh] p-[6vh] text-white" :class="slide.content.severe ? 'bg-red-700' : 'bg-amber-700'">
+                            <p class="monitor-kicker flex items-center gap-[2vh]">
+                                <flux:icon name="triangle-exclamation-point" class="size-[6vh] shrink-0" />
+                                <span x-text="slide.content.label + (slide.content.kicker ? ' · ' + slide.content.kicker : '')"></span>
+                            </p>
+                            <h1 class="line-clamp-2 text-[10.5vh] leading-[1.2] font-bold hyphens-auto [overflow-wrap:anywhere]" x-text="slide.content.title"></h1>
+                            <p class="line-clamp-6 text-[4.4vh] leading-[1.4] whitespace-pre-line hyphens-auto" x-text="slide.content.description"></p>
+                            <div class="monitor-warning-footer">
+                                <span>{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</span>
+                                <span class="text-[6vh] leading-none" x-text="clock"></span>
+                            </div>
+                        </section>
+                    </template>
+
+                    <template x-if="slide.type === 'warnings'">
+                        <section class="flex h-full flex-col gap-[4vh] p-[6vh]">
+                            <h1 class="text-[9vh] leading-[1.25] font-bold" x-text="slide.content.heading"></h1>
+                            <div class="flex min-h-0 flex-col gap-[3.5vh]">
+                                <template x-for="(item, index) in slide.content.items" :key="index">
+                                    <div class="flex items-center gap-[4vh]">
+                                        <div class="flex size-[13vh] shrink-0 items-center justify-center rounded-[1.5vh] text-white" :class="item.severe ? 'bg-red-700' : 'bg-amber-700'">
+                                            <flux:icon name="triangle-exclamation-point" class="size-[7.5vh]" />
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="truncate text-[6vh] leading-[1.25] font-bold" x-text="item.title"></div>
+                                            <div class="truncate text-[3.6vh] text-(--monitor-muted)" x-text="item.description"></div>
+                                        </div>
+                                        <template x-if="item.until">
+                                            <div class="shrink-0 text-right text-[3.8vh] text-(--monitor-muted)">
+                                                <div x-text="'bis ' + item.until.day"></div>
+                                                <div x-text="item.until.time"></div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                                <p x-show="slide.content.more" class="text-[4vh] text-(--monitor-muted)" x-text="'und ' + slide.content.more + ' weitere'"></p>
+                            </div>
+                            <div class="monitor-warning-footer text-(--monitor-muted)">
+                                <span>{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</span>
+                                <span class="text-[6vh] leading-none" x-text="clock"></span>
+                            </div>
                         </section>
                     </template>
                 </div>

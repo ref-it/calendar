@@ -10,6 +10,7 @@ use App\Models\Slide;
 use App\Models\Tag;
 use App\Models\Warning;
 use App\Models\WeatherForecast;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->travelTo('2027-03-01 12:00:00');
@@ -154,14 +155,14 @@ test('media slides respect their date range and enabled state', function () {
 
 test('active warnings of the region are delivered', function () {
     $this->monitor->update(['nina_ars' => '160700000000']);
-    Warning::create(['ars' => '160700000000', 'identifier' => 'a', 'title' => 'Glätte', 'severity' => 'Minor']);
-    Warning::create(['ars' => '160700000000', 'identifier' => 'b', 'title' => 'Sturm', 'severity' => 'Severe', 'onset' => now()->addMinute()]);
+    Warning::create(['ars' => '160700000000', 'identifier' => 'a', 'title' => 'Glätte', 'severity' => 'Minor', 'onset' => now()->addHour()]);
+    Warning::create(['ars' => '160700000000', 'identifier' => 'b', 'title' => 'Sturm', 'severity' => 'Severe', 'onset' => now()->addMinute(), 'expires' => '2027-03-02 18:00:00']);
     Warning::create(['ars' => '160700000000', 'identifier' => 'c', 'title' => 'Vorbei', 'expires' => now()->subMinute()]);
     Warning::create(['ars' => '999999999999', 'identifier' => 'd', 'title' => 'Woanders']);
 
     expect(monitorData($this->monitor)['warnings'])->toBe([
-        ['title' => 'Sturm', 'description' => null, 'severe' => true],
-        ['title' => 'Glätte', 'description' => null, 'severe' => false],
+        ['title' => 'Sturm', 'description' => null, 'severe' => true, 'expires' => Carbon::parse('2027-03-02 18:00:00')->toIso8601String()],
+        ['title' => 'Glätte', 'description' => null, 'severe' => false, 'expires' => null],
     ]);
 });
 

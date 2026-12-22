@@ -498,8 +498,7 @@ html.monitor-light {
     color: tomato;
 }
 
-.monitor-event-when {
-    color: var(--monitor-muted);
+.monitor-kicker {
     font-size: 4.7vh;
     font-weight: bold;
     letter-spacing: 0.06em;
@@ -606,31 +605,13 @@ html.monitor-light {
     border-color: #4caf50;
 }
 
-.monitor-alert {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    background-color: #00264d;
-    color: #ffffff;
-}
-
-.monitor-alert-title {
-    height: 20vh;
-    padding: 4vh 4vh 0;
-    overflow: hidden;
-    color: #ff8080;
-    font-size: 10vh;
-    font-weight: 500;
-    line-height: 1.2;
-    text-align: center;
-}
-
-.monitor-alert-message {
-    height: 70vh;
-    padding: 1vh 4vh;
-    overflow: hidden;
-    font-size: 6vh;
-    white-space: pre-line;
+.monitor-warning-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 4vh;
+    margin-top: auto;
+    font-size: 3.2vh;
 }
 
 .monitor-clock {

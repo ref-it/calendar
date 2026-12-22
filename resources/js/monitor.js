@@ -5,6 +5,7 @@ import '../css/fontawesome.css';
 import { component } from './alpine';
 
 const MEALS_PAGE = 4;
+const WARNINGS_PAGE = 4;
 const WEATHER_HOURS = 6;
 const POLL_INTERVAL = 5 * 60 * 1000;
 const RETRY_INTERVAL = 30 * 1000;
@@ -34,6 +35,20 @@ function dayLabel(date, now) {
     }
 
     return dayKey(date) === dayKey(tomorrow) ? 'Morgen' : dayFormat.format(date);
+}
+
+function until(value, now) {
+    if (!value) {
+        return null;
+    }
+
+    const date = new Date(value);
+    const day = dayLabel(date, now);
+
+    return {
+        day: ['Heute', 'Morgen'].includes(day) ? day.toLowerCase() : day,
+        time: `${timeFormat.format(date)} Uhr`,
+    };
 }
 
 function eventTime(event) {
@@ -219,7 +234,17 @@ component('monitorDisplay', (config) => ({
         const slides = [];
         const add = (type, content, duration) => slides.push({ type, content, duration: duration || data.duration });
 
-        for (const warning of data.warnings) {
+        const warnings = data.warnings.map((warning) => this.warning(warning, now));
+
+        if (warnings.length > 1) {
+            add('warnings', {
+                heading: `${warnings.length} aktuelle Warnungen`,
+                items: warnings.slice(0, WARNINGS_PAGE),
+                more: Math.max(0, warnings.length - WARNINGS_PAGE),
+            });
+        }
+
+        for (const warning of warnings) {
             add('warning', warning);
         }
 
@@ -265,6 +290,18 @@ component('monitorDisplay', (config) => ({
         if (!this.current || newWarning) {
             this.show(0);
         }
+    },
+
+    warning(warning, now) {
+        const end = until(warning.expires, now);
+
+        return {
+            ...warning,
+            description: warning.description && warning.description.replace(/(\d) (?=\S)|(Bft) (?=\d)/g, '$1$2\u00a0'),
+            label: warning.severe ? 'Schwere Warnung' : 'Warnung',
+            until: end,
+            kicker: end ? `bis ${end.day}, ${end.time}` : null,
+        };
     },
 
     event(event, now) {
@@ -426,11 +463,11 @@ component('monitorDisplay', (config) => ({
     },
 
     get fullscreen() {
-        return this.current && ['image', 'video', 'warning'].includes(this.current.type);
+        return this.current && ['image', 'video', 'warning', 'warnings'].includes(this.current.type);
     },
 
     get showBanner() {
-        return this.banner && !(this.current && this.current.type === 'warning');
+        return this.banner && !(this.current && ['warning', 'warnings'].includes(this.current.type));
     },
 
     get idle() {
