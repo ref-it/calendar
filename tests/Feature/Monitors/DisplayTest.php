@@ -1,0 +1,174 @@
+<?php
+
+use App\Models\Canteen;
+use App\Models\Event;
+use App\Models\Group;
+use App\Models\Location;
+use App\Models\Monitor;
+use App\Models\MonitorIcon;
+use App\Models\Slide;
+use App\Models\Tag;
+use App\Models\Warning;
+use App\Models\WeatherForecast;
+
+beforeEach(function () {
+    $this->travelTo('2027-03-01 12:00:00');
+    $this->monitor = Monitor::create(['name' => 'Foyer', 'slides' => ['events']]);
+});
+
+function monitorEvent(Group $group, string $title, string $start, array $attributes = []): Event
+{
+    return $group->events()->create([
+        'uid' => $title, 'instance_key' => sha1($title), 'title' => $title,
+        'starts_at' => $start, 'ends_at' => now()->parse($start)->addHour(), ...$attributes,
+    ]);
+}
+
+function monitorData(Monitor $monitor): array
+{
+    return test()->getJson(route('monitors.data', $monitor))->assertOk()->json();
+}
+
+test('the display is reachable only with its token', function () {
+    $this->get('/display/'.$this->monitor->token)
+        ->assertOk()
+        ->assertSee('monitorDisplay', false)
+        ->assertSee(str_replace('/', '\\/', route('monitors.data', $this->monitor)), false)
+        ->assertHeader('Content-Security-Policy');
+
+    $this->get('/display/falsch')->assertNotFound();
+    $this->getJson('/display/falsch/data.json')->assertNotFound();
+});
+
+test('a new token invalidates the old address', function () {
+    $old = $this->monitor->token;
+    $this->monitor->forceFill(['token' => Monitor::newToken()])->save();
+
+    $this->get('/display/'.$old)->assertNotFound();
+    $this->get($this->monitor->url())->assertOk();
+});
+
+test('the channel name does not reveal the token', function () {
+    expect($this->monitor->channel())->toStartWith('monitor.')->not->toContain($this->monitor->token);
+});
+
+test('fetching data marks the monitor as seen and is not cached', function () {
+    $this->getJson(route('monitors.data', $this->monitor))
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonMissing(['token' => $this->monitor->token]);
+
+    expect($this->monitor->fresh()->last_seen_at->equalTo(now()))->toBeTrue();
+});
+
+test('upcoming public events are shown within the configured range and limit', function () {
+    $group = Group::factory()->create(['name' => 'Chor']);
+    $hidden = Group::factory()->create(['is_public' => false]);
+    monitorEvent($group, 'Gestern', '2027-02-28 18:00');
+    monitorEvent($group, 'Probe', '2027-03-02 18:00');
+    monitorEvent($group, 'Konzert', '2027-03-05 18:00');
+    monitorEvent($group, 'Viel später', '2027-04-30 18:00');
+    monitorEvent($hidden, 'Intern', '2027-03-03 18:00');
+
+    $this->monitor->update(['event_days' => 14]);
+    expect(array_column(monitorData($this->monitor)['events'], 'title'))->toBe(['Probe', 'Konzert']);
+
+    $this->monitor->update(['event_limit' => 1]);
+    expect(array_column(monitorData($this->monitor)['events'], 'title'))->toBe(['Probe']);
+});
+
+test('events can be filtered by group, location and tag', function () {
+    $chor = Group::factory()->create();
+    $sport = Group::factory()->create();
+    $halle = Location::factory()->create();
+    $tag = Tag::create(['name' => 'Konzert', 'slug' => 'konzert']);
+    monitorEvent($chor, 'Probe', '2027-03-02 18:00');
+    monitorEvent($chor, 'Konzert', '2027-03-03 18:00', ['location_id' => $halle->id])->tags()->attach($tag);
+    monitorEvent($sport, 'Training', '2027-03-04 18:00', ['location_id' => $halle->id]);
+
+    $titles = fn (array $filter) => array_column(monitorData(tap($this->monitor)->update($filter))['events'], 'title');
+
+    expect($titles(['group_ids' => [$chor->id]]))->toBe(['Probe', 'Konzert'])
+        ->and($titles(['group_ids' => null, 'location_ids' => [$halle->id]]))->toBe(['Konzert', 'Training'])
+        ->and($titles(['location_ids' => [$halle->id], 'group_ids' => [$chor->id]]))->toBe(['Konzert'])
+        ->and($titles(['group_ids' => null, 'location_ids' => null, 'tag_ids' => [$tag->id]]))->toBe(['Konzert']);
+});
+
+test('events get an icon from the keyword rules', function () {
+    MonitorIcon::query()->delete();
+    MonitorIcon::create(['keywords' => 'Wein, Wine', 'icon' => 'wine-glass', 'sort_order' => 0]);
+    MonitorIcon::create(['keywords' => 'Konzert', 'icon' => 'music', 'sort_order' => 1]);
+    $group = Group::factory()->create(['name' => 'Chor']);
+    monitorEvent($group, 'Weinabend', '2027-03-02 18:00');
+    monitorEvent($group, 'Sommerfest', '2027-03-03 18:00')->tags()->attach(Tag::create(['name' => 'Konzert', 'slug' => 'konzert']));
+    monitorEvent($group, 'Schweinerei', '2027-03-04 18:00');
+
+    $events = monitorData($this->monitor)['events'];
+
+    expect(array_column($events, 'icon'))->toBe(['wine-glass', 'music', null])
+        ->and($events[0]['group']['name'])->toBe('Chor');
+});
+
+test('only selected slide types are delivered', function () {
+    WeatherForecast::create(['station_id' => 'N5346', 'data' => ['station' => 'Ilmenau'], 'fetched_at' => now()]);
+    monitorEvent(Group::factory()->create(), 'Probe', '2027-03-02 18:00');
+    $this->monitor->update(['slides' => ['forecast', 'unbekannt'], 'dwd_station_id' => 'N5346']);
+
+    $data = monitorData($this->monitor);
+
+    expect($data['slides'])->toBe(['forecast'])
+        ->and($data['events'])->toBe([])
+        ->and($data['weather']['station'])->toBe('Ilmenau');
+});
+
+test('only todays canteen menus are delivered', function () {
+    $menu = [['title' => 'Mittagessen', 'meals' => [['name' => 'Suppe', 'prices' => [1.5], 'vegetarian' => true, 'vegan' => false, 'allergens' => []]]]];
+    $today = Canteen::create(['name' => 'Ehrenberg', 'external_id' => 46]);
+    $today->forceFill(['menu' => $menu, 'menu_date' => today()])->save();
+    $old = Canteen::create(['name' => 'Alt', 'external_id' => 47]);
+    $old->forceFill(['menu' => $menu, 'menu_date' => today()->subDay()])->save();
+    $this->monitor->update(['slides' => ['canteen']]);
+    $this->monitor->canteens()->attach([$today->id, $old->id]);
+
+    expect(monitorData($this->monitor)['canteens'])->toBe([['name' => 'Ehrenberg', 'groups' => $menu]]);
+});
+
+test('media slides respect their date range and enabled state', function () {
+    $slides = collect([
+        ['name' => 'Immer'],
+        ['name' => 'Aus', 'is_enabled' => false],
+        ['name' => 'Vorbei', 'ends_on' => '2027-02-28'],
+        ['name' => 'Bald', 'starts_on' => '2027-03-02'],
+        ['name' => 'Montags', 'weekdays' => [1], 'start_time' => '08:00', 'end_time' => '10:00'],
+    ])->map(fn (array $attributes) => Slide::create(['type' => 'image', ...$attributes]));
+    $slides->each(fn (Slide $slide) => $slide->sources()->create(['path' => 'slides/'.$slide->id.'.png', 'mime_type' => 'image/png', 'width' => 1920, 'height' => 1080]));
+    $this->monitor->update(['slides' => ['media']]);
+    $this->monitor->mediaSlides()->attach($slides->pluck('id'));
+
+    $media = collect(monitorData($this->monitor)['media']);
+
+    expect($media->pluck('id')->all())->toBe([$slides[0]->id, $slides[4]->id])
+        ->and($media[1])->toMatchArray(['weekdays' => [1], 'start' => '08:00', 'end' => '10:00'])
+        ->and($media[0]['sources'][0])->toMatchArray(['type' => 'image/png', 'width' => 1920]);
+});
+
+test('active warnings of the region are delivered', function () {
+    $this->monitor->update(['nina_ars' => '160700000000']);
+    Warning::create(['ars' => '160700000000', 'identifier' => 'a', 'title' => 'Glätte', 'severity' => 'Minor']);
+    Warning::create(['ars' => '160700000000', 'identifier' => 'b', 'title' => 'Sturm', 'severity' => 'Severe', 'onset' => now()->addMinute()]);
+    Warning::create(['ars' => '160700000000', 'identifier' => 'c', 'title' => 'Vorbei', 'expires' => now()->subMinute()]);
+    Warning::create(['ars' => '999999999999', 'identifier' => 'd', 'title' => 'Woanders']);
+
+    expect(monitorData($this->monitor)['warnings'])->toBe([
+        ['title' => 'Sturm', 'description' => null, 'severe' => true],
+        ['title' => 'Glätte', 'description' => null, 'severe' => false],
+    ]);
+});
+
+test('the data endpoint is rate limited', function () {
+    foreach (range(1, 60) as $i) {
+        $this->getJson(route('monitors.data', $this->monitor));
+    }
+
+    $this->getJson(route('monitors.data', $this->monitor))->assertTooManyRequests();
+});

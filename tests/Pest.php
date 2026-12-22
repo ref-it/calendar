@@ -18,3 +18,8 @@ function actingAsAdmin(): User
 
     return $user;
 }
+
+function fixtureContents(string $name): string
+{
+    return (string) file_get_contents(base_path('tests/Fixtures/'.$name));
+}

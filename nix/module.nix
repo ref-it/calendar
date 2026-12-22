@@ -54,6 +54,16 @@ let
     OIDC_ALLOWED_GROUPS = cfg.oidc.allowedGroups;
     OIDC_GROUPS_CLAIM = cfg.oidc.groupsClaim;
     OIDC_CREATE_USERS = cfg.oidc.createUsers;
+    MONITOR_MEDIA_MAX_SIZE = cfg.monitors.maxUploadSize * 1024;
+    BROADCAST_CONNECTION = if websocket.enable then "reverb" else "null";
+  }
+  // lib.optionalAttrs websocket.enable {
+    REVERB_APP_ID = "calendar";
+    REVERB_SERVER_HOST = "127.0.0.1";
+    REVERB_SERVER_PORT = websocket.port;
+    REVERB_HOST = "127.0.0.1";
+    REVERB_PORT = websocket.port;
+    REVERB_SCHEME = "http";
   }
   // cfg.settings;
 
@@ -79,6 +89,11 @@ let
   '';
 
   localDatabase = cfg.database.createLocally;
+
+  websocket = cfg.monitors.websocket;
+
+  # Logos brauchen bis zu 16 MiB, Bilder und Videos der Monitore mehr
+  uploadSize = "${toString (lib.max 16 cfg.monitors.maxUploadSize)}M";
 in
 {
   options.services.calendar = {
@@ -225,6 +240,37 @@ in
         type = types.bool;
         default = true;
         description = "Create unknown users on their first login.";
+      };
+    };
+
+    monitors = {
+      websocket = {
+        enable = mkOption {
+          type = types.bool;
+          default = true;
+          description = ''
+            Run Laravel Reverb so monitors reload immediately after changes.
+            nginx forwards `/app/` to it. Without it, monitors poll every five minutes.
+          '';
+        };
+
+        port = mkOption {
+          type = types.port;
+          default = 8080;
+          description = "Local port of the Reverb server (only reachable via nginx).";
+        };
+
+        connectionsPerAddress = mkOption {
+          type = types.ints.positive;
+          default = 20;
+          description = "Maximum number of simultaneous WebSocket connections per client IP address (nginx).";
+        };
+      };
+
+      maxUploadSize = mkOption {
+        type = types.ints.positive;
+        default = 100;
+        description = "Maximum size of images and videos for monitors in MiB (PHP, nginx and validation).";
       };
     };
 
@@ -389,9 +435,21 @@ in
             ''
         }
 
+        ${lib.optionalString websocket.enable ''
+          for name in reverb-key reverb-secret; do
+            if [[ ! -s ${cfg.dataDir}/$name ]]; then
+              head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > ${cfg.dataDir}/$name
+            fi
+          done
+        ''}
+
         {
           cat ${envFile}
           echo "APP_KEY=$(esc "$key")"
+          ${lib.optionalString websocket.enable ''
+            echo "REVERB_APP_KEY=$(< ${cfg.dataDir}/reverb-key)"
+            echo "REVERB_APP_SECRET=$(< ${cfg.dataDir}/reverb-secret)"
+          ''}
           ${lib.optionalString (
             cfg.oidc.clientSecretFile != null
           ) ''echo "OIDC_CLIENT_SECRET=$(esc "$(cred oidc-client-secret)")"''}
@@ -415,8 +473,8 @@ in
       inherit (cfg) user group;
       phpPackage = php;
       phpOptions = {
-        upload_max_filesize = "16M";
-        post_max_size = "16M";
+        upload_max_filesize = uploadSize;
+        post_max_size = uploadSize;
         memory_limit = "256M";
       };
       settings = {
@@ -453,6 +511,56 @@ in
       };
     };
 
+    systemd.services.calendar-reverb = mkIf websocket.enable {
+      description = "Calendar: WebSocket server for monitors";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "calendar-setup.service" ];
+      requires = [ "calendar-setup.service" ];
+      restartTriggers = [
+        package
+        envFile
+      ];
+      serviceConfig = {
+        User = cfg.user;
+        Group = cfg.group;
+        WorkingDirectory = appDir;
+        ExecStart = "${artisan} reverb:start --no-interaction";
+        Restart = "always";
+        RestartSec = 5;
+        LimitNOFILE = 65536;
+        ReadWritePaths = [ cfg.dataDir ];
+        CapabilityBoundingSet = "";
+        LockPersonality = true;
+        NoNewPrivileges = true;
+        PrivateDevices = true;
+        PrivateTmp = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectProc = "invisible";
+        ProtectSystem = "strict";
+        RemoveIPC = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+          "~@resources"
+        ];
+      };
+    };
+
     systemd.timers.calendar-scheduler = {
       wantedBy = [ "timers.target" ];
       timerConfig.OnCalendar = "minutely";
@@ -460,19 +568,30 @@ in
 
     services.nginx = {
       enable = true;
+      appendHttpConfig = lib.mkIf websocket.enable ''
+        limit_conn_zone $binary_remote_addr zone=calendar_websocket:10m;
+      '';
       virtualHosts.${cfg.hostName} = lib.mkMerge [
         cfg.nginx
         {
           root = lib.mkForce "${appDir}/public";
           extraConfig = ''
             index index.php;
-            client_max_body_size 16m;
+            client_max_body_size ${lib.toLower uploadSize};
           '';
           locations."/".tryFiles = "$uri $uri/ /index.php?$query_string";
           locations."= /index.php".extraConfig = ''
             fastcgi_pass unix:${config.services.phpfpm.pools.calendar.socket};
             include ${config.services.nginx.package}/conf/fastcgi.conf;
           '';
+          locations."/app/" = mkIf websocket.enable {
+            proxyPass = "http://127.0.0.1:${toString websocket.port}";
+            proxyWebsockets = true;
+            extraConfig = ''
+              proxy_read_timeout 120s;
+              limit_conn calendar_websocket ${toString websocket.connectionsPerAddress};
+            '';
+          };
           locations."/build/".extraConfig = ''
             expires 1y;
             add_header Cache-Control "public, immutable";

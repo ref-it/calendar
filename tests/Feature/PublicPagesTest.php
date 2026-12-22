@@ -87,7 +87,7 @@ test('the upcoming list never exceeds the largest feed query', function () {
 });
 
 test('pages are sent with a content security policy', function () {
-    config(['calendar.map_style' => 'https://tiles.example.org/styles/liberty', 'calendar.csp.hosts' => ['https://fonts.example.org']]);
+    config(['calendar.map_style' => 'https://tiles.example.org/styles/liberty', 'calendar.csp_hosts' => ['https://fonts.example.org']]);
 
     $policy = $this->get('/')->assertOk()->headers->get('Content-Security-Policy');
 
@@ -121,7 +121,7 @@ test('only the embed view may be framed by other sites', function () {
 });
 
 test('the content security policy can be switched off', function () {
-    config(['calendar.csp.enabled' => false]);
+    config(['csp.enabled' => false]);
 
     $this->get('/')->assertOk()->assertHeaderMissing('Content-Security-Policy');
 });

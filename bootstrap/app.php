@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Spatie\Csp\AddCspHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,8 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(append: [ContentSecurityPolicy::class, SecurityHeaders::class]);
-        $middleware->alias(['csp' => ContentSecurityPolicy::class]);
+        $middleware->web(append: [AddCspHeaders::class, SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

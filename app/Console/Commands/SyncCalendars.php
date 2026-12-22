@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Group;
+use App\Models\Monitor;
 use App\Services\CalDav\CalDavException;
 use App\Services\CalendarSync;
 use Illuminate\Console\Command;
@@ -41,6 +42,8 @@ class SyncCalendars extends Command
                 $this->error("{$group->name}: {$e->getMessage()}");
             }
         }
+
+        Monitor::notifyAll();
 
         return $failed ? self::FAILURE : self::SUCCESS;
     }

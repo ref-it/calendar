@@ -3,6 +3,8 @@
 @import '@fontsource/adwaita-sans/500.css';
 @import '@fontsource/adwaita-sans/600.css';
 @import '@fontsource/adwaita-sans/700.css';
+@import '@fontsource/inria-sans/400.css';
+@import '@fontsource/inria-sans/700.css';
 @import '../../vendor/livewire/flux/dist/flux.css';
 /* Farbschema (accent), Vorlage: theme.css.example */
 @import './theme.css';
@@ -442,4 +444,236 @@ ui-toast-group {
     & ul { @apply list-disc space-y-1 ps-6; }
     & ol { @apply list-decimal space-y-1 ps-6; }
     & blockquote { @apply border-s-4 border-zinc-200 ps-4 dark:border-zinc-700; }
+}
+
+html.monitor {
+    --monitor-main: var(--color-accent);
+    --monitor-on-main: var(--color-accent-foreground);
+    --monitor-title: var(--monitor-main);
+    --monitor-bg: #000000;
+    --monitor-text: #ffffff;
+    --monitor-muted: #c0c0c0;
+    --monitor-border: #808080;
+    --monitor-clock: #a3a3a3;
+    height: 100%;
+    font-family: 'Inria Sans', sans-serif;
+    background-color: var(--monitor-bg);
+    color: var(--monitor-text);
+    cursor: none;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+}
+
+html.monitor-light {
+    --monitor-bg: #ffffff;
+    --monitor-text: #000000;
+    --monitor-muted: #404040;
+    --monitor-border: #737373;
+    --monitor-clock: #595959;
+}
+
+.monitor-slide {
+    animation: monitor-fade 0.6s ease-out;
+}
+
+.monitor-title {
+    flex-shrink: 0;
+    margin-top: -1.5vh;
+    margin-bottom: calc(4.5vh - 0.25em);
+    padding-bottom: 0.25em;
+    font-size: 6.5vh;
+    line-height: 1.1;
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.monitor-event-icon {
+    color: var(--monitor-title);
+    font-size: 19vh;
+    transition: color 2s linear;
+}
+
+.monitor-cancelled {
+    text-decoration: line-through;
+    color: tomato;
+}
+
+.monitor-event-name {
+    margin: 3vh 0;
+    color: var(--monitor-title);
+    font-size: 10.5vh;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: color 2s linear;
+}
+
+.monitor-progress {
+    width: 100%;
+    animation: monitor-shrink linear forwards;
+}
+
+.monitor-cell {
+    flex: 1 1 0;
+    font-size: 3vh;
+    padding: 0.8vh 0;
+    border: 1px solid transparent;
+    border-top: 2px solid var(--monitor-main);
+    border-radius: 0 0 4px 4px;
+    text-align: center;
+}
+
+.monitor-cell-active {
+    border-color: var(--monitor-main);
+    background-color: var(--monitor-main);
+    color: var(--monitor-on-main);
+    font-weight: bold;
+}
+
+.monitor-enter-left {
+    animation: monitor-enter-left 0.8s ease-out;
+}
+
+.monitor-enter-right {
+    animation: monitor-enter-right 0.8s ease-out;
+}
+
+.monitor-columns {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2vh;
+    margin-bottom: 3vh;
+}
+
+.monitor-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 1.5vh;
+    padding: 2.5vh 2vh;
+    border: 0.3vh solid var(--monitor-border);
+    border-radius: 1vh;
+    text-align: center;
+}
+
+.monitor-card-date {
+    font-size: 5vh;
+    font-weight: bold;
+}
+
+.monitor-temperature {
+    font-size: 6.5vh;
+    line-height: 1.15;
+}
+
+.monitor-metric {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1vh;
+    font-size: 4vh;
+    color: var(--monitor-muted);
+}
+
+.monitor-unit {
+    margin-left: 0.5vh;
+    color: var(--monitor-muted);
+    font-size: 75%;
+    vertical-align: super;
+}
+
+.monitor-source {
+    font-size: 3.2vh;
+    color: var(--monitor-border);
+}
+
+.monitor-meal {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.5vh 3vh;
+    border: 0.3vh solid var(--monitor-border);
+    border-radius: 1vh;
+}
+
+.monitor-meal-vegetarian {
+    border-color: #c9a227;
+}
+
+.monitor-meal-vegan {
+    border-color: #4caf50;
+}
+
+.monitor-alert {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background-color: #00264d;
+    color: #ffffff;
+}
+
+.monitor-alert-title {
+    height: 20vh;
+    padding: 4vh 4vh 0;
+    overflow: hidden;
+    color: #ff8080;
+    font-size: 10vh;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.monitor-alert-message {
+    height: 70vh;
+    padding: 1vh 4vh;
+    overflow: hidden;
+    font-size: 6vh;
+    white-space: pre-line;
+}
+
+.monitor-clock {
+    position: absolute;
+    right: 0;
+    bottom: 1.5vh;
+    z-index: 20;
+    padding-right: 4vh;
+    color: var(--monitor-clock);
+    font-size: 6vh;
+}
+
+.monitor-clock-banner {
+    color: #ffffff;
+}
+
+@keyframes monitor-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes monitor-shrink {
+    to {
+        width: 0;
+    }
+}
+
+@keyframes monitor-enter-left {
+    from {
+        opacity: 0;
+        transform: translateX(-10vw);
+    }
+}
+
+@keyframes monitor-enter-right {
+    from {
+        opacity: 0;
+        transform: translateX(10vw);
+    }
 }

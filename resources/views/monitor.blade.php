@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de" @class(['monitor', 'dark' => $monitor->theme === 'dark', 'monitor-light' => $monitor->theme === 'light'])>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex" />
+        <title>{{ $monitor->name }} – {{ config('app.name') }}</title>
+        @include('partials.favicon')
+        @vite(['resources/css/app.css', 'resources/js/monitor.js'])
+        @livewireStyles
+    </head>
+    <body>
+        <div x-data="monitorDisplay({{ Js::encode($config) }})" x-bind:style="mainStyle" class="relative h-screen w-screen overflow-hidden">
+            <template x-for="slide in visible" :key="slide.key">
+                <div class="monitor-slide absolute inset-x-0 top-0" :class="showBanner || !fullscreen ? 'bottom-[10.5vh]' : 'bottom-0'">
+                    <template x-if="slide.type === 'event'">
+                        <section class="flex h-full items-center gap-[4vh] p-[4vh] pt-[12.5vh]">
+                            <div class="absolute top-[1vh] left-[1vh] w-[calc(100vw-2vh)]">
+                                <div class="monitor-progress h-[0.8vh] bg-(--monitor-main)" x-bind:style="progressStyle"></div>
+                                <div class="mt-[0.3vh] flex">
+                                    <template x-for="cell in slide.content.cells" :key="cell.number">
+                                        <div class="monitor-cell" :class="cell.active && 'monitor-cell-active'" x-text="cell.number"></div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="monitor-enter-left flex w-[30vh] shrink-0 flex-col items-center gap-[6vh]">
+                                <template x-if="slide.content.icon">
+                                    <i class="monitor-event-icon fa-solid" :class="'fa-' + slide.content.icon" aria-hidden="true"></i>
+                                </template>
+                                <template x-if="!slide.content.icon && slide.content.logo">
+                                    <img :src="slide.content.logo" alt="" class="size-[25vh] object-contain" />
+                                </template>
+                                <template x-if="!slide.content.icon && !slide.content.logo">
+                                    <i class="monitor-event-icon fa-solid fa-calendar" aria-hidden="true"></i>
+                                </template>
+                                <template x-if="slide.content.qr">
+                                    <img :src="slide.content.qr" alt="" class="size-[23vh]" />
+                                </template>
+                            </div>
+                            <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center self-stretch overflow-hidden text-[5.8vh]">
+                                <div class="flex items-center justify-between gap-[4vh]">
+                                    <span class="flex items-center gap-[1.5vh]"><flux:icon name="calendar" class="size-[5vh] shrink-0" /><span x-text="slide.content.dayLabel"></span></span>
+                                    <span class="flex items-center gap-[1.5vh]"><flux:icon name="clock" class="size-[5vh] shrink-0" /><span x-text="slide.content.time"></span></span>
+                                </div>
+                                <h1 class="monitor-event-name line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" :class="slide.content.cancelled && 'monitor-cancelled'" x-text="slide.content.title"></h1>
+                                <p x-show="slide.content.cancelled" class="mb-[3vh] text-[4.5vh] font-bold text-[tomato]">{{ __('Abgesagt') }}</p>
+                                <p class="mb-[2vh] flex items-center gap-[1.5vh] text-(--monitor-muted)">
+                                    <flux:icon name="users" class="size-[5vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.group"></span>
+                                </p>
+                                <p x-show="slide.content.location" class="flex items-center gap-[1.5vh]">
+                                    <flux:icon name="map-pin" class="size-[5vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.location"></span>
+                                </p>
+                            </div>
+                        </section>
+                    </template>
+
+                    <template x-if="slide.type === 'weather'">
+                        <section class="h-full p-[4vh] flex flex-col">
+                            <h1 class="monitor-title">{{ __('Das Wetter in') }}&nbsp;<span class="text-(--monitor-title)" x-text="slide.content.station"></span></h1>
+                            <div class="monitor-columns">
+                                <template x-for="hour in slide.content.hours" :key="hour.time">
+                                    <div class="monitor-card">
+                                        <div class="monitor-card-date" x-text="hour.time"></div>
+                                        <img :src="hour.icon" :alt="hour.description" class="w-[18vh] max-w-full" />
+                                        <div class="monitor-temperature"><span x-bind:style="hour.temperature.style" x-text="hour.temperature.value"></span><span class="monitor-unit">°C</span></div>
+                                    </div>
+                                </template>
+                                <div class="flex min-w-0 flex-col gap-[2vh]">
+                                    <div class="monitor-card flex-1">
+                                        <flux:icon name="sunrise" class="size-[8vh] text-yellow-400" />
+                                        <div class="text-[5vh]" x-text="slide.content.sunrise"></div>
+                                    </div>
+                                    <div class="monitor-card flex-1">
+                                        <flux:icon name="sunset" class="size-[8vh] text-yellow-400" />
+                                        <div class="text-[5vh]" x-text="slide.content.sunset"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Deutscher Wetterdienst (DWD)') }}</span></p>
+                        </section>
+                    </template>
+
+                    <template x-if="slide.type === 'forecast'">
+                        <section class="h-full p-[4vh] flex flex-col">
+                            <h1 class="monitor-title">{{ __('Das Wetter in') }}&nbsp;<span class="text-(--monitor-title)" x-text="slide.content.station"></span></h1>
+                            <div class="monitor-columns">
+                                <template x-for="day in slide.content.days" :key="day.key">
+                                    <div class="monitor-card">
+                                        <div class="monitor-card-date" x-text="day.label"></div>
+                                        <img :src="day.icon" :alt="day.description" class="w-[14vh] max-w-full" />
+                                        <div class="monitor-temperature text-[5.5vh]">
+                                            <div><span x-bind:style="day.max.style" x-text="day.max.value"></span><span class="monitor-unit">°C</span></div>
+                                            <div><span x-bind:style="day.min.style" x-text="day.min.value"></span><span class="monitor-unit">°C</span></div>
+                                        </div>
+                                        <div class="flex flex-col gap-[1vh]">
+                                            <div x-show="day.sunshine" class="monitor-metric"><flux:icon name="sun" class="size-[4vh] shrink-0 text-yellow-400" /><span x-text="day.sunshine"></span><span class="monitor-unit">h</span></div>
+                                            <div x-show="day.precipitation" class="monitor-metric"><flux:icon name="droplets" class="size-[4vh] shrink-0 text-sky-400" /><span x-text="day.precipitation"></span><span class="monitor-unit">mm</span></div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Deutscher Wetterdienst (DWD)') }}</span></p>
+                        </section>
+                    </template>
+
+                    <template x-if="slide.type === 'canteen'">
+                        <section class="flex h-full flex-col p-[4vh]">
+                            <h1 class="monitor-title" x-text="slide.content.name"></h1>
+                            <div class="mb-[3vh] grid min-h-0 flex-1 grid-cols-2 content-start gap-[2vh]">
+                                <template x-for="meal in slide.content.meals" :key="meal.name">
+                                    <div class="monitor-meal" :class="{ 'monitor-meal-vegan': meal.vegan, 'monitor-meal-vegetarian': meal.vegetarian }">
+                                        <span class="text-[4vh] font-bold hyphens-auto" x-text="meal.name"></span>
+                                        <div x-show="meal.prices.length" class="mt-[2vh] flex gap-[4vh]">
+                                            <template x-for="price in meal.prices" :key="price.label">
+                                                <div class="flex flex-col whitespace-nowrap">
+                                                    <span class="text-[3vh] text-(--monitor-border)" x-text="price.label"></span>
+                                                    <span class="text-[4vh] text-(--monitor-muted)" :class="price.primary && 'font-bold'" x-text="price.value"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Studierendenwerk Thüringen') }}</span></p>
+                        </section>
+                    </template>
+
+                    <template x-if="slide.type === 'image'">
+                        <div class="h-full" x-bind:style="'background-color: ' + slide.content.background">
+                            <img :src="slide.content.url" alt="" class="size-full object-contain" />
+                        </div>
+                    </template>
+
+                    <template x-if="slide.type === 'video'">
+                        <div class="h-full" x-bind:style="'background-color: ' + slide.content.background">
+                            <video :src="slide.content.url" muted playsinline preload="auto" class="size-full object-contain" x-on:ended="videoEnded()"></video>
+                        </div>
+                    </template>
+
+                    <template x-if="slide.type === 'warning'">
+                        <section class="monitor-alert">
+                            <h1 class="monitor-alert-title" x-text="slide.content.title"></h1>
+                            <p class="monitor-alert-message" x-text="slide.content.description"></p>
+                            <flux:icon name="triangle-exclamation-point" class="absolute right-[4vh] bottom-[4vh] size-[8vh] opacity-60" />
+                            <p class="absolute bottom-[4vh] left-[4vh] text-[3.2vh] opacity-80">{{ __('Quelle: NINA, Bundesamt für Bevölkerungsschutz und Katastrophenhilfe') }}</p>
+                        </section>
+                    </template>
+                </div>
+            </template>
+
+            <div x-show="idle || !data" class="flex h-full flex-col items-center justify-center p-[5vh] text-center text-[6vh]">
+                <div class="text-[10vh] text-(--monitor-title)" x-text="name"></div>
+                <flux:icon name="monitor" class="my-[5vh] size-[15vh]" />
+                <div x-show="!data && !failed">{{ __('wird geladen …') }}</div>
+                <div x-show="failed" x-cloak class="text-[tomato]">{{ __('Inhalte konnten nicht geladen werden.') }}</div>
+            </div>
+
+            <div x-show="showBanner" x-cloak class="absolute inset-x-0 bottom-0 z-10 flex h-[10.5vh] items-center gap-[2vh] px-[4vh] text-[5vh] font-bold text-white" :class="banner && banner.severe ? 'bg-red-700' : 'bg-amber-700'">
+                <flux:icon name="triangle-exclamation-point" class="size-[6vh] shrink-0" />
+                <span class="truncate pe-[22vh]" x-text="banner && banner.title"></span>
+            </div>
+
+            <div x-show="!fullscreen" class="monitor-clock" :class="showBanner && 'monitor-clock-banner'" x-text="clock"></div>
+        </div>
+
+        @livewireScripts
+    </body>
+</html>

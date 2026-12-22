@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Models;
+
+use App\Events\MonitorUpdated;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Bildschirm mit wechselnden Folien (Termine, Wetter, Mensa, Bilder und
+ * Videos, Warnungen). Die Anzeige ist über eine geheime Adresse erreichbar.
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $token
+ * @property list<string> $slides
+ * @property int $slide_duration
+ * @property string $theme
+ * @property list<int>|null $group_ids
+ * @property list<int>|null $location_ids
+ * @property list<int>|null $tag_ids
+ * @property int $event_days
+ * @property int $event_limit
+ * @property string|null $dwd_station_id
+ * @property string|null $nina_ars
+ * @property Carbon|null $last_seen_at
+ * @property-read Collection<int, Canteen> $canteens
+ * @property-read Collection<int, Slide> $mediaSlides
+ */
+class Monitor extends Model
+{
+    public const SLIDES = [
+        'events' => 'Einzelne Termine',
+        'weather' => 'Wetter der nächsten Stunden',
+        'forecast' => 'Wetter der nächsten Tage',
+        'canteen' => 'Mensa',
+        'media' => 'Bilder und Videos',
+    ];
+
+    public const THEMES = ['dark' => 'Dunkel', 'light' => 'Hell'];
+
+    protected $fillable = [
+        'name', 'slides', 'slide_duration', 'theme', 'group_ids', 'location_ids', 'tag_ids',
+        'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
+    ];
+
+    protected $hidden = ['token'];
+
+    protected function casts(): array
+    {
+        return [
+            'slides' => 'array',
+            'group_ids' => 'array',
+            'location_ids' => 'array',
+            'tag_ids' => 'array',
+            'last_seen_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Monitor $monitor) {
+            $monitor->token ??= self::newToken();
+        });
+
+        static::saved(fn (Monitor $monitor) => $monitor->notify());
+    }
+
+    public static function newToken(): string
+    {
+        return Str::random(40);
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'token';
+    }
+
+    /**
+     * @return BelongsToMany<Canteen, $this>
+     */
+    public function canteens(): BelongsToMany
+    {
+        return $this->belongsToMany(Canteen::class);
+    }
+
+    /**
+     * @return BelongsToMany<Slide, $this>
+     */
+    public function mediaSlides(): BelongsToMany
+    {
+        return $this->belongsToMany(Slide::class);
+    }
+
+    public function shows(string $slide): bool
+    {
+        return in_array($slide, $this->slides, true);
+    }
+
+    public function url(): string
+    {
+        return route('monitors.show', $this);
+    }
+
+    public function channel(): string
+    {
+        return 'monitor.'.substr(hash_hmac('sha256', $this->token, (string) config('app.key')), 0, 32);
+    }
+
+    public function notify(): void
+    {
+        rescue(fn () => MonitorUpdated::dispatch($this));
+    }
+
+    /**
+     * @param  Builder<Monitor>|null  $query
+     */
+    public static function notifyAll(?Builder $query = null): void
+    {
+        ($query ?? self::query())->get()->each->notify();
+    }
+
+    /**
+     * @return Builder<Event>
+     */
+    public function events(): Builder
+    {
+        return Event::query()
+            ->with(['group', 'location'])
+            ->upcoming()
+            ->where('starts_at', '<', now()->addDays($this->event_days)->endOfDay())
+            ->whereHas('group', fn ($q) => $q->public()->when($this->group_ids, fn ($q, $ids) => $q->whereIn('id', $ids)))
+            ->when($this->location_ids, fn ($q, $ids) => $q->whereIn('location_id', $ids))
+            ->when($this->tag_ids, fn ($q, $ids) => $q->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $ids)))
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->limit($this->event_limit);
+    }
+}

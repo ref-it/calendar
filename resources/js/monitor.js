@@ -1,0 +1,439 @@
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+import QRCode from 'qrcode';
+import '../css/fontawesome.css';
+import { component } from './alpine';
+
+const MEALS_PAGE = 4;
+const WEATHER_HOURS = 6;
+const POLL_INTERVAL = 5 * 60 * 1000;
+const RETRY_INTERVAL = 30 * 1000;
+
+const clockFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const shortDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
+const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+const priceFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const PRICE_LABELS = ['Studierende', 'Beschäftigte', 'Gäste'];
+
+function dayKey(date) {
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+function parseDate(value, allDay) {
+    return allDay ? new Date(`${value}T00:00:00`) : new Date(value);
+}
+
+function dayLabel(date, now) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
+
+    if (dayKey(date) === dayKey(now)) {
+        return 'Heute!';
+    }
+
+    return dayKey(date) === dayKey(tomorrow) ? 'Morgen' : dayFormat.format(date);
+}
+
+function eventTime(event) {
+    return event.allDay ? 'ganztägig' : `${timeFormat.format(new Date(event.start))} Uhr`;
+}
+
+function minutes(value) {
+    const [hours, mins] = value.split(':').map(Number);
+
+    return hours * 60 + mins;
+}
+
+function mediaVisible(media, now) {
+    const weekday = now.getDay() === 0 ? 7 : now.getDay();
+
+    if (media.weekdays && media.weekdays.length && !media.weekdays.includes(weekday)) {
+        return false;
+    }
+
+    const current = now.getHours() * 60 + now.getMinutes();
+
+    return (!media.start || current >= minutes(media.start)) && (!media.end || current < minutes(media.end));
+}
+
+function bestSource(sources) {
+    const ratio = window.innerWidth / window.innerHeight;
+
+    return sources.reduce((best, source) => {
+        if (!best) {
+            return source;
+        }
+
+        const distance = (candidate) => candidate.width && candidate.height
+            ? Math.abs(Math.log(candidate.width / candidate.height / ratio))
+            : Infinity;
+
+        return distance(source) < distance(best) ? source : best;
+    }, null);
+}
+
+function luminance(hex) {
+    const value = hex.replace('#', '');
+    const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value;
+    const [r, g, b] = [0, 2, 4].map((i) => {
+        const channel = parseInt(full.slice(i, i + 2), 16) / 255;
+
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+
+    return (light + 0.05) / (dark + 0.05);
+}
+
+const WEATHER_ICONS = Object.fromEntries(Object.entries(import.meta.glob(
+    '/node_modules/@bybas/weather-icons/production/fill/all/{clear-day,clear-night,drizzle,fog-day,fog-night,hail,not-available,overcast,overcast-day,overcast-night,partly-cloudy-day,partly-cloudy-day-drizzle,partly-cloudy-day-hail,partly-cloudy-day-rain,partly-cloudy-day-sleet,partly-cloudy-day-snow,partly-cloudy-night,partly-cloudy-night-drizzle,partly-cloudy-night-hail,partly-cloudy-night-rain,partly-cloudy-night-sleet,partly-cloudy-night-snow,rain,sleet,snow,thunderstorms-day,thunderstorms-day-rain,thunderstorms-night,thunderstorms-night-rain,thunderstorms-rain,wind}.svg',
+    { eager: true, query: '?url', import: 'default' },
+)).map(([path, url]) => [path.split('/').pop().replace('.svg', ''), url]));
+
+function weatherIcon(icon) {
+    return WEATHER_ICONS[icon] || WEATHER_ICONS['not-available'];
+}
+
+const TEMPERATURE_COLORS = [
+    [38, '#c00001'], [32, '#cc0001'], [27, '#fe0002'], [21, '#f79649'], [16, '#ffc100'], [10, '#92d14f'],
+    [4, '#00af50'], [-1, '#0199fe'], [-7, '#3432ff'], [-12, '#7030a1'], [-18, '#980299'],
+];
+
+function hex(channels) {
+    return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function readable(color, background, minimum) {
+    const target = luminance(background) > 0.5 ? 0 : 255;
+    let channels = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+
+    for (let step = 0; step < 20 && contrast(hex(channels), background) < minimum; step++) {
+        channels = channels.map((channel) => channel + (target - channel) * 0.15);
+    }
+
+    return hex(channels);
+}
+
+let background = '#000000';
+
+function temperature(value) {
+    if (value === null || value === undefined) {
+        return { value: '–', style: '' };
+    }
+
+    const rounded = Math.round(value);
+    const match = TEMPERATURE_COLORS.find(([limit]) => rounded > limit);
+
+    return {
+        value: numberFormat.format(rounded),
+        style: `color: ${readable(match ? match[1] : '#cb0298', background, 3)}`,
+    };
+}
+
+component('monitorDisplay', (config) => ({
+    data: null,
+    slides: [],
+    index: 0,
+    current: null,
+    banner: null,
+    clock: '',
+    failed: false,
+    shown: 0,
+    timer: null,
+    pollTimer: null,
+
+    init() {
+        background = config.theme === 'light' ? '#ffffff' : '#000000';
+        this.tick();
+        setInterval(() => this.tick(), 1000);
+
+        this.listen();
+        this.load();
+    },
+
+    tick() {
+        const now = new Date();
+        this.clock = clockFormat.format(now);
+    },
+
+    listen() {
+        if (!config.websocket) {
+            return;
+        }
+
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: config.websocket.key,
+            wsHost: config.websocket.host,
+            wsPort: config.websocket.port,
+            wssPort: config.websocket.port,
+            forceTLS: config.websocket.tls,
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        echo.channel(config.channel).listen('.updated', () => this.load());
+
+        echo.connector.pusher.connection.bind('connected', () => this.load());
+    },
+
+    async load() {
+        clearTimeout(this.pollTimer);
+
+        try {
+            const response = await fetch(config.dataUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+
+            if (!response.ok) {
+                throw new Error(response.statusText);
+            }
+
+            const data = await response.json();
+
+            if (data.version !== config.version) {
+                window.location.reload();
+
+                return;
+            }
+
+            this.data = data;
+            this.failed = false;
+            await this.build();
+        } catch {
+            this.failed = true;
+        }
+
+        this.pollTimer = setTimeout(() => this.load(), this.failed ? RETRY_INTERVAL : POLL_INTERVAL);
+    },
+
+    async build() {
+        const data = this.data;
+        const now = new Date();
+        const slides = [];
+        const add = (type, content, duration) => slides.push({ type, content, duration: duration || data.duration });
+
+        for (const warning of data.warnings) {
+            add('warning', warning);
+        }
+
+        for (const type of data.slides) {
+            if (type === 'events') {
+                for (const [position, event] of data.events.entries()) {
+                    add('event', {
+                        ...this.event(event, now),
+                        qr: await this.qr(event.link),
+                        cells: data.events.map((item, i) => ({ number: i + 1, active: i === position })),
+                    });
+                }
+            } else if (type === 'weather' && data.weather) {
+                add('weather', this.weather(data.weather));
+            } else if (type === 'forecast' && data.weather) {
+                add('forecast', this.forecast(data.weather));
+            } else if (type === 'canteen') {
+                for (const canteen of data.canteens) {
+                    const meals = this.meals(canteen);
+
+                    for (let i = 0; i < meals.length; i += MEALS_PAGE) {
+                        add('canteen', { name: canteen.name, meals: meals.slice(i, i + MEALS_PAGE) });
+                    }
+                }
+            } else if (type === 'media') {
+                for (const media of data.media.filter((item) => mediaVisible(item, now))) {
+                    const source = bestSource(media.sources);
+
+                    if (source) {
+                        add(media.type, { ...source, background: media.background }, media.duration);
+                    }
+                }
+            }
+        }
+
+        this.banner = data.warnings.length ? data.warnings[0] : null;
+
+        const newWarning = data.warnings.some((warning) => !this.slides.some(
+            (slide) => slide.type === 'warning' && slide.content.title === warning.title,
+        ));
+        this.slides = slides;
+
+        if (!this.current || newWarning) {
+            this.show(0);
+        }
+    },
+
+    event(event, now) {
+        const start = parseDate(event.start, event.allDay);
+
+        return {
+            id: event.id,
+            title: event.title,
+            dayLabel: dayLabel(start, now),
+            time: eventTime(event),
+            location: event.location,
+            description: event.description,
+            cancelled: event.cancelled,
+            group: event.group.name,
+            color: event.group.color,
+            logo: event.group.logo,
+            icon: event.icon,
+            link: event.link,
+        };
+    },
+
+    async qr(link) {
+        if (!link) {
+            return null;
+        }
+
+        try {
+            return await QRCode.toDataURL(link, { margin: 1.5, width: 400, errorCorrectionLevel: 'L' });
+        } catch {
+            return null;
+        }
+    },
+
+    weather(weather) {
+        const now = Date.now() - 3600 * 1000;
+        const hours = weather.hours.filter((hour) => new Date(hour.time).getTime() >= now);
+        const current = hours[0] || weather.hours[weather.hours.length - 1];
+
+        return {
+            station: weather.station,
+            sunrise: weather.sunrise,
+            sunset: weather.sunset,
+            hours: [current, ...hours.slice(1)].slice(0, WEATHER_HOURS).map((hour) => ({
+                time: timeFormat.format(new Date(hour.time)),
+                temperature: temperature(hour.temperature),
+                icon: weatherIcon(hour.icon),
+                description: hour.description,
+            })),
+        };
+    },
+
+    forecast(weather) {
+        const today = dayKey(new Date());
+
+        return {
+            station: weather.station,
+            days: weather.days.map((day) => {
+                const date = new Date(`${day.date}T00:00:00`);
+
+                return {
+                    key: day.date,
+                    label: dayKey(date) === today ? 'Heute' : shortDayFormat.format(date),
+                    min: temperature(day.min),
+                    max: temperature(day.max),
+                    precipitation: day.precipitation === null ? null : day.precipitation.toLocaleString('de-DE'),
+                    sunshine: day.sunshine === null ? null : day.sunshine.toLocaleString('de-DE'),
+                    icon: weatherIcon(day.icon),
+                    description: day.description,
+                };
+            }),
+        };
+    },
+
+    meals(canteen) {
+        return canteen.groups.flatMap((group) => group.meals).map((meal) => ({
+            name: meal.name,
+            vegan: meal.vegan,
+            vegetarian: meal.vegetarian && !meal.vegan,
+            prices: meal.prices[0] ? meal.prices.map((price, i) => ({
+                label: PRICE_LABELS[i],
+                value: price ? priceFormat.format(price) : '–',
+                primary: i === 0,
+            })) : [],
+        }));
+    },
+
+    show(index) {
+        clearTimeout(this.timer);
+
+        if (!this.slides.length) {
+            this.index = 0;
+            this.current = null;
+
+            return;
+        }
+
+        this.index = index % this.slides.length;
+        this.shown++;
+        this.current = { ...this.slides[this.index], key: this.shown };
+
+        if (this.current.type === 'video') {
+            this.$nextTick(() => this.playVideo());
+        } else {
+            this.timer = setTimeout(() => this.next(), this.current.duration * 1000);
+        }
+    },
+
+    playVideo() {
+        const video = this.$root.querySelector('video');
+
+        if (!video) {
+            this.next();
+
+            return;
+        }
+
+        video.currentTime = 0;
+        video.play().catch(() => this.next());
+        this.timer = setTimeout(() => this.next(), 10 * 60 * 1000);
+    },
+
+    videoEnded() {
+        this.next();
+    },
+
+    next() {
+        if (this.index + 1 >= this.slides.length && this.data) {
+            this.build().then(() => this.show(0));
+
+            return;
+        }
+
+        this.show(this.index + 1);
+    },
+
+    get visible() {
+        return this.current ? [this.current] : [];
+    },
+
+    get progressStyle() {
+        return `animation-duration: ${this.current ? this.current.duration : 0}s`;
+    },
+
+    get mainStyle() {
+        const color = this.current && this.current.type === 'event' ? this.current.content.color : null;
+
+        if (!color || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color)) {
+            return '';
+        }
+
+        const full = color.length === 4 ? `#${color.slice(1).split('').map((c) => c + c).join('')}` : color;
+        const onColor = contrast(full, '#000000') >= contrast(full, '#ffffff') ? '#000000' : '#ffffff';
+
+        return `--monitor-main: ${full}; --monitor-on-main: ${onColor}; --monitor-title: ${readable(full, background, 3)}`;
+    },
+
+    get name() {
+        return config.name;
+    },
+
+    get fullscreen() {
+        return this.current && ['image', 'video', 'warning'].includes(this.current.type);
+    },
+
+    get showBanner() {
+        return this.banner && !(this.current && this.current.type === 'warning');
+    },
+
+    get idle() {
+        return this.data && !this.slides.length;
+    },
+}));

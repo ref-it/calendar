@@ -26,6 +26,20 @@
             {{ __('Tags') }}
         </flux:sidebar.item>
 
+        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Monitore') }}</div>
+        <flux:sidebar.item icon="monitor" :href="route('admin.monitors')" :current="request()->routeIs('admin.monitors')" wire:navigate>
+            {{ __('Monitore') }}
+        </flux:sidebar.item>
+        <flux:sidebar.item icon="images" :href="route('admin.slides')" :current="request()->routeIs('admin.slides')" wire:navigate>
+            {{ __('Bilder und Videos') }}
+        </flux:sidebar.item>
+        <flux:sidebar.item icon="utensils" :href="route('admin.canteens')" :current="request()->routeIs('admin.canteens')" wire:navigate>
+            {{ __('Mensen') }}
+        </flux:sidebar.item>
+        <flux:sidebar.item icon="shapes" :href="route('admin.monitor-icons')" :current="request()->routeIs('admin.monitor-icons')" wire:navigate>
+            {{ __('Termin-Icons') }}
+        </flux:sidebar.item>
+
         <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Veröffentlichung') }}</div>
         <flux:sidebar.item icon="code-xml" :href="route('admin.embed')" :current="request()->routeIs('admin.embed')" wire:navigate>
             {{ __('Einbetten') }}

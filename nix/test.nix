@@ -60,10 +60,32 @@ self:
         machine.succeed("calendar-artisan migrate:status | grep -q Ran")
         machine.succeed("calendar-artisan calendar:sync")
 
+    with subtest("Monitore und WebSocket"):
+        machine.wait_for_unit("calendar-reverb.service")
+        machine.wait_for_open_port(8080)
+        machine.succeed("test -s /var/lib/calendar/reverb-key -a -s /var/lib/calendar/reverb-secret")
+        token = machine.succeed("calendar-artisan tinker --execute 'echo App\\Models\\Monitor::create([\"name\" => \"Foyer\", \"slides\" => [\"events\"]])->token;'").strip()
+        html = machine.succeed(f"curl -fsS http://localhost/display/{token}")
+        assert "monitorDisplay" in html, html
+        machine.succeed(f"curl -fsS http://localhost/display/{token}/data.json | grep -q Foyer")
+        machine.fail("curl -fsS http://localhost/display/falsch")
+        key = machine.succeed("cat /var/lib/calendar/reverb-key").strip()
+        def websocket(origin):
+            machine.execute(
+                f"curl -si -m 3 -o /tmp/ws.txt -H 'Origin: {origin}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' "
+                f"-H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' 'http://localhost/app/{key}?protocol=7'"
+            )
+            return machine.succeed("cat /tmp/ws.txt")
+
+        assert "pusher:connection_established" in websocket("http://localhost")
+        assert "pusher:connection_established" not in websocket("https://fremd.example.org")
+        machine.succeed("systemctl show -p CapabilityBoundingSet calendar-reverb.service | grep -qx 'CapabilityBoundingSet='")
+        machine.succeed("calendar-artisan tinker --execute 'App\\Events\\MonitorUpdated::dispatch(App\\Models\\Monitor::first());'")
+
     with subtest("Neustart behält Schlüssel"):
-        key = machine.succeed("cat /var/lib/calendar/app-key")
+        key = machine.succeed("cat /var/lib/calendar/app-key /var/lib/calendar/reverb-key")
         machine.succeed("systemctl restart calendar-setup.service phpfpm-calendar.service")
-        assert key == machine.succeed("cat /var/lib/calendar/app-key")
+        assert key == machine.succeed("cat /var/lib/calendar/app-key /var/lib/calendar/reverb-key")
         machine.succeed("curl -fsS http://localhost/up")
   '';
 }

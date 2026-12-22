@@ -1,12 +1,14 @@
 <?php
 
 use App\Livewire\Concerns\EditsProfile;
+use App\Livewire\Concerns\ReordersRecords;
 use App\Livewire\Concerns\SortsTable;
 use App\Livewire\Concerns\SyncsGroups;
 use App\Models\Group;
 use App\Services\CalDav\CalDavClient;
 use App\Services\CalDav\CalDavException;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -15,6 +17,7 @@ use Livewire\Component;
 
 new #[Title('Gruppen')] class extends Component {
     use EditsProfile;
+    use ReordersRecords;
     use SortsTable;
     use SyncsGroups;
 
@@ -29,7 +32,6 @@ new #[Title('Gruppen')] class extends Component {
     public string $caldav_username = '';
     public string $caldav_password = '';
     public bool $is_public = true;
-    public int $sort_order = 0;
 
     public ?string $testResult = null;
     public bool $testFailed = false;
@@ -51,10 +53,17 @@ new #[Title('Gruppen')] class extends Component {
         return ['name' => 'name', 'events' => 'upcoming_count', 'synced' => 'last_synced_at'];
     }
 
+    /**
+     * @return Builder<Group>
+     */
+    protected function reorderQuery(): Builder
+    {
+        return Group::query()->ordered();
+    }
+
     public function create(): void
     {
         $this->resetForm();
-        $this->sort_order = (int) Group::max('sort_order') + 1;
         Flux::modal('group-form')->show();
     }
 
@@ -73,7 +82,6 @@ new #[Title('Gruppen')] class extends Component {
         $this->caldav_url = (string) $group->caldav_url;
         $this->caldav_username = (string) $group->caldav_username;
         $this->is_public = $group->is_public;
-        $this->sort_order = $group->sort_order;
 
         Flux::modal('group-form')->show();
     }
@@ -93,7 +101,6 @@ new #[Title('Gruppen')] class extends Component {
             'caldav_username' => ['nullable', 'string', 'max:255'],
             'caldav_password' => ['nullable', 'string', 'max:255'],
             'is_public' => ['boolean'],
-            'sort_order' => ['integer', 'min:0'],
             ...$this->profileRules(),
         ];
     }
@@ -132,6 +139,11 @@ new #[Title('Gruppen')] class extends Component {
 
         $group = $this->editingId ? Group::findOrFail($this->editingId) : new Group;
         $group->fill($data);
+
+        if (! $group->exists) {
+            $group->sort_order = (int) Group::max('sort_order') + 1;
+        }
+
         $this->applyProfile($group);
         $group->save();
         $isNew = $group->wasRecentlyCreated;
@@ -181,7 +193,7 @@ new #[Title('Gruppen')] class extends Component {
     private function resetForm(): void
     {
         $this->resetProfile();
-        $this->reset(['editingId', 'name', 'slug', 'description', 'url', 'color', 'caldav_url', 'caldav_username', 'caldav_password', 'is_public', 'sort_order', 'testResult', 'testFailed']);
+        $this->reset(['editingId', 'name', 'slug', 'description', 'url', 'color', 'caldav_url', 'caldav_username', 'caldav_password', 'is_public', 'testResult', 'testFailed']);
         $this->resetValidation();
     }
 }; ?>
@@ -190,7 +202,7 @@ new #[Title('Gruppen')] class extends Component {
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('Gruppen') }}</flux:heading>
-            <flux:subheading>{{ __('Jede Gruppe kann mit einem CalDAV-Kalender aus Nextcloud verknüpft werden.') }}</flux:subheading>
+            <flux:subheading>{{ __('Jede Gruppe kann mit einem CalDAV-Kalender aus Nextcloud verknüpft werden. Die Reihenfolge hier gilt auch für Filter und Übersichten; ändern lässt sie sich per Ziehen.') }}</flux:subheading>
         </div>
 
         <div class="flex gap-2">
@@ -201,6 +213,7 @@ new #[Title('Gruppen')] class extends Component {
 
     <flux:table>
         <flux:table.columns>
+            <flux:table.column class="w-8"><span class="sr-only">{{ __('Reihenfolge') }}</span></flux:table.column>
             <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Gruppe') }}</x-sort-column>
             <flux:table.column>{{ __('Kalender') }}</flux:table.column>
             <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Termine') }}</x-sort-column>
@@ -208,9 +221,16 @@ new #[Title('Gruppen')] class extends Component {
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
-        <flux:table.rows>
+        <flux:table.rows :wire:sort="$sortBy === '' ? 'reorder' : null" wire:key="groups-{{ $sortBy ?: 'manual' }}">
             @forelse ($this->groups as $group)
-                <flux:table.row :key="$group->id">
+                <flux:table.row :key="$group->id" wire:sort:item="{{ $group->id }}">
+                    <flux:table.cell>
+                        @if ($sortBy === '')
+                            <span wire:sort:handle class="flex cursor-grab items-center text-zinc-400 hover:text-zinc-600 active:cursor-grabbing dark:hover:text-zinc-200" title="{{ __('Ziehen zum Verschieben') }}">
+                                <flux:icon name="grip-vertical" class="size-5" />
+                            </span>
+                        @endif
+                    </flux:table.cell>
                     <flux:table.cell>
                         <div class="flex items-center gap-3">
                             <span class="size-3 shrink-0 rounded-full" style="background-color: {{ $group->color }}"></span>
@@ -249,6 +269,14 @@ new #[Title('Gruppen')] class extends Component {
                             <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $group->name])" />
                             <flux:menu>
                                 <flux:menu.item icon="pencil" wire:click="edit({{ $group->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
+                                @if ($sortBy === '')
+                                    @unless ($loop->first)
+                                        <flux:menu.item icon="arrow-up" wire:click="move({{ $group->id }}, -1)">{{ __('Nach oben') }}</flux:menu.item>
+                                    @endunless
+                                    @unless ($loop->last)
+                                        <flux:menu.item icon="arrow-down" wire:click="move({{ $group->id }}, 1)">{{ __('Nach unten') }}</flux:menu.item>
+                                    @endunless
+                                @endif
                                 @if ($group->hasCalendar())
                                     <flux:menu.item icon="refresh-cw" wire:click="syncGroup({{ $group->id }})">{{ __('Synchronisieren') }}</flux:menu.item>
                                 @endif
@@ -274,7 +302,7 @@ new #[Title('Gruppen')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="5" class="py-8 text-center">
+                    <flux:table.cell colspan="6" class="py-8 text-center">
                         <flux:text>{{ __('Noch keine Gruppen angelegt.') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
@@ -295,10 +323,7 @@ new #[Title('Gruppen')] class extends Component {
                 </flux:field>
             </div>
 
-            <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="slug" :label="__('Kurzname (URL)')" :placeholder="__('automatisch')" :description:trailing="__('Wird in Filter- und Einbettungs-Links verwendet.')" />
-                <flux:input wire:model="sort_order" type="number" min="0" :label="__('Reihenfolge')" />
-            </div>
+            <flux:input wire:model="slug" :label="__('Kurzname (URL)')" :placeholder="__('automatisch')" :description:trailing="__('Wird in Filter- und Einbettungs-Links verwendet.')" />
 
             <flux:switch wire:model="is_public" :label="__('Im öffentlichen Kalender anzeigen')" align="left" />
 

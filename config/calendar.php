@@ -85,22 +85,40 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Content Security Policy
+    | Monitore
     |--------------------------------------------------------------------------
     |
-    | Jede HTML-Seite erhält eine Content Security Policy (App\Http\Middleware\
-    | ContentSecurityPolicy). Der Host des Kartenstils ist automatisch erlaubt.
+    | Über Reverb (BROADCAST_CONNECTION=reverb) erfahren Monitore sofort von
+    | Änderungen, sonst fragen sie regelmäßig nach. Die öffentliche Adresse des
+    | WebSocket-Servers ist standardmäßig die von APP_URL (Reverb hinter dem
+    | Webserver unter /app).
     |
-    | csp.enabled  Header senden (z. B. abschalten, wenn ein Proxy ihn setzt)
-    | csp.hosts    Weitere Quellen für Kartenkacheln, Schriften oder Bilder
-    |              (kommagetrennt, z. B. https://tiles.example.org), falls der
-    |              Kartenstil Dateien von anderen Hosts lädt
+    | media_max_size  Größte Bild- oder Videodatei in Kilobyte
     |
     */
 
-    'csp' => [
-        'enabled' => (bool) env('CSP_ENABLED', true),
-        'hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('CSP_HOSTS', ''))))),
+    'monitors' => [
+        'websocket' => [
+            'key' => env('REVERB_APP_KEY'),
+            'host' => env('REVERB_PUBLIC_HOST'),
+            'port' => env('REVERB_PUBLIC_PORT'),
+            'scheme' => env('REVERB_PUBLIC_SCHEME'),
+        ],
+        'media_max_size' => (int) env('MONITOR_MEDIA_MAX_SIZE', 102400),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Content Security Policy
+    |--------------------------------------------------------------------------
+    |
+    | Der Host des Kartenstils ist automatisch erlaubt. Lädt der Kartenstil
+    | Kacheln, Schriften oder Bilder von weiteren Hosts, gehören diese
+    | kommagetrennt in CSP_HOSTS (z. B. https://tiles.example.org).
+    | Abschalten mit CSP_ENABLED=false, siehe config/csp.php.
+    |
+    */
+
+    'csp_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('CSP_HOSTS', ''))))),
 
 ];

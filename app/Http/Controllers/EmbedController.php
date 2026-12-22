@@ -39,7 +39,7 @@ class EmbedController extends Controller
             ->when($config['groups'], fn ($c) => $c->whereIn('slug', $config['groups']))
             ->values();
 
-        // Einbettung auf fremden Websites erlaubt die Route (Middleware csp:embed)
+        // Einbettung auf fremden Websites erlaubt die Route (EmbedPolicy)
         return response()->view('embed', [
             'config' => $config,
             'groups' => $groups,

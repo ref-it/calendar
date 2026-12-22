@@ -5,7 +5,7 @@ use App\Models\Location;
 
 test('admin pages require login', function (string $url) {
     $this->get($url)->assertRedirect('/login');
-})->with(['/admin', '/admin/groups', '/admin/locations', '/admin/events', '/admin/tags', '/admin/embed']);
+})->with(['/admin', '/admin/groups', '/admin/locations', '/admin/events', '/admin/tags', '/admin/embed', '/admin/monitors', '/admin/slides', '/admin/canteens', '/admin/monitor-icons']);
 
 test('admin pages are displayed', function (string $url, string $text) {
     actingAsAdmin();
@@ -22,4 +22,8 @@ test('admin pages are displayed', function (string $url, string $text) {
     ['/admin/tags', 'Tags'],
     ['/admin/embed', 'iframe'],
     ['/admin/legal', 'Markdown'],
+    ['/admin/monitors', 'Noch keine Monitore'],
+    ['/admin/slides', 'Noch keine Bilder'],
+    ['/admin/canteens', 'Noch keine Mensa'],
+    ['/admin/monitor-icons', 'wine-glass'],
 ]);

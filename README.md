@@ -9,6 +9,7 @@ Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCa
 - **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Links und den nächsten Terminen.
 - **Impressum, Datenschutzerklärung und Erklärung zur Barrierefreiheit** werden im Backend in Markdown gepflegt.
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend.
+- **Monitore**: Bildschirme mit wechselnden Folien für Termine, Wetter, Mensa-Speisepläne, Bilder und Videos sowie amtliche Warnungen.
 - **Admin-Backend** mit Anmeldung ausschließlich per OpenID Connect.
 
 ## Einrichtung
@@ -36,7 +37,7 @@ OIDC_ALLOWED_GROUPS=kalender-admins   # leer = jedes Konto beim Identity Provide
 TRUSTED_PROXIES=10.0.0.1              # nur hinter einem Reverse Proxy
 ```
 
-Der Scheduler muss laufen, er synchronisiert die Kalender alle 15 Minuten und räumt Sitzungsdaten auf:
+Der Scheduler muss laufen. Er synchronisiert die Kalender alle 15 Minuten, ruft die Daten für die Monitore ab und räumt Sitzungsdaten auf:
 
 ```cron
 * * * * * cd /pfad/zum/projekt && php artisan schedule:run >> /dev/null 2>&1
@@ -78,7 +79,7 @@ Karten werden erst nach Zustimmung geladen. Der Hinweis nennt den Dienst aus `MA
 
 ### NixOS
 
-Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP 8.6, Composer, Node 24) und ein NixOS-Modul mit PostgreSQL, PHP-FPM, nginx und Scheduler-Timer:
+Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP 8.6, Composer, Node 24) und ein NixOS-Modul mit PostgreSQL, PHP-FPM, nginx, Reverb und Scheduler-Timer:
 
 ```nix
 {
@@ -102,6 +103,8 @@ Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP
             # theme = ./theme.css;
             # publicFiles."logo.svg" = ./logo.svg;
             # settings.CALENDAR_SYNC_PAST_DAYS = 90;
+            # monitors.maxUploadSize = 250;   # MiB für Bilder und Videos
+            # monitors.websocket.enable = false;
           };
         }
       ];
@@ -110,9 +113,37 @@ Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP
 }
 ```
 
-Datenbank und `APP_KEY` werden beim ersten Start angelegt, Migrationen laufen bei jedem Update. Artisan-Befehle: `calendar-artisan …`.
+Datenbank, `APP_KEY` und die Schlüssel für Reverb werden beim ersten Start angelegt, Migrationen laufen bei jedem Update. Artisan-Befehle: `calendar-artisan …`.
 
 Nach Änderungen an `composer.lock` oder `package-lock.json` die Hashes mit `nix/update-hashes.sh` neu berechnen.
+
+### Monitore
+
+Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine geheime Adresse (`/display/…`), die im Vollbild-Browser des Bildschirms geöffnet wird. Er zeigt eine Auswahl dieser Folien:
+
+- **Termine** einzeln mit QR-Code, wahlweise gefiltert nach Gruppen, Orten und Tags. Das große Icon bestimmen Stichwörter in Titel oder Tags (**Termin-Icons**), sonst das Gruppenlogo.
+- **Wetter** der nächsten Stunden und Tage einer Station des Deutschen Wetterdienstes.
+- **Mensa**: Tagesspeiseplan von Mensen des Studierendenwerks Thüringen.
+- **Bilder und Videos**, auf Wunsch nur in einem Zeitraum, an bestimmten Wochentagen oder zu bestimmten Uhrzeiten. Für verschiedene Bildschirmformate lassen sich mehrere Dateien hochladen.
+- **Warnungen** aus der Warn-App NINA für einen Landkreis (zwölfstelliger Regionalschlüssel, z. B. `160700000000` für den Ilm-Kreis). Sie erscheinen als eigene Folie und als Banner auf allen anderen.
+
+Abgerufen werden Wetter alle 15 Minuten, Warnungen alle 5 Minuten und Speisepläne stündlich, manuell mit `php artisan monitors:weather`, `monitors:warnings` und `monitors:canteens`.
+
+Änderungen erreichen die Monitore sofort per WebSocket über [Laravel Reverb](https://reverb.laravel.com). Ohne Reverb fragen sie alle fünf Minuten nach. Einrichtung in der `.env` (siehe `.env.example`):
+
+```dotenv
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=kalender
+REVERB_APP_KEY=…       # zufällige Zeichenkette
+REVERB_APP_SECRET=…    # zufällige Zeichenkette
+REVERB_HOST=127.0.0.1  # so erreicht die Anwendung Reverb
+REVERB_PORT=8080
+REVERB_SCHEME=http
+```
+
+`php artisan reverb:start` dauerhaft laufen lassen und `/app/` per Reverse Proxy mit WebSocket-Upgrade an `127.0.0.1:8080` weiterleiten. Die Monitore verbinden sich mit Host und Protokoll aus `APP_URL`, abweichend mit `REVERB_PUBLIC_HOST`, `REVERB_PUBLIC_PORT` und `REVERB_PUBLIC_SCHEME`.
+
+Bilder und Videos dürfen bis zu `MONITOR_MEDIA_MAX_SIZE` KiB groß sein (Standard: 100 MiB). `upload_max_filesize` und `post_max_size` von PHP sowie die Grenze des Webservers müssen dazu passen.
 
 ## Einbettung
 
@@ -144,3 +175,18 @@ composer test       # Pest
 composer analyse    # PHPStan
 vendor/bin/pint     # Code-Style
 ```
+
+## Lizenz und Urheberrecht
+
+Der Kalender steht unter der [EUPL 1.2](LICENSE).
+
+Die Monitor-Funktionen (Folien, Wetter, Mensa, NINA-Warnungen und Termin-Icons) beruhen auf [ads-slider](https://github.com/bedo2991/ads-slider) von Francesco Bedini, ebenfalls unter der EUPL 1.2.
+
+Weitere Bestandteile:
+
+- Wetter-Icons: [Meteocons](https://github.com/basmilius/weather-icons) von Bas Milius, MIT
+- Termin-Icons: [Font Awesome Free](https://fontawesome.com/license/free), Icons unter CC BY 4.0, Schriften unter SIL OFL 1.1, Code unter MIT
+- Übrige Icons: [Lucide](https://lucide.dev), ISC
+- Schriften: [Adwaita Sans](https://gitlab.gnome.org/GNOME/adwaita-fonts) und [Inria Sans](https://github.com/BlackFoundryCom/InriaFonts), SIL OFL 1.1
+
+Datenquellen der Monitore: Wetter vom [Deutschen Wetterdienst](https://www.dwd.de), Speisepläne vom [Studierendenwerk Thüringen](https://www.stw-thueringen.de), Warnungen aus [NINA](https://warnung.bund.de) des Bundesamts für Bevölkerungsschutz und Katastrophenhilfe. Die Folien nennen die Quellen. Alle Angaben ohne Gewähr.

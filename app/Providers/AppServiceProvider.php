@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -26,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
 
         if ($proxies !== []) {
             TrustProxies::at($proxies === ['*'] ? '*' : $proxies);
+        }
+
+        if (config('csp.enabled')) {
+            Vite::useCspNonce(app('csp-nonce'));
         }
     }
 }
