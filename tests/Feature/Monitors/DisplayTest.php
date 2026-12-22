@@ -198,7 +198,7 @@ test('happy hours are delivered only when enabled and match the chosen groups an
     $this->monitor->update(['slides' => ['events', 'happy_hours']]);
     expect(array_column(monitorData($this->monitor)['happyHours'], 'drink'))->toBe(['Bier', 'Sekt', 'Cocktails']);
 
-    $this->monitor->update(['happy_hour_group_ids' => [$club->id]]);
+    $this->monitor->update(['bar_group_ids' => [$club->id]]);
     $data = monitorData($this->monitor);
     expect(array_column($data['happyHours'], 'drink'))->toBe(['Bier', 'Cocktails'])
         ->and($data['happyHours'][0])->toMatchArray([
@@ -210,6 +210,31 @@ test('happy hours are delivered only when enabled and match the chosen groups an
             'color' => '#ff0000',
         ]);
 
-    $this->monitor->update(['happy_hour_group_ids' => null, 'happy_hour_location_ids' => [$cellar->id]]);
+    $this->monitor->update(['bar_group_ids' => null, 'bar_location_ids' => [$cellar->id]]);
     expect(array_column(monitorData($this->monitor)['happyHours'], 'drink'))->toBe(['Bier', 'Cocktails']);
+});
+
+test('last rounds are delivered for announced events within the bar filters', function () {
+    $club = Group::factory()->create(['color' => '#ff0000']);
+    $choir = Group::factory()->create();
+    $party = fn (Group $group, string $title, string $end, array $attributes = []) => monitorEvent($group, $title, '2027-03-01 10:00', ['ends_at' => $end, 'last_round' => true, ...$attributes]);
+
+    $party($club, 'Läuft', '2027-03-01 12:30');
+    $party($club, 'Bestellschluss vorbei', '2027-03-01 12:10');
+    $party($club, 'Heute Nacht', '2027-03-02 02:00');
+    $party($club, 'Ohne Ankündigung', '2027-03-01 20:00', ['last_round' => false]);
+    $party($club, 'Abgesagt', '2027-03-01 20:00', ['status' => Event::STATUS_CANCELLED]);
+    $party($choir, 'Chor', '2027-03-01 21:00');
+
+    expect(monitorData($this->monitor)['lastRounds'])->toBe([]);
+
+    $this->monitor->update(['slides' => ['last_round'], 'bar_group_ids' => [$club->id]]);
+    $data = monitorData($this->monitor);
+
+    expect(array_column($data['lastRounds'], 'title'))->toBe(['Läuft', 'Heute Nacht'])
+        ->and($data['lastRounds'][0])->toMatchArray([
+            'start' => Carbon::parse('2027-03-01 12:00')->toIso8601String(),
+            'end' => Carbon::parse('2027-03-01 12:15')->toIso8601String(),
+            'color' => '#ff0000',
+        ]);
 });

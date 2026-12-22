@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property bool $all_day
  * @property string|null $status
  * @property string|null $recurrence
+ * @property bool $last_round
  * @property-read Group $group
  * @property-read Location|null $location
  * @property-read Collection<int, Tag> $tags
@@ -48,6 +49,7 @@ class Event extends Model
         'all_day',
         'status',
         'recurrence',
+        'last_round',
     ];
 
     /**
@@ -64,6 +66,7 @@ class Event extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'all_day' => 'boolean',
+            'last_round' => 'boolean',
         ];
     }
 
@@ -125,6 +128,17 @@ class Event extends Model
     }
 
     public const STATUS_CANCELLED = 'CANCELLED';
+
+    /** Die letzte Runde beginnt so viele Minuten vor dem Ende. */
+    public const LAST_ROUND = 30;
+
+    /** Bestellschluss so viele Minuten vor dem Ende. */
+    public const LAST_ORDERS = 15;
+
+    public function hasLastRound(): bool
+    {
+        return ! $this->all_day && $this->ends_at !== null;
+    }
 
     public function isCancelled(): bool
     {

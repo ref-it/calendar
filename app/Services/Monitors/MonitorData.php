@@ -39,6 +39,17 @@ class MonitorData
             'happyHours' => $monitor->shows('happy_hours')
                 ? $this->happyHours($monitor)
                 : [],
+            'lastRounds' => $monitor->shows('last_round')
+                ? array_values($monitor->lastRounds()->get()
+                    ->map(fn (Event $event) => [
+                        'id' => $event->id,
+                        'title' => $event->title,
+                        'start' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->toIso8601String(),
+                        'end' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->toIso8601String(),
+                        'color' => $event->group->color,
+                    ])
+                    ->all())
+                : [],
             'weather' => $weather,
             'canteens' => $monitor->shows('canteen')
                 ? $monitor->canteens()->orderBy('name')->get()

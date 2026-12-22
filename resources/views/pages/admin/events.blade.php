@@ -5,6 +5,7 @@ use App\Models\Event;
 use App\Models\HappyHour;
 use App\Models\Group;
 use App\Models\Location;
+use App\Models\Monitor;
 use App\Models\Tag;
 use Flux\Flux;
 use Illuminate\Support\Carbon;
@@ -42,6 +43,8 @@ new #[Title('Termine')] class extends Component {
 
     public ?int $deletingHappyHourId = null;
 
+    public bool $lastRound = false;
+
     public string $drink = '';
 
     public string $price = '';
@@ -69,10 +72,27 @@ new #[Title('Termine')] class extends Component {
 
     public function manageHappyHours(int $eventId): void
     {
-        $this->happyHourEventId = Event::findOrFail($eventId)->id;
+        $event = Event::findOrFail($eventId);
+        $this->happyHourEventId = $event->id;
+        $this->lastRound = $event->last_round;
         unset($this->happyHourEvent);
         $this->newHappyHour();
         Flux::modal('happy-hours')->show();
+    }
+
+    public function updatedLastRound(bool $value): void
+    {
+        $event = $this->happyHourEvent ?? abort(404);
+
+        if (! $event->hasLastRound()) {
+            $this->lastRound = false;
+
+            return;
+        }
+
+        $event->forceFill(['last_round' => $value])->save();
+        Monitor::notifyAll(Monitor::showing('last_round'));
+        unset($this->happyHourEvent);
     }
 
     public function newHappyHour(): void
@@ -262,7 +282,7 @@ new #[Title('Termine')] class extends Component {
             <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Gruppe') }}</x-sort-column>
             <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Ort') }}</x-sort-column>
             <flux:table.column>{{ __('Tags') }}</flux:table.column>
-            <flux:table.column>{{ __('Happy Hours') }}</flux:table.column>
+            <flux:table.column>{{ __('Bar') }}</flux:table.column>
         </flux:table.columns>
 
         <flux:table.rows>
@@ -311,8 +331,13 @@ new #[Title('Termine')] class extends Component {
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
-                        <flux:button size="sm" :variant="$event->happy_hours_count ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
-                            :aria-label="__('Happy Hours für :title', ['title' => $event->title])">{{ $event->happy_hours_count ?: '' }}</flux:button>
+                        <flux:button size="sm" :variant="$event->happy_hours_count || $event->last_round ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
+                            :aria-label="__('Bar-Einstellungen für :title', ['title' => $event->title])">
+                            {{ $event->happy_hours_count ?: '' }}
+                            @if ($event->last_round)
+                                <flux:icon.bell variant="micro" :title="__('Letzte Runde')" />
+                            @endif
+                        </flux:button>
                     </flux:table.cell>
                 </flux:table.row>
             @empty
@@ -329,9 +354,16 @@ new #[Title('Termine')] class extends Component {
         @if ($event = $this->happyHourEvent)
             <div class="space-y-6">
                 <div>
-                    <flux:heading size="lg">{{ __('Happy Hours') }}</flux:heading>
+                    <flux:heading size="lg">{{ __('Bar') }}</flux:heading>
                     <flux:text class="mt-1">{{ $event->title }}, {{ $event->starts_at->isoFormat($event->all_day ? 'dd, DD.MM.YYYY' : 'dd, DD.MM.YYYY, HH:mm [Uhr]') }}</flux:text>
                 </div>
+
+                <flux:switch wire:model.live="lastRound" :label="__('Letzte Runde ankündigen')" :disabled="! $event->hasLastRound()"
+                    :description="$event->hasLastRound()
+                        ? __('Monitore zeigen von :from bis :to Uhr einen Countdown bis zum Bestellschluss.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->format('H:i'), 'to' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i')])
+                        : __('Nur für Termine mit Endzeit möglich.')" />
+
+                <flux:separator :text="__('Happy Hours')" />
 
                 @if ($event->happyHours->isNotEmpty())
                     <div class="divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-600">

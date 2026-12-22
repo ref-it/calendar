@@ -29,7 +29,7 @@ test('monitors can be created with all content options', function () {
         ->set('slides', ['events', 'weather', 'canteen'])
         ->set('theme', 'light')
         ->set('group_ids', [(string) $group->id])
-        ->set('happy_hour_group_ids', [(string) $group->id])
+        ->set('bar_group_ids', [(string) $group->id])
         ->set('canteen_ids', [(string) $canteen->id])
         ->set('nina_ars', '160700000000')
         ->set('stationSearch', 'ilm');
@@ -47,8 +47,8 @@ test('monitors can be created with all content options', function () {
         ->and($monitor->theme)->toBe('light')
         ->and($monitor->group_ids)->toBe([$group->id])
         ->and($monitor->location_ids)->toBeNull()
-        ->and($monitor->happy_hour_group_ids)->toBe([$group->id])
-        ->and($monitor->happy_hour_location_ids)->toBeNull()
+        ->and($monitor->bar_group_ids)->toBe([$group->id])
+        ->and($monitor->bar_location_ids)->toBeNull()
         ->and($monitor->dwd_station_id)->toBe('N5346')
         ->and($monitor->canteens->pluck('id')->all())->toBe([$canteen->id]);
     Event::assertDispatchedTimes(MonitorUpdated::class, 1);

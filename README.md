@@ -125,6 +125,7 @@ Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine g
 - **Wetter** der nächsten Stunden und Tage einer Station des Deutschen Wetterdienstes.
 - **Mensa**: Tagesspeiseplan von Mensen des Studierendenwerks Thüringen.
 - **Happy Hours**: Unter **Termine** lassen sich zu jedem Termin beliebig viele Happy Hours mit Getränk, Preis, Hinweis und Zeitraum anlegen. Laufende Happy Hours erscheinen mit Countdown am Anfang jeder Runde, wahlweise nur für bestimmte Gruppen und Orte.
+- **Letzte Runde**: Ebenfalls unter **Termine** lässt sie sich für Termine mit Endzeit ankündigen. Die Folie erscheint 30 bis 15 Minuten vor Ende mit Countdown bis zum Bestellschluss. Für Happy Hours und letzte Runde gilt dieselbe Auswahl an Gruppen und Orten.
 - **Bilder und Videos**, auf Wunsch nur in einem Zeitraum, an bestimmten Wochentagen oder zu bestimmten Uhrzeiten. Für verschiedene Bildschirmformate lassen sich mehrere Dateien hochladen.
 - **Warnungen** aus der Warn-App NINA für einen Landkreis (zwölfstelliger Regionalschlüssel, z. B. `160700000000` für den Ilm-Kreis). Sie erscheinen als eigene Folie und als Banner auf allen anderen.
 

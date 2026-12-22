@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\MonitorUpdated;
+use App\Models\Event as CalendarEvent;
 use App\Models\Group;
 use App\Models\HappyHour;
 use App\Models\Monitor;
@@ -112,4 +113,38 @@ test('happy hours are removed with their event', function () {
     $this->event->delete();
 
     expect(HappyHour::count())->toBe(0);
+});
+
+test('the last round can be announced for events with an end time', function () {
+    Livewire::test('pages::admin.events')
+        ->call('manageHappyHours', $this->event->id)
+        ->assertSet('lastRound', false)
+        ->assertSee('von 02:30 bis 02:45 Uhr')
+        ->set('lastRound', true);
+
+    expect($this->event->fresh()->last_round)->toBeTrue();
+
+    $allDay = $this->event->group->events()->create([
+        'uid' => 'fest', 'instance_key' => sha1('fest'), 'title' => 'Sommerfest', 'starts_at' => '2027-06-01', 'all_day' => true,
+    ]);
+
+    Livewire::test('pages::admin.events')
+        ->call('manageHappyHours', $allDay->id)
+        ->assertSee('Nur für Termine mit Endzeit möglich.')
+        ->set('lastRound', true)
+        ->assertSet('lastRound', false);
+
+    expect($allDay->fresh()->last_round)->toBeFalse();
+});
+
+test('the calendar sync keeps the last round setting', function () {
+    $this->event->forceFill(['last_round' => true])->save();
+
+    CalendarEvent::upsert([[
+        'group_id' => $this->event->group_id, 'instance_key' => $this->event->instance_key, 'uid' => 'party',
+        'title' => 'Semesterparty (neu)', 'starts_at' => '2027-03-05 21:00:00', 'ends_at' => '2027-03-06 04:00:00',
+        'all_day' => false, 'created_at' => now(), 'updated_at' => now(),
+    ]], ['group_id', 'instance_key'], ['title', 'ends_at', 'updated_at']);
+
+    expect($this->event->fresh())->title->toBe('Semesterparty (neu)')->last_round->toBeTrue();
 });

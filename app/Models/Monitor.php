@@ -23,8 +23,8 @@ use Illuminate\Support\Str;
  * @property list<int>|null $group_ids
  * @property list<int>|null $location_ids
  * @property list<int>|null $tag_ids
- * @property list<int>|null $happy_hour_group_ids
- * @property list<int>|null $happy_hour_location_ids
+ * @property list<int>|null $bar_group_ids
+ * @property list<int>|null $bar_location_ids
  * @property int $event_days
  * @property int $event_limit
  * @property string|null $dwd_station_id
@@ -41,6 +41,7 @@ class Monitor extends Model
         'forecast' => 'Wetter der nächsten Tage',
         'canteen' => 'Mensa',
         'happy_hours' => 'Happy Hours',
+        'last_round' => 'Letzte Runde',
         'media' => 'Bilder und Videos',
     ];
 
@@ -48,7 +49,7 @@ class Monitor extends Model
 
     protected $fillable = [
         'name', 'slides', 'slide_duration', 'theme', 'group_ids', 'location_ids', 'tag_ids',
-        'happy_hour_group_ids', 'happy_hour_location_ids', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
+        'bar_group_ids', 'bar_location_ids', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
     ];
 
     protected $hidden = ['token'];
@@ -60,8 +61,8 @@ class Monitor extends Model
             'group_ids' => 'array',
             'location_ids' => 'array',
             'tag_ids' => 'array',
-            'happy_hour_group_ids' => 'array',
-            'happy_hour_location_ids' => 'array',
+            'bar_group_ids' => 'array',
+            'bar_location_ids' => 'array',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -165,10 +166,36 @@ class Monitor extends Model
             ->with('event.group')
             ->notOver()
             ->where('starts_at', '<', now()->addDay()->endOfDay())
-            ->whereHas('event', fn ($q) => $q->notCancelled()
-                ->whereHas('group', fn ($q) => $q->public()->when($this->happy_hour_group_ids, fn ($q, $ids) => $q->whereIn('id', $ids)))
-                ->when($this->happy_hour_location_ids, fn ($q, $ids) => $q->whereIn('location_id', $ids)))
+            ->whereHas('event', fn ($q) => $this->barEvents($q))
             ->orderBy('starts_at')
             ->orderBy('id');
+    }
+
+    /**
+     * Termine mit angekündigter letzter Runde, die noch bevorsteht oder läuft.
+     *
+     * @return Builder<Event>
+     */
+    public function lastRounds(): Builder
+    {
+        return $this->barEvents(Event::query())
+            ->with('group')
+            ->where('last_round', true)
+            ->where('all_day', false)
+            ->where('ends_at', '>', now()->addMinutes(Event::LAST_ORDERS))
+            ->where('ends_at', '<', now()->addDay()->endOfDay())
+            ->orderBy('ends_at')
+            ->orderBy('id');
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    private function barEvents(Builder $query): Builder
+    {
+        return $query->notCancelled()
+            ->whereHas('group', fn ($q) => $q->public()->when($this->bar_group_ids, fn ($q, $ids) => $q->whereIn('id', $ids)))
+            ->when($this->bar_location_ids, fn ($q, $ids) => $q->whereIn('location_id', $ids));
     }
 }

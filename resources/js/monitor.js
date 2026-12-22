@@ -80,10 +80,17 @@ function countdown(milliseconds) {
     return parts.map((part) => ({ ...part, value: String(part.value).padStart(2, '0') }));
 }
 
-function activeHappyHours(data, now) {
-    return data.slides.includes('happy_hours')
-        ? data.happyHours.filter((item) => new Date(item.start) <= now && now < new Date(item.end))
-        : [];
+const TIMED = ['lastRound', 'happyHour'];
+
+function running(items, now) {
+    return items.filter((item) => new Date(item.start) <= now && now < new Date(item.end));
+}
+
+function timedSlides(data, now) {
+    return [
+        ...(data.slides.includes('last_round') ? running(data.lastRounds, now).map((item) => ({ type: 'lastRound', key: `l${item.id}`, item })) : []),
+        ...(data.slides.includes('happy_hours') ? running(data.happyHours, now).map((item) => ({ type: 'happyHour', key: `h${item.id}`, item })) : []),
+    ];
 }
 
 function minutes(value) {
@@ -191,7 +198,7 @@ component('monitorDisplay', (config) => ({
     banner: null,
     clock: '',
     now: Date.now(),
-    happyHourKey: '',
+    timedKey: '',
     failed: false,
     shown: 0,
     timer: null,
@@ -211,7 +218,7 @@ component('monitorDisplay', (config) => ({
         this.now = now.getTime();
         this.clock = clockFormat.format(now);
 
-        if (this.data && this.happyHourKey !== activeHappyHours(this.data, now).map((item) => item.id).join()) {
+        if (this.data && this.timedKey !== timedSlides(this.data, now).map((slide) => slide.key).join()) {
             this.build();
         }
     },
@@ -286,13 +293,13 @@ component('monitorDisplay', (config) => ({
             add('warning', warning);
         }
 
-        const happyHours = activeHappyHours(data, now);
-        const previous = this.happyHourKey.split(',');
-        const started = happyHours.some((item) => !previous.includes(String(item.id)));
-        this.happyHourKey = happyHours.map((item) => item.id).join();
+        const timed = timedSlides(data, now);
+        const previous = this.timedKey.split(',');
+        const started = timed.some((slide) => !previous.includes(slide.key));
+        this.timedKey = timed.map((slide) => slide.key).join();
 
-        for (const happyHour of happyHours) {
-            add('happyHour', this.happyHour(happyHour));
+        for (const slide of timed) {
+            add(slide.type, this[slide.type](slide.item));
         }
 
         for (const type of data.slides) {
@@ -353,7 +360,7 @@ component('monitorDisplay', (config) => ({
         if (!this.current || newWarning) {
             this.show(0);
         } else if (started) {
-            this.show(slides.findIndex((slide) => slide.type === 'happyHour'));
+            this.show(slides.findIndex((slide) => TIMED.includes(slide.type)));
         }
     },
 
@@ -369,10 +376,23 @@ component('monitorDisplay', (config) => ({
         };
     },
 
+    lastRound(event) {
+        return {
+            icon: 'bell',
+            title: 'Letzte Runde!',
+            highlight: null,
+            info: event.title,
+            color: event.color,
+            kicker: `Bestellungen bis ${timeFormat.format(new Date(event.end))} Uhr`,
+            start: new Date(event.start).getTime(),
+            end: new Date(event.end).getTime(),
+        };
+    },
+
     happyHour(happyHour) {
         return {
-            drink: happyHour.drink,
-            price: happyHour.price,
+            title: happyHour.drink,
+            highlight: happyHour.price,
             info: happyHour.info,
             icon: happyHour.icon,
             color: happyHour.color,
@@ -545,11 +565,11 @@ component('monitorDisplay', (config) => ({
     },
 
     get countdown() {
-        return this.current && this.current.type === 'happyHour' ? countdown(this.current.content.end - this.now) : [];
+        return this.current && TIMED.includes(this.current.type) ? countdown(this.current.content.end - this.now) : [];
     },
 
-    get happyHourStyle() {
-        if (!this.current || this.current.type !== 'happyHour') {
+    get timedStyle() {
+        if (!this.current || !TIMED.includes(this.current.type)) {
             return '';
         }
 
@@ -560,7 +580,7 @@ component('monitorDisplay', (config) => ({
     },
 
     get mainStyle() {
-        const color = this.current && ['event', 'happyHour'].includes(this.current.type) ? this.current.content.color : null;
+        const color = this.current && ['event', ...TIMED].includes(this.current.type) ? this.current.content.color : null;
 
         if (!color || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color)) {
             return '';
