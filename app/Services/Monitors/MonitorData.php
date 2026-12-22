@@ -4,6 +4,7 @@ namespace App\Services\Monitors;
 
 use App\Models\Canteen;
 use App\Models\Event;
+use App\Models\HappyHour;
 use App\Models\Monitor;
 use App\Models\MonitorIcon;
 use App\Models\Slide;
@@ -34,6 +35,9 @@ class MonitorData
             'duration' => $monitor->slide_duration,
             'events' => $monitor->shows('events')
                 ? $this->events($monitor)
+                : [],
+            'happyHours' => $monitor->shows('happy_hours')
+                ? $this->happyHours($monitor)
                 : [],
             'weather' => $weather,
             'canteens' => $monitor->shows('canteen')
@@ -79,6 +83,27 @@ class MonitorData
 
         return array_values($monitor->events()->with('tags')->get()
             ->map(fn (Event $event) => $this->event($event, $icons))
+            ->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function happyHours(Monitor $monitor): array
+    {
+        $icons = MonitorIcon::query()->ordered()->get();
+
+        return array_values($monitor->happyHours()->get()
+            ->map(fn (HappyHour $happyHour) => [
+                'id' => $happyHour->id,
+                'start' => $happyHour->starts_at->toIso8601String(),
+                'end' => $happyHour->ends_at->toIso8601String(),
+                'drink' => $happyHour->drink,
+                'price' => $happyHour->price,
+                'info' => $happyHour->info,
+                'icon' => MonitorIcon::match($icons, [$happyHour->drink]) ?? 'martini-glass-citrus',
+                'color' => $happyHour->event->group->color,
+            ])
             ->all());
     }
 

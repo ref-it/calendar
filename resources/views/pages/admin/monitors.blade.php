@@ -28,6 +28,10 @@ new #[Title('Monitore')] class extends Component {
     public array $location_ids = [];
     /** @var list<string> */
     public array $tag_ids = [];
+    /** @var list<string> */
+    public array $happy_hour_group_ids = [];
+    /** @var list<string> */
+    public array $happy_hour_location_ids = [];
     public int $event_days = 14;
     public int $event_limit = 10;
     public string $dwd_station_id = '';
@@ -81,6 +85,8 @@ new #[Title('Monitore')] class extends Component {
         $this->group_ids = array_map('strval', $monitor->group_ids ?? []);
         $this->location_ids = array_map('strval', $monitor->location_ids ?? []);
         $this->tag_ids = array_map('strval', $monitor->tag_ids ?? []);
+        $this->happy_hour_group_ids = array_map('strval', $monitor->happy_hour_group_ids ?? []);
+        $this->happy_hour_location_ids = array_map('strval', $monitor->happy_hour_location_ids ?? []);
         $this->event_days = $monitor->event_days;
         $this->event_limit = $monitor->event_limit;
         $this->dwd_station_id = (string) $monitor->dwd_station_id;
@@ -116,6 +122,8 @@ new #[Title('Monitore')] class extends Component {
             'group_ids.*' => ['integer', 'exists:groups,id'],
             'location_ids.*' => ['integer', 'exists:locations,id'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'happy_hour_group_ids.*' => ['integer', 'exists:groups,id'],
+            'happy_hour_location_ids.*' => ['integer', 'exists:locations,id'],
             'event_days' => ['integer', 'min:1', 'max:365'],
             'event_limit' => ['integer', 'min:1', 'max:50'],
             'dwd_station_id' => ['nullable', 'string', 'max:8'],
@@ -155,6 +163,8 @@ new #[Title('Monitore')] class extends Component {
             'group_ids' => $ids($this->group_ids),
             'location_ids' => $ids($this->location_ids),
             'tag_ids' => $ids($this->tag_ids),
+            'happy_hour_group_ids' => $ids($this->happy_hour_group_ids),
+            'happy_hour_location_ids' => $ids($this->happy_hour_location_ids),
             'event_days' => $this->event_days,
             'event_limit' => $this->event_limit,
             'dwd_station_id' => $this->dwd_station_id ?: null,
@@ -331,11 +341,34 @@ new #[Title('Monitore')] class extends Component {
 
             <flux:text size="sm">{{ __('Ohne Auswahl werden alle öffentlichen Termine gezeigt. Ist in mehreren Listen etwas ausgewählt, muss ein Termin zu jeder passen.') }}</flux:text>
 
+            @php($groups = Group::query()->ordered()->orderBy('name')->get(['id', 'name']))
+            @php($locations = Location::query()->orderBy('name')->get(['id', 'name']))
             <div class="space-y-4">
                 @foreach ([
-                    'group_ids' => [__('Gruppen'), Group::query()->ordered()->orderBy('name')->get(['id', 'name'])],
-                    'location_ids' => [__('Orte'), Location::query()->orderBy('name')->get(['id', 'name'])],
+                    'group_ids' => [__('Gruppen'), $groups],
+                    'location_ids' => [__('Orte'), $locations],
                     'tag_ids' => [__('Tags'), Tag::query()->orderBy('name')->get(['id', 'name'])],
+                ] as $field => [$label, $options])
+                    <flux:checkbox.group wire:model="{{ $field }}" :label="$label">
+                        <div class="grid max-h-36 items-start gap-2 overflow-y-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-2 dark:border-zinc-600">
+                            @forelse ($options as $option)
+                                <flux:checkbox :value="(string) $option->id" :label="$option->name" />
+                            @empty
+                                <flux:text size="sm">—</flux:text>
+                            @endforelse
+                        </div>
+                    </flux:checkbox.group>
+                @endforeach
+            </div>
+
+            <flux:separator :text="__('Happy Hours')" />
+
+            <flux:text size="sm">{{ __('Laufende Happy Hours erscheinen, wenn oben „Happy Hours“ ausgewählt ist. Ohne Auswahl werden die Happy Hours aller öffentlichen Gruppen gezeigt. Ist in beiden Listen etwas ausgewählt, muss der Termin zu beiden passen.') }}</flux:text>
+
+            <div class="space-y-4">
+                @foreach ([
+                    'happy_hour_group_ids' => [__('Gruppen'), $groups],
+                    'happy_hour_location_ids' => [__('Orte'), $locations],
                 ] as $field => [$label, $options])
                     <flux:checkbox.group wire:model="{{ $field }}" :label="$label">
                         <div class="grid max-h-36 items-start gap-2 overflow-y-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-2 dark:border-zinc-600">

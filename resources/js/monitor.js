@@ -65,6 +65,27 @@ function eventTime(event) {
     return event.allDay ? 'ganztägig' : `${timeFormat.format(new Date(event.start))} Uhr`;
 }
 
+function countdown(milliseconds) {
+    const total = Math.max(0, Math.ceil(milliseconds / 1000));
+    const hours = Math.floor(total / 3600);
+    const parts = [
+        { value: Math.floor(total / 60) % 60, label: 'Minuten' },
+        { value: total % 60, label: 'Sekunden' },
+    ];
+
+    if (hours) {
+        parts.unshift({ value: hours, label: hours === 1 ? 'Stunde' : 'Stunden' });
+    }
+
+    return parts.map((part) => ({ ...part, value: String(part.value).padStart(2, '0') }));
+}
+
+function activeHappyHours(data, now) {
+    return data.slides.includes('happy_hours')
+        ? data.happyHours.filter((item) => new Date(item.start) <= now && now < new Date(item.end))
+        : [];
+}
+
 function minutes(value) {
     const [hours, mins] = value.split(':').map(Number);
 
@@ -169,6 +190,8 @@ component('monitorDisplay', (config) => ({
     current: null,
     banner: null,
     clock: '',
+    now: Date.now(),
+    happyHourKey: '',
     failed: false,
     shown: 0,
     timer: null,
@@ -185,7 +208,12 @@ component('monitorDisplay', (config) => ({
 
     tick() {
         const now = new Date();
+        this.now = now.getTime();
         this.clock = clockFormat.format(now);
+
+        if (this.data && this.happyHourKey !== activeHappyHours(this.data, now).map((item) => item.id).join()) {
+            this.build();
+        }
     },
 
     listen() {
@@ -258,6 +286,15 @@ component('monitorDisplay', (config) => ({
             add('warning', warning);
         }
 
+        const happyHours = activeHappyHours(data, now);
+        const previous = this.happyHourKey.split(',');
+        const started = happyHours.some((item) => !previous.includes(String(item.id)));
+        this.happyHourKey = happyHours.map((item) => item.id).join();
+
+        for (const happyHour of happyHours) {
+            add('happyHour', this.happyHour(happyHour));
+        }
+
         for (const type of data.slides) {
             if (type === 'events') {
                 for (const [position, event] of data.events.entries()) {
@@ -315,6 +352,8 @@ component('monitorDisplay', (config) => ({
 
         if (!this.current || newWarning) {
             this.show(0);
+        } else if (started) {
+            this.show(slides.findIndex((slide) => slide.type === 'happyHour'));
         }
     },
 
@@ -327,6 +366,19 @@ component('monitorDisplay', (config) => ({
             label: warning.severe ? 'Schwere Warnung' : 'Warnung',
             until: end,
             kicker: end ? `bis ${end.day}, ${end.time}` : null,
+        };
+    },
+
+    happyHour(happyHour) {
+        return {
+            drink: happyHour.drink,
+            price: happyHour.price,
+            info: happyHour.info,
+            icon: happyHour.icon,
+            color: happyHour.color,
+            kicker: `Happy Hour · bis ${timeFormat.format(new Date(happyHour.end))} Uhr`,
+            start: new Date(happyHour.start).getTime(),
+            end: new Date(happyHour.end).getTime(),
         };
     },
 
@@ -492,8 +544,23 @@ component('monitorDisplay', (config) => ({
         return `animation-duration: ${this.current ? this.current.duration : 0}s`;
     },
 
+    get countdown() {
+        return this.current && this.current.type === 'happyHour' ? countdown(this.current.content.end - this.now) : [];
+    },
+
+    get happyHourStyle() {
+        if (!this.current || this.current.type !== 'happyHour') {
+            return '';
+        }
+
+        const { start, end } = this.current.content;
+        const elapsed = Math.min(1, Math.max(0, (this.now - start) / (end - start || 1)));
+
+        return `width: ${(elapsed * 100).toFixed(2)}%`;
+    },
+
     get mainStyle() {
-        const color = this.current && this.current.type === 'event' ? this.current.content.color : null;
+        const color = this.current && ['event', 'happyHour'].includes(this.current.type) ? this.current.content.color : null;
 
         if (!color || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color)) {
             return '';

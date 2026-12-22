@@ -52,6 +52,33 @@
                         </section>
                     </template>
 
+                    <template x-if="slide.type === 'happyHour'">
+                        <section class="flex h-full items-center gap-[6vh] p-[4vh] pt-[8vh]">
+                            <div class="absolute inset-x-[4vh] top-[4vh] flex">
+                                <div class="monitor-segment">
+                                    <div class="h-full bg-(--monitor-main)" x-bind:style="happyHourStyle"></div>
+                                </div>
+                            </div>
+                            <div class="monitor-enter-left flex w-[28vh] shrink-0 flex-col items-center gap-[5vh]">
+                                <i class="monitor-event-icon fa-solid" :class="'fa-' + slide.content.icon" aria-hidden="true"></i>
+                            </div>
+                            <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center gap-[2.5vh] self-stretch overflow-hidden">
+                                <p class="monitor-kicker text-(--monitor-muted)" x-text="slide.content.kicker"></p>
+                                <h1 class="monitor-event-name line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" x-text="slide.content.drink"></h1>
+                                <p class="line-clamp-1 text-[9vh] leading-[1.2] font-bold" x-text="slide.content.price"></p>
+                                <p x-show="slide.content.info" class="line-clamp-2 text-[4.7vh] leading-[1.3]" x-text="slide.content.info"></p>
+                            </div>
+                            <div class="monitor-enter-right flex shrink-0 gap-[1.5vh] self-start">
+                                <template x-for="part in countdown" :key="part.label">
+                                    <div class="monitor-card monitor-countdown">
+                                        <span class="monitor-countdown-value" x-text="part.value"></span>
+                                        <span class="text-[2.4vh] text-(--monitor-muted)" x-text="part.label"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+
                     <template x-if="slide.type === 'weather'">
                         <section class="h-full p-[4vh] flex flex-col">
                             <h1 class="monitor-title" x-text="'{{ __('Das Wetter in') }} ' + slide.content.station"></h1>

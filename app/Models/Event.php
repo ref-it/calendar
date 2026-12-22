@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property-read Group $group
  * @property-read Location|null $location
  * @property-read Collection<int, Tag> $tags
+ * @property-read Collection<int, HappyHour> $happyHours
  */
 class Event extends Model
 {
@@ -98,6 +100,14 @@ class Event extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * @return HasMany<HappyHour, $this>
+     */
+    public function happyHours(): HasMany
+    {
+        return $this->hasMany(HappyHour::class);
     }
 
     /**

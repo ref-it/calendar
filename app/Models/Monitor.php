@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
  * @property list<int>|null $group_ids
  * @property list<int>|null $location_ids
  * @property list<int>|null $tag_ids
+ * @property list<int>|null $happy_hour_group_ids
+ * @property list<int>|null $happy_hour_location_ids
  * @property int $event_days
  * @property int $event_limit
  * @property string|null $dwd_station_id
@@ -38,6 +40,7 @@ class Monitor extends Model
         'weather' => 'Wetter der nächsten Stunden',
         'forecast' => 'Wetter der nächsten Tage',
         'canteen' => 'Mensa',
+        'happy_hours' => 'Happy Hours',
         'media' => 'Bilder und Videos',
     ];
 
@@ -45,7 +48,7 @@ class Monitor extends Model
 
     protected $fillable = [
         'name', 'slides', 'slide_duration', 'theme', 'group_ids', 'location_ids', 'tag_ids',
-        'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
+        'happy_hour_group_ids', 'happy_hour_location_ids', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
     ];
 
     protected $hidden = ['token'];
@@ -57,6 +60,8 @@ class Monitor extends Model
             'group_ids' => 'array',
             'location_ids' => 'array',
             'tag_ids' => 'array',
+            'happy_hour_group_ids' => 'array',
+            'happy_hour_location_ids' => 'array',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -101,6 +106,14 @@ class Monitor extends Model
         return in_array($slide, $this->slides, true);
     }
 
+    /**
+     * @param  Builder<Monitor>  $query
+     */
+    public function scopeShowing(Builder $query, string $slide): void
+    {
+        $query->whereJsonContains('slides', $slide);
+    }
+
     public function url(): string
     {
         return route('monitors.show', $this);
@@ -139,5 +152,23 @@ class Monitor extends Model
             ->orderBy('starts_at')
             ->orderBy('id')
             ->limit($this->event_limit);
+    }
+
+    /**
+     * Happy Hours, die noch nicht vorbei sind und morgen spätestens beginnen.
+     *
+     * @return Builder<HappyHour>
+     */
+    public function happyHours(): Builder
+    {
+        return HappyHour::query()
+            ->with('event.group')
+            ->notOver()
+            ->where('starts_at', '<', now()->addDay()->endOfDay())
+            ->whereHas('event', fn ($q) => $q->notCancelled()
+                ->whereHas('group', fn ($q) => $q->public()->when($this->happy_hour_group_ids, fn ($q, $ids) => $q->whereIn('id', $ids)))
+                ->when($this->happy_hour_location_ids, fn ($q, $ids) => $q->whereIn('location_id', $ids)))
+            ->orderBy('starts_at')
+            ->orderBy('id');
     }
 }

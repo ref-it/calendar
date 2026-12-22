@@ -614,6 +614,19 @@ html.monitor-light {
     vertical-align: baseline;
 }
 
+.monitor-countdown {
+    width: 12vh;
+    gap: 0.3vh;
+    padding: 1.5vh 1vh;
+}
+
+.monitor-countdown-value {
+    font-size: 5.5vh;
+    font-weight: bold;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
 .monitor-source {
     font-size: 3.2vh;
     color: var(--monitor-muted);

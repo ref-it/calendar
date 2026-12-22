@@ -173,3 +173,43 @@ test('the data endpoint is rate limited', function () {
 
     $this->getJson(route('monitors.data', $this->monitor))->assertTooManyRequests();
 });
+
+test('happy hours are delivered only when enabled and match the chosen groups and locations', function () {
+    $club = Group::factory()->create(['name' => 'Club', 'color' => '#ff0000']);
+    $choir = Group::factory()->create(['name' => 'Chor']);
+    $hidden = Group::factory()->create(['is_public' => false]);
+    $cellar = Location::factory()->create(['name' => 'Keller']);
+
+    $happyHour = fn (Event $event, string $drink, string $start, string $end) => $event->happyHours()->create([
+        'drink' => $drink, 'price' => '2 €', 'starts_at' => $start, 'ends_at' => $end,
+    ]);
+
+    $party = monitorEvent($club, 'Party', '2027-03-01 11:00', ['location_id' => $cellar->id, 'ends_at' => '2027-03-02 03:00']);
+    $happyHour($party, 'Bier', '2027-03-01 11:30', '2027-03-01 13:00');
+    $happyHour($party, 'Cocktails', '2027-03-01 22:00', '2027-03-01 23:00');
+    $happyHour($party, 'Vorbei', '2027-03-01 10:00', '2027-03-01 11:00');
+    $happyHour($party, 'Übermorgen', '2027-03-03 20:00', '2027-03-03 21:00');
+    $happyHour(monitorEvent($choir, 'Probe', '2027-03-01 18:00'), 'Sekt', '2027-03-01 18:00', '2027-03-01 19:00');
+    $happyHour(monitorEvent($club, 'Abgesagt', '2027-03-01 18:00', ['status' => Event::STATUS_CANCELLED]), 'Wein', '2027-03-01 18:00', '2027-03-01 19:00');
+    $happyHour(monitorEvent($hidden, 'Intern', '2027-03-01 18:00'), 'Schnaps', '2027-03-01 18:00', '2027-03-01 19:00');
+
+    expect(monitorData($this->monitor)['happyHours'])->toBe([]);
+
+    $this->monitor->update(['slides' => ['events', 'happy_hours']]);
+    expect(array_column(monitorData($this->monitor)['happyHours'], 'drink'))->toBe(['Bier', 'Sekt', 'Cocktails']);
+
+    $this->monitor->update(['happy_hour_group_ids' => [$club->id]]);
+    $data = monitorData($this->monitor);
+    expect(array_column($data['happyHours'], 'drink'))->toBe(['Bier', 'Cocktails'])
+        ->and($data['happyHours'][0])->toMatchArray([
+            'start' => Carbon::parse('2027-03-01 11:30')->toIso8601String(),
+            'end' => Carbon::parse('2027-03-01 13:00')->toIso8601String(),
+            'price' => '2 €',
+            'info' => null,
+            'icon' => 'beer-mug-empty',
+            'color' => '#ff0000',
+        ]);
+
+    $this->monitor->update(['happy_hour_group_ids' => null, 'happy_hour_location_ids' => [$cellar->id]]);
+    expect(array_column(monitorData($this->monitor)['happyHours'], 'drink'))->toBe(['Bier', 'Cocktails']);
+});
