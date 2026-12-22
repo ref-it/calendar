@@ -273,10 +273,26 @@ component('monitorDisplay', (config) => ({
                 add('forecast', this.forecast(data.weather));
             } else if (type === 'canteen') {
                 for (const canteen of data.canteens) {
-                    const meals = this.meals(canteen);
+                    const pages = [];
 
-                    for (let i = 0; i < meals.length; i += MEALS_PAGE) {
-                        add('canteen', { name: canteen.name, meals: meals.slice(i, i + MEALS_PAGE) });
+                    for (const group of canteen.groups) {
+                        const meals = this.meals(group.meals);
+
+                        for (let i = 0; i < meals.length; i += MEALS_PAGE) {
+                            const page = meals.slice(i, i + MEALS_PAGE);
+
+                            pages.push({
+                                name: canteen.name,
+                                kicker: [dayFormat.format(now), group.title].filter(Boolean).join(' · '),
+                                meals: page,
+                                prices: page.some((meal) => meal.priced),
+                                legend: page.some((meal) => meal.vegan || meal.vegetarian),
+                            });
+                        }
+                    }
+
+                    for (const [i, page] of pages.entries()) {
+                        add('canteen', { ...page, counter: pages.length > 1 ? `${i + 1}/${pages.length}` : null });
                     }
                 }
             } else if (type === 'media') {
@@ -405,16 +421,17 @@ component('monitorDisplay', (config) => ({
         };
     },
 
-    meals(canteen) {
-        return canteen.groups.flatMap((group) => group.meals).map((meal) => ({
+    meals(meals) {
+        return meals.map((meal) => ({
             name: meal.name,
             vegan: meal.vegan,
             vegetarian: meal.vegetarian && !meal.vegan,
-            prices: meal.prices[0] ? meal.prices.map((price, i) => ({
-                label: PRICE_LABELS[i],
-                value: price ? priceFormat.format(price) : '–',
+            priced: meal.prices.some(Boolean),
+            prices: PRICE_LABELS.map((label, i) => ({
+                label,
+                value: meal.prices[i] ? priceFormat.format(meal.prices[i]) : '–',
                 primary: i === 0,
-            })) : [],
+            })),
         }));
     },
 

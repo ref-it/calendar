@@ -454,6 +454,8 @@ html.monitor {
     --monitor-text: #ffffff;
     --monitor-muted: #c0c0c0;
     --monitor-border: #808080;
+    --monitor-vegan: #4caf50;
+    --monitor-vegetarian: #c9a227;
     height: 100%;
     font-family: 'Inria Sans', sans-serif;
     background-color: var(--monitor-bg);
@@ -468,6 +470,8 @@ html.monitor-light {
     --monitor-text: #000000;
     --monitor-muted: #404040;
     --monitor-border: #737373;
+    --monitor-vegan: #2e7d32;
+    --monitor-vegetarian: #8a6d00;
 }
 
 .monitor-slide {
@@ -485,6 +489,20 @@ html.monitor-light {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.monitor-overline {
+    margin-top: -0.5vh;
+    color: var(--monitor-muted);
+    font-size: 3vh;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.monitor-overline + .monitor-title {
+    margin-top: 0.8vh;
 }
 
 .monitor-event-icon {
@@ -601,22 +619,24 @@ html.monitor-light {
     color: var(--monitor-muted);
 }
 
-.monitor-meal {
+.monitor-meal-row {
     display: flex;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 2.5vh 3vh;
-    border: 0.3vh solid var(--monitor-border);
+    align-items: center;
+    gap: 3vh;
+    padding: 0 3.6vh;
+}
+
+.monitor-meal-card {
+    padding-block: 1.4vh;
     border-radius: 1vh;
+    background-color: color-mix(in srgb, var(--monitor-text) 7%, var(--monitor-bg));
 }
 
-.monitor-meal-vegetarian {
-    border-color: #c9a227;
-}
-
-.monitor-meal-vegan {
-    border-color: #4caf50;
+.monitor-meal-price {
+    width: 17vh;
+    flex-shrink: 0;
+    text-align: right;
+    white-space: nowrap;
 }
 
 .monitor-warning-footer {

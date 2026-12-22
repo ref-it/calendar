@@ -108,23 +108,37 @@
 
                     <template x-if="slide.type === 'canteen'">
                         <section class="flex h-full flex-col p-[4vh]">
+                            <p class="monitor-overline flex justify-between gap-[4vh]"><span x-text="slide.content.kicker"></span><span x-show="slide.content.counter" x-text="slide.content.counter"></span></p>
                             <h1 class="monitor-title" x-text="slide.content.name"></h1>
-                            <div class="mb-[3vh] grid min-h-0 flex-1 grid-cols-2 content-start gap-[2vh]">
+                            <div class="mb-[3vh] flex min-h-0 flex-1 flex-col gap-[1.2vh]">
+                                <div x-show="slide.content.prices" class="monitor-meal-row text-[3vh] text-(--monitor-muted)">
+                                    <span class="w-[5vh] shrink-0"></span>
+                                    <span class="flex-1"></span>
+                                    @foreach (['Studierende', 'Beschäftigte', 'Gäste'] as $label)
+                                        <span class="monitor-meal-price">{{ __($label) }}</span>
+                                    @endforeach
+                                </div>
                                 <template x-for="meal in slide.content.meals" :key="meal.name">
-                                    <div class="monitor-meal" :class="{ 'monitor-meal-vegan': meal.vegan, 'monitor-meal-vegetarian': meal.vegetarian }">
-                                        <span class="text-[4vh] font-bold hyphens-auto" x-text="meal.name"></span>
-                                        <div x-show="meal.prices.length" class="mt-[2vh] flex gap-[4vh]">
-                                            <template x-for="price in meal.prices" :key="price.label">
-                                                <div class="flex flex-col whitespace-nowrap">
-                                                    <span class="text-[3vh] text-(--monitor-border)" x-text="price.label"></span>
-                                                    <span class="text-[4vh] text-(--monitor-muted)" :class="price.primary && 'font-bold'" x-text="price.value"></span>
-                                                </div>
+                                    <div class="monitor-meal-row monitor-meal-card">
+                                        <span class="flex w-[5vh] shrink-0 justify-center">
+                                            <template x-if="meal.vegan || meal.vegetarian">
+                                                <flux:icon name="leaf" class="size-[4.5vh]" x-bind:class="meal.vegan ? 'text-(--monitor-vegan)' : 'text-(--monitor-vegetarian)'" />
                                             </template>
-                                        </div>
+                                        </span>
+                                        <span class="line-clamp-2 min-w-0 flex-1 text-[3.8vh] leading-[1.25] font-bold" x-text="meal.name"></span>
+                                        <template x-for="price in slide.content.prices ? meal.prices : []" :key="price.label">
+                                            <span class="monitor-meal-price" :class="price.primary ? 'text-[4.6vh] font-bold' : 'text-[3.8vh] text-(--monitor-muted)'" x-text="price.value"></span>
+                                        </template>
                                     </div>
                                 </template>
                             </div>
-                            <p class="monitor-source flex justify-between gap-[4vh]"><span>{{ __('Alle Angaben ohne Gewähr') }}</span><span>{{ __('Quelle: Studierendenwerk Thüringen') }}</span></p>
+                            <div class="monitor-source flex justify-between gap-[4vh]">
+                                <span x-show="slide.content.legend" class="flex gap-[3vh] font-bold">
+                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegan)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('vegan') }}</span>
+                                    <span class="flex items-center gap-[0.8vh] text-(--monitor-vegetarian)"><flux:icon name="leaf" class="size-[3.2vh]" />{{ __('vegetarisch') }}</span>
+                                </span>
+                                <span class="ms-auto">{{ __('Alle Angaben ohne Gewähr · Quelle: Studierendenwerk Thüringen') }}</span>
+                            </div>
                         </section>
                     </template>
 
