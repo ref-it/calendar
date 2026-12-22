@@ -30,7 +30,7 @@ function dayLabel(date, now) {
     tomorrow.setDate(now.getDate() + 1);
 
     if (dayKey(date) === dayKey(now)) {
-        return 'Heute!';
+        return 'Heute';
     }
 
     return dayKey(date) === dayKey(tomorrow) ? 'Morgen' : dayFormat.format(date);
@@ -229,7 +229,7 @@ component('monitorDisplay', (config) => ({
                     add('event', {
                         ...this.event(event, now),
                         qr: await this.qr(event.link),
-                        cells: data.events.map((item, i) => ({ number: i + 1, active: i === position })),
+                        segments: data.events.map((item, i) => ({ number: i + 1, active: i === position, done: i < position })),
                     });
                 }
             } else if (type === 'weather' && data.weather) {

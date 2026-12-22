@@ -14,21 +14,20 @@
             <template x-for="slide in visible" :key="slide.key">
                 <div class="monitor-slide absolute inset-x-0 top-0" :class="showBanner || !fullscreen ? 'bottom-[10.5vh]' : 'bottom-0'">
                     <template x-if="slide.type === 'event'">
-                        <section class="flex h-full items-center gap-[4vh] p-[4vh] pt-[12.5vh]">
-                            <div class="absolute top-[1vh] left-[1vh] w-[calc(100vw-2vh)]">
-                                <div class="monitor-progress h-[0.8vh] bg-(--monitor-main)" x-bind:style="progressStyle"></div>
-                                <div class="mt-[0.3vh] flex">
-                                    <template x-for="cell in slide.content.cells" :key="cell.number">
-                                        <div class="monitor-cell" :class="cell.active && 'monitor-cell-active'" x-text="cell.number"></div>
-                                    </template>
-                                </div>
+                        <section class="flex h-full items-center gap-[6vh] p-[4vh] pt-[8vh]">
+                            <div class="absolute inset-x-[4vh] top-[4vh] flex gap-[1vh]">
+                                <template x-for="segment in slide.content.segments" :key="segment.number">
+                                    <div class="monitor-segment">
+                                        <div class="h-full bg-(--monitor-main)" :class="segment.active ? 'monitor-progress' : (segment.done ? 'w-full' : 'w-0')" x-bind:style="segment.active && progressStyle"></div>
+                                    </div>
+                                </template>
                             </div>
-                            <div class="monitor-enter-left flex w-[30vh] shrink-0 flex-col items-center gap-[6vh]">
+                            <div class="monitor-enter-left flex w-[28vh] shrink-0 flex-col items-center gap-[5vh]">
                                 <template x-if="slide.content.icon">
                                     <i class="monitor-event-icon fa-solid" :class="'fa-' + slide.content.icon" aria-hidden="true"></i>
                                 </template>
                                 <template x-if="!slide.content.icon && slide.content.logo">
-                                    <img :src="slide.content.logo" alt="" class="size-[25vh] object-contain" />
+                                    <img :src="slide.content.logo" alt="" class="size-[21vh] object-contain" />
                                 </template>
                                 <template x-if="!slide.content.icon && !slide.content.logo">
                                     <i class="monitor-event-icon fa-solid fa-calendar" aria-hidden="true"></i>
@@ -37,19 +36,18 @@
                                     <img :src="slide.content.qr" alt="" class="size-[23vh]" />
                                 </template>
                             </div>
-                            <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center self-stretch overflow-hidden text-[5.8vh]">
-                                <div class="flex items-center justify-between gap-[4vh]">
-                                    <span class="flex items-center gap-[1.5vh]"><flux:icon name="calendar" class="size-[5vh] shrink-0" /><span x-text="slide.content.dayLabel"></span></span>
-                                    <span class="flex items-center gap-[1.5vh]"><flux:icon name="clock" class="size-[5vh] shrink-0" /><span x-text="slide.content.time"></span></span>
-                                </div>
+                            <div class="monitor-enter-right flex min-w-0 flex-1 flex-col justify-center gap-[2.5vh] self-stretch overflow-hidden">
+                                <p class="monitor-event-when" x-text="slide.content.dayLabel + ' · ' + slide.content.time"></p>
                                 <h1 class="monitor-event-name line-clamp-2 hyphens-auto [overflow-wrap:anywhere]" :class="slide.content.cancelled && 'monitor-cancelled'" x-text="slide.content.title"></h1>
-                                <p x-show="slide.content.cancelled" class="mb-[3vh] text-[4.5vh] font-bold text-[tomato]">{{ __('Abgesagt') }}</p>
-                                <p class="mb-[2vh] flex items-center gap-[1.5vh] text-(--monitor-muted)">
-                                    <flux:icon name="users" class="size-[5vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.group"></span>
-                                </p>
-                                <p x-show="slide.content.location" class="flex items-center gap-[1.5vh]">
-                                    <flux:icon name="map-pin" class="size-[5vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.location"></span>
-                                </p>
+                                <p x-show="slide.content.cancelled" class="text-[4.5vh] font-bold text-[tomato]">{{ __('Abgesagt') }}</p>
+                                <div class="flex flex-col gap-[1.4vh] text-[4.7vh] text-(--monitor-muted)">
+                                    <p class="flex items-center gap-[1.5vh]">
+                                        <flux:icon name="users" class="size-[4.4vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.group"></span>
+                                    </p>
+                                    <p x-show="slide.content.location" class="flex items-center gap-[1.5vh]">
+                                        <flux:icon name="map-pin" class="size-[4.4vh] shrink-0" /><span class="line-clamp-1 min-w-0" x-text="slide.content.location"></span>
+                                    </p>
+                                </div>
                             </div>
                         </section>
                     </template>

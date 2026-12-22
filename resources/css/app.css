@@ -454,7 +454,6 @@ html.monitor {
     --monitor-text: #ffffff;
     --monitor-muted: #c0c0c0;
     --monitor-border: #808080;
-    --monitor-clock: #a3a3a3;
     height: 100%;
     font-family: 'Inria Sans', sans-serif;
     background-color: var(--monitor-bg);
@@ -469,7 +468,6 @@ html.monitor-light {
     --monitor-text: #000000;
     --monitor-muted: #404040;
     --monitor-border: #737373;
-    --monitor-clock: #595959;
 }
 
 .monitor-slide {
@@ -491,7 +489,7 @@ html.monitor-light {
 
 .monitor-event-icon {
     color: var(--monitor-title);
-    font-size: 19vh;
+    font-size: 16vh;
     transition: color 2s linear;
 }
 
@@ -500,35 +498,32 @@ html.monitor-light {
     color: tomato;
 }
 
+.monitor-event-when {
+    color: var(--monitor-muted);
+    font-size: 4.7vh;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 .monitor-event-name {
-    margin: 3vh 0;
     color: var(--monitor-title);
     font-size: 10.5vh;
-    font-weight: 500;
-    line-height: 1.2;
+    font-weight: bold;
+    line-height: 1.3;
     transition: color 2s linear;
 }
 
-.monitor-progress {
-    width: 100%;
-    animation: monitor-shrink linear forwards;
-}
-
-.monitor-cell {
+.monitor-segment {
     flex: 1 1 0;
-    font-size: 3vh;
-    padding: 0.8vh 0;
-    border: 1px solid transparent;
-    border-top: 2px solid var(--monitor-main);
-    border-radius: 0 0 4px 4px;
-    text-align: center;
+    height: 0.8vh;
+    overflow: hidden;
+    border-radius: 0.4vh;
+    background-color: color-mix(in oklab, var(--monitor-main) 30%, var(--monitor-bg));
 }
 
-.monitor-cell-active {
-    border-color: var(--monitor-main);
-    background-color: var(--monitor-main);
-    color: var(--monitor-on-main);
-    font-weight: bold;
+.monitor-progress {
+    animation: monitor-grow linear forwards;
 }
 
 .monitor-enter-left {
@@ -590,7 +585,7 @@ html.monitor-light {
 
 .monitor-source {
     font-size: 3.2vh;
-    color: var(--monitor-border);
+    color: var(--monitor-muted);
 }
 
 .monitor-meal {
@@ -644,7 +639,7 @@ html.monitor-light {
     bottom: 1.5vh;
     z-index: 20;
     padding-right: 4vh;
-    color: var(--monitor-clock);
+    color: var(--monitor-muted);
     font-size: 6vh;
 }
 
@@ -658,9 +653,13 @@ html.monitor-light {
     }
 }
 
-@keyframes monitor-shrink {
-    to {
+@keyframes monitor-grow {
+    from {
         width: 0;
+    }
+
+    to {
+        width: 100%;
     }
 }
 
