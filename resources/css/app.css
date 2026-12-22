@@ -543,6 +543,15 @@ html.monitor-light {
     margin-bottom: 3vh;
 }
 
+.monitor-hours {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto 1fr;
+    gap: 2vh;
+    margin-bottom: 3vh;
+}
+
 .monitor-card {
     display: flex;
     min-width: 0;
@@ -551,8 +560,8 @@ html.monitor-light {
     justify-content: space-evenly;
     gap: 1.5vh;
     padding: 2.5vh 2vh;
-    border: 0.3vh solid var(--monitor-border);
     border-radius: 1vh;
+    background-color: color-mix(in srgb, var(--monitor-text) 7%, var(--monitor-bg));
     text-align: center;
 }
 
@@ -578,8 +587,13 @@ html.monitor-light {
 .monitor-unit {
     margin-left: 0.5vh;
     color: var(--monitor-muted);
-    font-size: 75%;
+    font-size: 55%;
     vertical-align: super;
+}
+
+.monitor-metric .monitor-unit {
+    font-size: 70%;
+    vertical-align: baseline;
 }
 
 .monitor-source {

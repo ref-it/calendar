@@ -13,6 +13,8 @@ const RETRY_INTERVAL = 30 * 1000;
 const clockFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
+const longDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
+const shortDateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 const priceFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
@@ -49,6 +51,14 @@ function until(value, now) {
         day: ['Heute', 'Morgen'].includes(day) ? day.toLowerCase() : day,
         time: `${timeFormat.format(date)} Uhr`,
     };
+}
+
+function hourDayLabel(date, hours) {
+    if (hours >= 3) {
+        return dayFormat.format(date);
+    }
+
+    return hours === 2 ? `${longDayFormat.format(date)}, ${shortDateFormat.format(date)}` : shortDayFormat.format(date);
 }
 
 function eventTime(event) {
@@ -340,11 +350,31 @@ component('monitorDisplay', (config) => ({
         const hours = weather.hours.filter((hour) => new Date(hour.time).getTime() >= now);
         const current = hours[0] || weather.hours[weather.hours.length - 1];
 
+        const shown = [current, ...hours.slice(1)].slice(0, WEATHER_HOURS);
+        const days = [];
+
+        for (const hour of shown) {
+            const date = new Date(hour.time);
+            const last = days[days.length - 1];
+
+            if (last && last.key === dayKey(date)) {
+                last.hours++;
+            } else {
+                days.push({ key: dayKey(date), date, hours: 1 });
+            }
+        }
+
         return {
             station: weather.station,
             sunrise: weather.sunrise,
             sunset: weather.sunset,
-            hours: [current, ...hours.slice(1)].slice(0, WEATHER_HOURS).map((hour) => ({
+            gridStyle: `grid-template-columns: repeat(${shown.length + 1}, minmax(0, 1fr))`,
+            days: days.map((day) => ({
+                key: day.key,
+                label: hourDayLabel(day.date, day.hours),
+                style: `grid-column: span ${day.hours}`,
+            })),
+            hours: shown.map((hour) => ({
                 time: timeFormat.format(new Date(hour.time)),
                 temperature: temperature(hour.temperature),
                 icon: weatherIcon(hour.icon),

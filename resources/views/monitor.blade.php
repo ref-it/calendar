@@ -54,16 +54,21 @@
 
                     <template x-if="slide.type === 'weather'">
                         <section class="h-full p-[4vh] flex flex-col">
-                            <h1 class="monitor-title">{{ __('Das Wetter in') }}&nbsp;<span class="text-(--monitor-title)" x-text="slide.content.station"></span></h1>
-                            <div class="monitor-columns">
+                            <h1 class="monitor-title" x-text="'{{ __('Das Wetter in') }} ' + slide.content.station"></h1>
+                            <div class="monitor-hours" x-bind:style="slide.content.gridStyle">
+                                <template x-for="day in slide.content.days" :key="day.key">
+                                    <div class="monitor-card row-start-1 py-[2vh]" x-bind:style="day.style">
+                                        <div class="monitor-card-date truncate" x-text="day.label"></div>
+                                    </div>
+                                </template>
                                 <template x-for="hour in slide.content.hours" :key="hour.time">
-                                    <div class="monitor-card">
+                                    <div class="monitor-card row-start-2">
                                         <div class="monitor-card-date" x-text="hour.time"></div>
                                         <img :src="hour.icon" :alt="hour.description" class="w-[18vh] max-w-full" />
                                         <div class="monitor-temperature"><span x-bind:style="hour.temperature.style" x-text="hour.temperature.value"></span><span class="monitor-unit">°C</span></div>
                                     </div>
                                 </template>
-                                <div class="flex min-w-0 flex-col gap-[2vh]">
+                                <div class="col-[-2/-1] row-[1/3] flex min-w-0 flex-col gap-[2vh]">
                                     <div class="monitor-card flex-1">
                                         <flux:icon name="sunrise" class="size-[8vh] text-yellow-400" />
                                         <div class="text-[5vh]" x-text="slide.content.sunrise"></div>
@@ -80,7 +85,7 @@
 
                     <template x-if="slide.type === 'forecast'">
                         <section class="h-full p-[4vh] flex flex-col">
-                            <h1 class="monitor-title">{{ __('Das Wetter in') }}&nbsp;<span class="text-(--monitor-title)" x-text="slide.content.station"></span></h1>
+                            <h1 class="monitor-title" x-text="'{{ __('Das Wetter in') }} ' + slide.content.station"></h1>
                             <div class="monitor-columns">
                                 <template x-for="day in slide.content.days" :key="day.key">
                                     <div class="monitor-card">
@@ -91,8 +96,8 @@
                                             <div><span x-bind:style="day.min.style" x-text="day.min.value"></span><span class="monitor-unit">°C</span></div>
                                         </div>
                                         <div class="flex flex-col gap-[1vh]">
-                                            <div x-show="day.sunshine" class="monitor-metric"><flux:icon name="sun" class="size-[4vh] shrink-0 text-yellow-400" /><span x-text="day.sunshine"></span><span class="monitor-unit">h</span></div>
-                                            <div x-show="day.precipitation" class="monitor-metric"><flux:icon name="droplets" class="size-[4vh] shrink-0 text-sky-400" /><span x-text="day.precipitation"></span><span class="monitor-unit">mm</span></div>
+                                            <div x-show="day.sunshine" class="monitor-metric"><flux:icon name="sun" class="size-[4vh] shrink-0 text-yellow-400" /><span><span x-text="day.sunshine"></span><span class="monitor-unit">h</span></span></div>
+                                            <div x-show="day.precipitation" class="monitor-metric"><flux:icon name="droplets" class="size-[4vh] shrink-0 text-sky-400" /><span><span x-text="day.precipitation"></span><span class="monitor-unit">mm</span></span></div>
                                         </div>
                                     </div>
                                 </template>
