@@ -4,6 +4,7 @@ use App\Models\Canteen;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Location;
+use App\Models\Menu;
 use App\Models\Monitor;
 use App\Models\MonitorIcon;
 use App\Models\Slide;
@@ -293,4 +294,34 @@ test('the display uses the language of the monitor', function () {
         ->assertSee('Source: NINA')
         ->assertSee('Last call!')
         ->assertDontSee('wird geladen');
+});
+
+test('menus of current and upcoming bar events are delivered', function () {
+    $group = Group::factory()->create(['color' => '#ff0000']);
+    $menu = Menu::create(['name' => 'Cocktails', 'icon' => 'martini-glass', 'products' => [
+        ['name' => 'Mojito', 'size' => '0,3 l', 'price' => '6,50', 'special' => true],
+        ['name' => 'Alt', 'price' => '1', 'disabled' => true],
+    ]]);
+    $empty = Menu::create(['name' => 'Leer', 'products' => [['name' => 'Alt', 'price' => '1', 'disabled' => true]]]);
+    $running = monitorEvent($group, 'Cocktailabend', '2027-03-01 11:00', ['ends_at' => '2027-03-01 23:00']);
+    $over = monitorEvent($group, 'Gestern', '2027-02-28 20:00', ['ends_at' => '2027-03-01 01:00']);
+    $later = monitorEvent($group, 'Nächste Woche', '2027-03-08 20:00', ['ends_at' => '2027-03-08 23:00']);
+    foreach ([$running, $over, $later] as $event) {
+        $event->menus()->attach([$menu->id, $empty->id]);
+    }
+
+    expect(monitorData($this->monitor)['menus'])->toBe([]);
+
+    $this->monitor->update(['slides' => ['menus']]);
+
+    expect(monitorData($this->monitor)['menus'])->toBe([[
+        'id' => $menu->id,
+        'start' => '2027-03-01T11:00:00+01:00',
+        'end' => '2027-03-01T23:00:00+01:00',
+        'color' => '#ff0000',
+        'name' => 'Cocktails',
+        'icon' => 'martini-glass',
+        'currency' => '€',
+        'products' => [['name' => 'Mojito', 'size' => '0,3 l', 'price' => '6,50', 'size2' => null, 'price2' => null, 'special' => true]],
+    ]]);
 });

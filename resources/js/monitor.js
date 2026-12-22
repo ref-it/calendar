@@ -5,6 +5,7 @@ import '../css/fontawesome.css';
 import { component } from './alpine';
 
 const MEALS_PAGE = 4;
+const MENU_PAGE = 6.2;
 const WARNINGS_PAGE = 4;
 const WEATHER_HOURS = 6;
 const POLL_INTERVAL = 5 * 60 * 1000;
@@ -128,6 +129,35 @@ function timedSlides(data, now) {
     ];
 }
 
+function runningMenus(data, now) {
+    if (!data.slides.includes('menus')) {
+        return [];
+    }
+
+    const seen = new Set();
+
+    return running(data.menus, now).filter((menu) => !seen.has(menu.id) && seen.add(menu.id));
+}
+
+function menuPages(products) {
+    const pages = [[]];
+    let weight = 0;
+
+    for (const product of products) {
+        const size = product.price2 ? 1.65 : 1;
+
+        if (weight + size > MENU_PAGE && pages[pages.length - 1].length) {
+            pages.push([]);
+            weight = 0;
+        }
+
+        pages[pages.length - 1].push(product);
+        weight += size;
+    }
+
+    return pages;
+}
+
 function minutes(value) {
     const [hours, mins] = value.split(':').map(Number);
 
@@ -234,6 +264,7 @@ component('monitorDisplay', (config) => ({
     clock: '',
     now: Date.now(),
     timedKey: '',
+    menuKey: '',
     failed: false,
     shown: 0,
     timer: null,
@@ -254,7 +285,10 @@ component('monitorDisplay', (config) => ({
         this.now = now.getTime();
         this.clock = clockFormat.format(now);
 
-        if (this.data && this.timedKey !== timedSlides(this.data, now).map((slide) => slide.key).join()) {
+        if (this.data && (
+            this.timedKey !== timedSlides(this.data, now).map((slide) => slide.key).join()
+            || this.menuKey !== runningMenus(this.data, now).map((menu) => menu.id).join()
+        )) {
             this.build();
         }
     },
@@ -338,6 +372,9 @@ component('monitorDisplay', (config) => ({
             add(slide.type, this[slide.type](slide.item));
         }
 
+        const menus = runningMenus(data, now);
+        this.menuKey = menus.map((menu) => menu.id).join();
+
         for (const type of data.slides) {
             if (type === 'events') {
                 for (const [position, event] of data.events.entries()) {
@@ -373,6 +410,20 @@ component('monitorDisplay', (config) => ({
 
                     for (const [i, page] of pages.entries()) {
                         add('canteen', { ...page, counter: pages.length > 1 ? `${i + 1}/${pages.length}` : null });
+                    }
+                }
+            } else if (type === 'menus') {
+                for (const menu of menus) {
+                    const pages = menuPages(menu.products);
+
+                    for (const [i, products] of pages.entries()) {
+                        add('menu', {
+                            name: menu.name,
+                            icon: menu.icon || 'table-list',
+                            color: menu.color,
+                            counter: pages.length > 1 ? `${i + 1}/${pages.length}` : null,
+                            products: products.map((product) => this.product(product, menu.currency)),
+                        });
                     }
                 }
             } else if (type === 'media') {
@@ -559,6 +610,16 @@ component('monitorDisplay', (config) => ({
         };
     },
 
+    product(product, currency) {
+        const option = (size, price) => ({ size: size || '', price: `${price} ${currency}` });
+
+        return {
+            name: product.name,
+            special: product.special,
+            options: [option(product.size, product.price), ...(product.price2 ? [option(product.size2, product.price2)] : [])],
+        };
+    },
+
     meals(meals) {
         return meals.map((meal) => ({
             name: meal.name,
@@ -646,7 +707,7 @@ component('monitorDisplay', (config) => ({
     },
 
     get mainStyle() {
-        const color = this.current && ['event', ...TIMED].includes(this.current.type) ? this.current.content.color : null;
+        const color = this.current && ['event', 'menu', ...TIMED].includes(this.current.type) ? this.current.content.color : null;
 
         if (!color || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color)) {
             return '';

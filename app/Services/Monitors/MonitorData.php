@@ -5,6 +5,7 @@ namespace App\Services\Monitors;
 use App\Models\Canteen;
 use App\Models\Event;
 use App\Models\HappyHour;
+use App\Models\Menu;
 use App\Models\Monitor;
 use App\Models\MonitorIcon;
 use App\Models\Slide;
@@ -38,6 +39,9 @@ class MonitorData
                 : [],
             'happyHours' => $monitor->shows('happy_hours')
                 ? $this->happyHours($monitor)
+                : [],
+            'menus' => $monitor->shows('menus')
+                ? $this->menus($monitor)
                 : [],
             'closings' => $monitor->shows('closing') || $monitor->shows('closed')
                 ? array_values($monitor->closings()->get()
@@ -131,6 +135,26 @@ class MonitorData
                 'icon' => MonitorIcon::match($icons, [$happyHour->drink]) ?? 'martini-glass-citrus',
                 'color' => $happyHour->event->group->color,
             ])
+            ->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function menus(Monitor $monitor): array
+    {
+        return array_values($monitor->menuEvents()->get()
+            ->flatMap(fn (Event $event) => $event->menus->sortBy('name')->map(fn (Menu $menu) => [
+                'id' => $menu->id,
+                'start' => $event->starts_at->toIso8601String(),
+                'end' => $event->ends_at?->toIso8601String(),
+                'color' => $event->group->color,
+                'name' => $menu->name,
+                'icon' => $menu->icon,
+                'currency' => $menu->currency,
+                'products' => $menu->visibleProducts(),
+            ]))
+            ->filter(fn (array $menu) => $menu['products'] !== [])
             ->all());
     }
 

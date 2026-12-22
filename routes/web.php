@@ -41,6 +41,7 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::livewire('monitors', 'pages::admin.monitors')->name('admin.monitors');
     Route::livewire('slides', 'pages::admin.slides')->name('admin.slides');
     Route::livewire('canteens', 'pages::admin.canteens')->name('admin.canteens');
+    Route::livewire('menus', 'pages::admin.menus')->name('admin.menus');
     Route::livewire('monitor-icons', 'pages::admin.monitor-icons')->name('admin.monitor-icons');
 });
 

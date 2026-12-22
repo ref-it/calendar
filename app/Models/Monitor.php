@@ -43,6 +43,7 @@ class Monitor extends Model
         'forecast' => 'Wetter der nächsten Tage',
         'canteen' => 'Mensa',
         'happy_hours' => 'Happy Hours',
+        'menus' => 'Getränkekarten',
         'last_round' => 'Letzte Runde',
         'closing' => 'Wir schließen in Kürze',
         'closed' => 'Wir haben geschlossen',
@@ -206,6 +207,24 @@ class Monitor extends Model
             ->notOver()
             ->where('starts_at', '<', now()->addDay()->endOfDay())
             ->whereHas('event', fn ($q) => $this->barEvents($q))
+            ->orderBy('starts_at')
+            ->orderBy('id');
+    }
+
+    /**
+     * Termine mit Getränkekarte, die noch nicht vorbei sind und morgen
+     * spätestens beginnen.
+     *
+     * @return Builder<Event>
+     */
+    public function menuEvents(): Builder
+    {
+        return $this->barEvents(Event::query())
+            ->with(['group', 'menus'])
+            ->whereHas('menus')
+            ->where('all_day', false)
+            ->where('ends_at', '>', now())
+            ->where('starts_at', '<', now()->addDay()->endOfDay())
             ->orderBy('starts_at')
             ->orderBy('id');
     }

@@ -169,6 +169,36 @@
                         </section>
                     </template>
 
+                    <template x-if="slide.type === 'menu'">
+                        <section class="flex h-full flex-col p-[4vh]">
+                            <h1 class="monitor-title flex items-center gap-[3vh] overflow-visible!">
+                                <i class="fa-solid shrink-0 text-(--monitor-title)" :class="'fa-' + slide.content.icon" aria-hidden="true"></i>
+                                <span class="min-w-0 truncate" x-text="slide.content.name"></span>
+                                <span x-show="slide.content.counter" class="ms-auto text-[3.4vh] text-(--monitor-muted)" x-text="slide.content.counter"></span>
+                            </h1>
+                            <div class="flex min-h-0 flex-1 flex-col gap-[1.2vh]">
+                                <template x-for="(product, index) in slide.content.products" :key="index">
+                                    <div class="monitor-meal-row monitor-meal-card monitor-menu-card" :class="product.special && 'monitor-menu-special'">
+                                        <span class="flex w-[6vh] shrink-0 justify-center">
+                                            <template x-if="product.special">
+                                                <i class="fa-solid fa-star text-[5vh] text-(--monitor-title)" aria-hidden="true"></i>
+                                            </template>
+                                        </span>
+                                        <span class="line-clamp-1 min-w-0 flex-1 text-[6vh] leading-[1.25] font-bold" x-text="product.name"></span>
+                                        <div class="flex shrink-0 flex-col">
+                                            <template x-for="(option, i) in product.options" :key="i">
+                                                <div class="flex items-baseline gap-[3vh] leading-[1.25]">
+                                                    <span class="w-[18vh] text-right text-[6vh] text-(--monitor-muted)" x-text="option.size"></span>
+                                                    <span class="monitor-meal-price w-[24vh] text-[6vh] font-bold" x-text="option.price"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+
                     <template x-if="slide.type === 'image'">
                         <div class="h-full" x-bind:style="'background-color: ' + slide.content.background">
                             <img :src="slide.content.url" alt="" class="size-full object-contain" />

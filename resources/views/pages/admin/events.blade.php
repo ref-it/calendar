@@ -3,6 +3,7 @@
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Event;
 use App\Models\HappyHour;
+use App\Models\Menu;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Monitor;
@@ -47,6 +48,9 @@ new #[Title('Termine')] class extends Component {
 
     public bool $closing = false;
 
+    /** @var list<string> */
+    public array $menuIds = [];
+
     public string $drink = '';
 
     public string $price = '';
@@ -78,6 +82,7 @@ new #[Title('Termine')] class extends Component {
         $this->happyHourEventId = $event->id;
         $this->lastRound = $event->last_round;
         $this->closing = $event->closing;
+        $this->menuIds = $event->menus()->pluck('menus.id')->map(fn ($id) => (string) $id)->all();
         unset($this->happyHourEvent);
         $this->newHappyHour();
         Flux::modal('happy-hours')->show();
@@ -86,6 +91,15 @@ new #[Title('Termine')] class extends Component {
     public function updatedLastRound(bool $value): void
     {
         $this->lastRound = $this->announce('last_round', $value, ['last_round']);
+    }
+
+    public function updatedMenuIds(): void
+    {
+        $event = $this->happyHourEvent ?? abort(404);
+
+        $event->menus()->sync(Menu::query()->whereIn('id', array_map('intval', $this->menuIds))->pluck('id'));
+        Monitor::notifyAll(Monitor::showing('menus'));
+        unset($this->happyHourEvent);
     }
 
     public function updatedClosing(bool $value): void
@@ -204,7 +218,7 @@ new #[Title('Termine')] class extends Component {
     {
         $query = Event::query()
             ->with(['group', 'location', 'tags'])
-            ->withCount('happyHours')
+            ->withCount(['happyHours', 'menus'])
             ->when($this->period === 'upcoming', fn ($q) => $q->upcoming())
             ->when($this->period === 'past', fn ($q) => $q->where('starts_at', '<', now()))
             ->when($this->group, fn ($q, $id) => $q->where('group_id', $id))
@@ -351,9 +365,12 @@ new #[Title('Termine')] class extends Component {
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
-                        <flux:button size="sm" :variant="$event->happy_hours_count || $event->last_round || $event->closing ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
+                        <flux:button size="sm" :variant="$event->happy_hours_count || $event->menus_count || $event->last_round || $event->closing ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
                             :aria-label="__('Bar-Einstellungen für :title', ['title' => $event->title])">
                             {{ $event->happy_hours_count ?: '' }}
+                            @if ($event->menus_count)
+                                <flux:icon.martini variant="micro" :title="trans_choice(':count Getränkekarte|:count Getränkekarten', $event->menus_count)" />
+                            @endif
                             @if ($event->last_round)
                                 <flux:icon.bell variant="micro" :title="__('Letzte Runde')" />
                             @endif
@@ -390,6 +407,24 @@ new #[Title('Termine')] class extends Component {
                     :description="$event->hasEndTime()
                         ? __('Monitore zeigen ab :from Uhr „Wir schließen in Kürze“ und bis :to Uhr „Wir haben geschlossen“.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i'), 'to' => $event->ends_at?->copy()->addMinutes(Event::CLOSED_FOR)->format('H:i')])
                         : __('Nur für Termine mit Endzeit möglich.')" />
+
+                <flux:separator :text="__('Getränkekarten')" />
+
+                @php($menus = Menu::query()->orderBy('name')->get(['id', 'name']))
+                @if ($menus->isNotEmpty())
+                    <flux:checkbox.group wire:model.live="menuIds" :description="$event->hasEndTime() ? __('Monitore zeigen die ausgewählten Karten, solange der Termin läuft.') : __('Nur für Termine mit Endzeit möglich.')">
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            @foreach ($menus as $menu)
+                                <flux:checkbox :value="(string) $menu->id" :label="$menu->name" :disabled="! $event->hasEndTime()" />
+                            @endforeach
+                        </div>
+                    </flux:checkbox.group>
+                @else
+                    <flux:text>
+                        {{ __('Noch keine Getränkekarten angelegt.') }}
+                        <flux:link :href="route('admin.menus')" wire:navigate>{{ __('Karten verwalten') }}</flux:link>
+                    </flux:text>
+                @endif
 
                 <flux:separator :text="__('Happy Hours')" />
 

@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property-read Location|null $location
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, HappyHour> $happyHours
+ * @property-read Collection<int, Menu> $menus
  */
 class Event extends Model
 {
@@ -106,6 +107,14 @@ class Event extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    /**
+     * @return BelongsToMany<Menu, $this>
+     */
+    public function menus(): BelongsToMany
+    {
+        return $this->belongsToMany(Menu::class);
     }
 
     /**

@@ -36,6 +36,9 @@
         <flux:sidebar.item icon="utensils" :href="route('admin.canteens')" :current="request()->routeIs('admin.canteens')" wire:navigate>
             {{ __('Mensen') }}
         </flux:sidebar.item>
+        <flux:sidebar.item icon="martini" :href="route('admin.menus')" :current="request()->routeIs('admin.menus')" wire:navigate>
+            {{ __('Getränkekarten') }}
+        </flux:sidebar.item>
         <flux:sidebar.item icon="shapes" :href="route('admin.monitor-icons')" :current="request()->routeIs('admin.monitor-icons')" wire:navigate>
             {{ __('Termin-Icons') }}
         </flux:sidebar.item>
