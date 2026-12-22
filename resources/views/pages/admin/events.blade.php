@@ -45,6 +45,8 @@ new #[Title('Termine')] class extends Component {
 
     public bool $lastRound = false;
 
+    public bool $closing = false;
+
     public string $drink = '';
 
     public string $price = '';
@@ -75,6 +77,7 @@ new #[Title('Termine')] class extends Component {
         $event = Event::findOrFail($eventId);
         $this->happyHourEventId = $event->id;
         $this->lastRound = $event->last_round;
+        $this->closing = $event->closing;
         unset($this->happyHourEvent);
         $this->newHappyHour();
         Flux::modal('happy-hours')->show();
@@ -82,17 +85,34 @@ new #[Title('Termine')] class extends Component {
 
     public function updatedLastRound(bool $value): void
     {
+        $this->lastRound = $this->announce('last_round', $value, ['last_round']);
+    }
+
+    public function updatedClosing(bool $value): void
+    {
+        $this->closing = $this->announce('closing', $value, ['closing', 'closed']);
+    }
+
+    /**
+     * @param  list<string>  $slides
+     */
+    private function announce(string $attribute, bool $value, array $slides): bool
+    {
         $event = $this->happyHourEvent ?? abort(404);
 
-        if (! $event->hasLastRound()) {
-            $this->lastRound = false;
-
-            return;
+        if (! $event->hasEndTime()) {
+            return false;
         }
 
-        $event->forceFill(['last_round' => $value])->save();
-        Monitor::notifyAll(Monitor::showing('last_round'));
+        $event->forceFill([$attribute => $value])->save();
+        Monitor::notifyAll(Monitor::query()->where(function ($query) use ($slides) {
+            foreach ($slides as $slide) {
+                $query->orWhereJsonContains('slides', $slide);
+            }
+        }));
         unset($this->happyHourEvent);
+
+        return $value;
     }
 
     public function newHappyHour(): void
@@ -331,11 +351,14 @@ new #[Title('Termine')] class extends Component {
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
-                        <flux:button size="sm" :variant="$event->happy_hours_count || $event->last_round ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
+                        <flux:button size="sm" :variant="$event->happy_hours_count || $event->last_round || $event->closing ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
                             :aria-label="__('Bar-Einstellungen für :title', ['title' => $event->title])">
                             {{ $event->happy_hours_count ?: '' }}
                             @if ($event->last_round)
                                 <flux:icon.bell variant="micro" :title="__('Letzte Runde')" />
+                            @endif
+                            @if ($event->closing)
+                                <flux:icon.door-closed variant="micro" :title="__('Schließung')" />
                             @endif
                         </flux:button>
                     </flux:table.cell>
@@ -358,9 +381,14 @@ new #[Title('Termine')] class extends Component {
                     <flux:text class="mt-1">{{ $event->title }}, {{ $event->starts_at->isoFormat($event->all_day ? 'dd, DD.MM.YYYY' : 'dd, DD.MM.YYYY, HH:mm [Uhr]') }}</flux:text>
                 </div>
 
-                <flux:switch wire:model.live="lastRound" :label="__('Letzte Runde ankündigen')" :disabled="! $event->hasLastRound()"
-                    :description="$event->hasLastRound()
+                <flux:switch wire:model.live="lastRound" :label="__('Letzte Runde ankündigen')" :disabled="! $event->hasEndTime()"
+                    :description="$event->hasEndTime()
                         ? __('Monitore zeigen von :from bis :to Uhr einen Countdown bis zum Bestellschluss.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->format('H:i'), 'to' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i')])
+                        : __('Nur für Termine mit Endzeit möglich.')" />
+
+                <flux:switch wire:model.live="closing" :label="__('Schließung ankündigen')" :disabled="! $event->hasEndTime()"
+                    :description="$event->hasEndTime()
+                        ? __('Monitore zeigen ab :from Uhr „Wir schließen in Kürze“ und bis :to Uhr „Wir haben geschlossen“.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i'), 'to' => $event->ends_at?->copy()->addMinutes(Event::CLOSED_FOR)->format('H:i')])
                         : __('Nur für Termine mit Endzeit möglich.')" />
 
                 <flux:separator :text="__('Happy Hours')" />

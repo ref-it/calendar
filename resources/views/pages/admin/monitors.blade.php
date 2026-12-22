@@ -37,6 +37,7 @@ new #[Title('Monitore')] class extends Component {
     public string $dwd_station_id = '';
     public string $stationSearch = '';
     public string $nina_ars = '';
+    public string $closed_messages = '';
     /** @var list<string> */
     public array $canteen_ids = [];
     /** @var list<string> */
@@ -69,6 +70,7 @@ new #[Title('Monitore')] class extends Component {
     public function create(): void
     {
         $this->resetForm();
+        $this->closed_messages = implode("\n", Monitor::CLOSED_MESSAGES);
         Flux::modal('monitor-form')->show();
     }
 
@@ -87,6 +89,7 @@ new #[Title('Monitore')] class extends Component {
         $this->tag_ids = array_map('strval', $monitor->tag_ids ?? []);
         $this->bar_group_ids = array_map('strval', $monitor->bar_group_ids ?? []);
         $this->bar_location_ids = array_map('strval', $monitor->bar_location_ids ?? []);
+        $this->closed_messages = implode("\n", $monitor->closedMessages());
         $this->event_days = $monitor->event_days;
         $this->event_limit = $monitor->event_limit;
         $this->dwd_station_id = (string) $monitor->dwd_station_id;
@@ -128,6 +131,7 @@ new #[Title('Monitore')] class extends Component {
             'event_limit' => ['integer', 'min:1', 'max:50'],
             'dwd_station_id' => ['nullable', 'string', 'max:8'],
             'nina_ars' => ['nullable', 'digits:12'],
+            'closed_messages' => ['nullable', 'string', 'max:5000'],
             'canteen_ids.*' => ['integer', 'exists:canteens,id'],
             'media_ids.*' => ['integer', 'exists:slides,id'],
         ];
@@ -169,6 +173,7 @@ new #[Title('Monitore')] class extends Component {
             'event_limit' => $this->event_limit,
             'dwd_station_id' => $this->dwd_station_id ?: null,
             'nina_ars' => $this->nina_ars ?: null,
+            'closed_messages' => array_values(array_filter(array_map('trim', explode("\n", $this->closed_messages)))),
         ]);
         $monitor->token ??= Monitor::newToken();
         $monitor->saveQuietly();
@@ -361,9 +366,9 @@ new #[Title('Monitore')] class extends Component {
                 @endforeach
             </div>
 
-            <flux:separator :text="__('Happy Hours und letzte Runde')" />
+            <flux:separator :text="__('Bar')" />
 
-            <flux:text size="sm">{{ __('Gilt für die Inhalte „Happy Hours“ und „Letzte Runde“. Ohne Auswahl werden alle öffentlichen Gruppen berücksichtigt. Ist in beiden Listen etwas ausgewählt, muss der Termin zu beiden passen.') }}</flux:text>
+            <flux:text size="sm">{{ __('Gilt für Happy Hours, letzte Runde und Schließung. Ohne Auswahl werden alle öffentlichen Gruppen berücksichtigt. Ist in beiden Listen etwas ausgewählt, muss der Termin zu beiden passen.') }}</flux:text>
 
             <div class="space-y-4">
                 @foreach ([
@@ -381,6 +386,9 @@ new #[Title('Monitore')] class extends Component {
                     </flux:checkbox.group>
                 @endforeach
             </div>
+
+            <flux:textarea wire:model="closed_messages" rows="6" :label="__('Sprüche für „Wir haben geschlossen“')"
+                :description:trailing="__('Einer pro Zeile, bei jedem Durchlauf wird zufällig einer gezeigt. Leer lassen für keine Sprüche.')" />
 
             <flux:separator :text="__('Wetter')" />
 

@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * @property list<int>|null $tag_ids
  * @property list<int>|null $bar_group_ids
  * @property list<int>|null $bar_location_ids
+ * @property list<string>|null $closed_messages
  * @property int $event_days
  * @property int $event_limit
  * @property string|null $dwd_station_id
@@ -42,14 +43,28 @@ class Monitor extends Model
         'canteen' => 'Mensa',
         'happy_hours' => 'Happy Hours',
         'last_round' => 'Letzte Runde',
+        'closing' => 'Wir schließen in Kürze',
+        'closed' => 'Wir haben geschlossen',
         'media' => 'Bilder und Videos',
     ];
 
     public const THEMES = ['dark' => 'Dunkel', 'light' => 'Hell'];
 
+    /** Sprüche für „Wir haben geschlossen“, solange am Monitor keine eigenen hinterlegt sind. */
+    public const CLOSED_MESSAGES = [
+        'Lust, hinter der Theke zu stehen? Komm zur Versammlung vorbei!',
+        'Wärst du gerne länger geblieben? Werde Mitglied und ändere das!',
+        'Hier wird jetzt aufgeräumt. Wie wäre es mit ein bisschen Hilfe?',
+        'Hast du noch alles dabei? Handy, Schlüssel, Brille, gute Laune, Würde …',
+        'Schon gewusst? Wir arbeiten hier ehrenamtlich und bekommen kein Geld.',
+        'Kein Alkohol am Steuer!',
+        'Ja, das hier zu lesen ist lustig, aber du solltest bestimmt nach Hause …',
+        'Bis ganz zum Ende geblieben? Du bist die perfekte Verstärkung für uns!',
+    ];
+
     protected $fillable = [
         'name', 'slides', 'slide_duration', 'theme', 'group_ids', 'location_ids', 'tag_ids',
-        'bar_group_ids', 'bar_location_ids', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
+        'bar_group_ids', 'bar_location_ids', 'closed_messages', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
     ];
 
     protected $hidden = ['token'];
@@ -63,6 +78,7 @@ class Monitor extends Model
             'tag_ids' => 'array',
             'bar_group_ids' => 'array',
             'bar_location_ids' => 'array',
+            'closed_messages' => 'array',
             'last_seen_at' => 'datetime',
         ];
     }
@@ -100,6 +116,14 @@ class Monitor extends Model
     public function mediaSlides(): BelongsToMany
     {
         return $this->belongsToMany(Slide::class);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function closedMessages(): array
+    {
+        return $this->closed_messages ?? self::CLOSED_MESSAGES;
     }
 
     public function shows(string $slide): bool
@@ -183,6 +207,24 @@ class Monitor extends Model
             ->where('last_round', true)
             ->where('all_day', false)
             ->where('ends_at', '>', now()->addMinutes(Event::LAST_ORDERS))
+            ->where('ends_at', '<', now()->addDay()->endOfDay())
+            ->orderBy('ends_at')
+            ->orderBy('id');
+    }
+
+    /**
+     * Termine mit angekündigter Schließung, die noch nicht länger als
+     * {@see Event::CLOSED_FOR} Minuten vorbei sind.
+     *
+     * @return Builder<Event>
+     */
+    public function closings(): Builder
+    {
+        return $this->barEvents(Event::query())
+            ->with('group')
+            ->where('closing', true)
+            ->where('all_day', false)
+            ->where('ends_at', '>', now()->subMinutes(Event::CLOSED_FOR))
             ->where('ends_at', '<', now()->addDay()->endOfDay())
             ->orderBy('ends_at')
             ->orderBy('id');

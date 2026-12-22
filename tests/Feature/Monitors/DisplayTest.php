@@ -231,10 +231,33 @@ test('last rounds are delivered for announced events within the bar filters', fu
     $this->monitor->update(['slides' => ['last_round'], 'bar_group_ids' => [$club->id]]);
     $data = monitorData($this->monitor);
 
-    expect(array_column($data['lastRounds'], 'title'))->toBe(['Läuft', 'Heute Nacht'])
+    expect(array_map(fn (int $id) => Event::find($id)->title, array_column($data['lastRounds'], 'id')))->toBe(['Läuft', 'Heute Nacht'])
         ->and($data['lastRounds'][0])->toMatchArray([
             'start' => Carbon::parse('2027-03-01 12:00')->toIso8601String(),
             'end' => Carbon::parse('2027-03-01 12:15')->toIso8601String(),
             'color' => '#ff0000',
+        ]);
+});
+
+test('closings are delivered with their time windows and messages', function () {
+    $club = Group::factory()->create(['color' => '#ff0000']);
+    $bar = fn (string $title, string $end, array $attributes = []) => monitorEvent($club, $title, '2027-03-01 08:00', ['ends_at' => $end, 'closing' => true, ...$attributes]);
+
+    $bar('Gerade zu', '2027-03-01 11:45');
+    $bar('Lange zu', '2027-03-01 11:20');
+    $bar('Heute Nacht', '2027-03-02 02:00');
+    $bar('Ohne Ankündigung', '2027-03-01 20:00', ['closing' => false]);
+
+    expect(monitorData($this->monitor))->closings->toBe([])->closedMessages->toBe([]);
+
+    $this->monitor->update(['slides' => ['closing', 'closed'], 'closed_messages' => ['Gute Nacht!']]);
+    $data = monitorData($this->monitor);
+
+    expect(array_map(fn (int $id) => Event::find($id)->title, array_column($data['closings'], 'id')))->toBe(['Gerade zu', 'Heute Nacht'])
+        ->and($data['closedMessages'])->toBe(['Gute Nacht!'])
+        ->and($data['closings'][0])->toMatchArray([
+            'color' => '#ff0000',
+            'closing' => ['start' => Carbon::parse('2027-03-01 11:30')->toIso8601String(), 'end' => Carbon::parse('2027-03-01 11:45')->toIso8601String()],
+            'closed' => ['start' => Carbon::parse('2027-03-01 11:45')->toIso8601String(), 'end' => Carbon::parse('2027-03-01 12:15')->toIso8601String()],
         ]);
 });

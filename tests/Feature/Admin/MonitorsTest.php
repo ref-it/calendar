@@ -181,3 +181,21 @@ test('canteens can be managed and fetched on demand', function () {
     Livewire::test('pages::admin.canteens')->call('delete', $canteen->id);
     expect(Canteen::count())->toBe(0);
 });
+
+test('closed messages are prefilled and stored one per line', function () {
+    Event::fake([MonitorUpdated::class]);
+
+    Livewire::test('pages::admin.monitors')
+        ->call('create')
+        ->assertSet('closed_messages', implode("\n", Monitor::CLOSED_MESSAGES))
+        ->set('name', 'Bar')
+        ->set('slides', ['closed'])
+        ->set('closed_messages', " Gute Nacht! \n\nKommt gut heim.\n")
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Monitor::sole()->closedMessages())->toBe(['Gute Nacht!', 'Kommt gut heim.']);
+
+    Monitor::sole()->update(['closed_messages' => null]);
+    expect(Monitor::sole()->closedMessages())->toBe(Monitor::CLOSED_MESSAGES);
+});

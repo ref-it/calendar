@@ -148,3 +148,19 @@ test('the calendar sync keeps the last round setting', function () {
 
     expect($this->event->fresh())->title->toBe('Semesterparty (neu)')->last_round->toBeTrue();
 });
+
+test('the closing can be announced and notifies monitors showing it', function () {
+    Monitor::create(['name' => 'Bar', 'slides' => ['closed']]);
+    Monitor::create(['name' => 'Foyer', 'slides' => ['events', 'last_round']]);
+    Event::fake([MonitorUpdated::class]);
+
+    Livewire::test('pages::admin.events')
+        ->call('manageHappyHours', $this->event->id)
+        ->assertSee('ab 02:45 Uhr „Wir schließen in Kürze“ und bis 03:30 Uhr', false)
+        ->set('closing', true)
+        ->assertSet('closing', true);
+
+    expect($this->event->fresh()->closing)->toBeTrue();
+    Event::assertDispatchedTimes(MonitorUpdated::class, 1);
+    Event::assertDispatched(MonitorUpdated::class, fn (MonitorUpdated $event) => $event->monitor->name === 'Bar');
+});

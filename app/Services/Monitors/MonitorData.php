@@ -39,11 +39,27 @@ class MonitorData
             'happyHours' => $monitor->shows('happy_hours')
                 ? $this->happyHours($monitor)
                 : [],
+            'closings' => $monitor->shows('closing') || $monitor->shows('closed')
+                ? array_values($monitor->closings()->get()
+                    ->map(fn (Event $event) => [
+                        'id' => $event->id,
+                        'color' => $event->group->color,
+                        'closing' => [
+                            'start' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->toIso8601String(),
+                            'end' => $event->ends_at?->toIso8601String(),
+                        ],
+                        'closed' => [
+                            'start' => $event->ends_at?->toIso8601String(),
+                            'end' => $event->ends_at?->copy()->addMinutes(Event::CLOSED_FOR)->toIso8601String(),
+                        ],
+                    ])
+                    ->all())
+                : [],
+            'closedMessages' => $monitor->shows('closed') ? $monitor->closedMessages() : [],
             'lastRounds' => $monitor->shows('last_round')
                 ? array_values($monitor->lastRounds()->get()
                     ->map(fn (Event $event) => [
                         'id' => $event->id,
-                        'title' => $event->title,
                         'start' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->toIso8601String(),
                         'end' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->toIso8601String(),
                         'color' => $event->group->color,

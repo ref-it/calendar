@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $status
  * @property string|null $recurrence
  * @property bool $last_round
+ * @property bool $closing
  * @property-read Group $group
  * @property-read Location|null $location
  * @property-read Collection<int, Tag> $tags
@@ -50,6 +51,7 @@ class Event extends Model
         'status',
         'recurrence',
         'last_round',
+        'closing',
     ];
 
     /**
@@ -67,6 +69,7 @@ class Event extends Model
             'ends_at' => 'datetime',
             'all_day' => 'boolean',
             'last_round' => 'boolean',
+            'closing' => 'boolean',
         ];
     }
 
@@ -132,10 +135,13 @@ class Event extends Model
     /** Die letzte Runde beginnt so viele Minuten vor dem Ende. */
     public const LAST_ROUND = 30;
 
-    /** Bestellschluss so viele Minuten vor dem Ende. */
+    /** Bestellschluss so viele Minuten vor dem Ende, ab dann „Wir schließen in Kürze“. */
     public const LAST_ORDERS = 15;
 
-    public function hasLastRound(): bool
+    /** „Wir haben geschlossen“ so viele Minuten nach dem Ende. */
+    public const CLOSED_FOR = 30;
+
+    public function hasEndTime(): bool
     {
         return ! $this->all_day && $this->ends_at !== null;
     }

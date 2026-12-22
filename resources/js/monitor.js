@@ -80,15 +80,21 @@ function countdown(milliseconds) {
     return parts.map((part) => ({ ...part, value: String(part.value).padStart(2, '0') }));
 }
 
-const TIMED = ['lastRound', 'happyHour'];
+const TIMED = ['lastRound', 'closing', 'closed', 'happyHour'];
 
 function running(items, now) {
     return items.filter((item) => new Date(item.start) <= now && now < new Date(item.end));
 }
 
 function timedSlides(data, now) {
+    const closings = (type) => data.slides.includes(type)
+        ? running(data.closings.map((item) => ({ ...item, ...item[type] })), now).map((item) => ({ type, key: `${type}${item.id}`, item }))
+        : [];
+
     return [
         ...(data.slides.includes('last_round') ? running(data.lastRounds, now).map((item) => ({ type: 'lastRound', key: `l${item.id}`, item })) : []),
+        ...closings('closing'),
+        ...closings('closed'),
         ...(data.slides.includes('happy_hours') ? running(data.happyHours, now).map((item) => ({ type: 'happyHour', key: `h${item.id}`, item })) : []),
     ];
 }
@@ -376,12 +382,41 @@ component('monitorDisplay', (config) => ({
         };
     },
 
+    closing(event) {
+        return {
+            icon: 'door-open',
+            title: 'Wir schließen in Kürze',
+            highlight: null,
+            info: null,
+            color: event.color,
+            kicker: `Schluss um ${timeFormat.format(new Date(event.end))} Uhr`,
+            timer: true,
+            start: new Date(event.start).getTime(),
+            end: new Date(event.end).getTime(),
+        };
+    },
+
+    closed(event) {
+        const messages = this.data.closedMessages;
+
+        return {
+            icon: 'door-closed',
+            title: 'Wir haben geschlossen!',
+            highlight: null,
+            info: messages.length ? messages[Math.floor(Math.random() * messages.length)] : null,
+            color: event.color,
+            kicker: `Seit ${timeFormat.format(new Date(event.start))} Uhr`,
+            timer: false,
+        };
+    },
+
     lastRound(event) {
         return {
             icon: 'bell',
+            timer: true,
             title: 'Letzte Runde!',
             highlight: null,
-            info: event.title,
+            info: null,
             color: event.color,
             kicker: `Bestellungen bis ${timeFormat.format(new Date(event.end))} Uhr`,
             start: new Date(event.start).getTime(),
@@ -391,6 +426,7 @@ component('monitorDisplay', (config) => ({
 
     happyHour(happyHour) {
         return {
+            timer: true,
             title: happyHour.drink,
             highlight: happyHour.price,
             info: happyHour.info,
@@ -565,11 +601,11 @@ component('monitorDisplay', (config) => ({
     },
 
     get countdown() {
-        return this.current && TIMED.includes(this.current.type) ? countdown(this.current.content.end - this.now) : [];
+        return this.current && this.current.content.timer ? countdown(this.current.content.end - this.now) : [];
     },
 
     get timedStyle() {
-        if (!this.current || !TIMED.includes(this.current.type)) {
+        if (!this.current || !this.current.content.timer) {
             return '';
         }
 
