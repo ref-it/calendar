@@ -663,10 +663,11 @@ html.monitor-light {
 
 .monitor-warning-footer {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 4vh;
+    flex-shrink: 0;
+    height: 10.5vh;
+    align-items: center;
     margin-top: auto;
+    padding-right: 20vh;
     font-size: 3.2vh;
 }
 

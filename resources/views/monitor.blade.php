@@ -212,47 +212,41 @@
                     </template>
 
                     <template x-if="slide.type === 'warning'">
-                        <section class="flex h-full flex-col gap-[3vh] p-[6vh] text-white" :class="slide.content.severe ? 'bg-red-700' : 'bg-amber-700'">
+                        <section class="flex h-full flex-col gap-[3vh] p-[6vh] pb-0 text-white" :class="slide.content.severe ? 'bg-red-700' : 'bg-amber-700'">
                             <p class="monitor-kicker flex items-center gap-[2vh]">
                                 <flux:icon name="triangle-exclamation-point" class="size-[6vh] shrink-0" />
                                 <span x-text="slide.content.label + (slide.content.kicker ? ' · ' + slide.content.kicker : '')"></span>
                             </p>
                             <h1 class="line-clamp-2 text-[10.5vh] leading-[1.2] font-bold hyphens-auto [overflow-wrap:anywhere]" x-text="slide.content.title"></h1>
                             <p class="line-clamp-6 text-[4.4vh] leading-[1.4] whitespace-pre-line hyphens-auto" x-text="slide.content.description"></p>
-                            <div class="monitor-warning-footer">
-                                <span>{{ __('monitor.source_nina') }}</span>
-                                <span class="text-[6vh] leading-none" x-text="clock"></span>
-                            </div>
+                            <p class="monitor-warning-footer">{{ __('monitor.source_nina') }}</p>
                         </section>
                     </template>
 
                     <template x-if="slide.type === 'warnings'">
-                        <section class="flex h-full flex-col gap-[4vh] p-[6vh]">
-                            <h1 class="text-[9vh] leading-[1.25] font-bold" x-text="slide.content.heading"></h1>
-                            <div class="flex min-h-0 flex-col gap-[3.5vh]">
+                        <section class="flex h-full flex-col p-[4vh]">
+                            <h1 class="monitor-title" x-text="slide.content.heading"></h1>
+                            <div class="flex min-h-0 flex-1 flex-col gap-[1.2vh]">
                                 <template x-for="(item, index) in slide.content.items" :key="index">
-                                    <div class="flex items-center gap-[4vh]">
-                                        <div class="flex size-[13vh] shrink-0 items-center justify-center rounded-[1.5vh] text-white" :class="item.severe ? 'bg-red-700' : 'bg-amber-700'">
-                                            <flux:icon name="triangle-exclamation-point" class="size-[7.5vh]" />
+                                    <div class="monitor-meal-row monitor-meal-card">
+                                        <div class="flex size-[9vh] shrink-0 items-center justify-center rounded-[1vh] text-white" :class="item.severe ? 'bg-red-700' : 'bg-amber-700'">
+                                            <flux:icon name="triangle-exclamation-point" class="size-[5.5vh]" />
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <div class="truncate text-[6vh] leading-[1.25] font-bold" x-text="item.title"></div>
-                                            <div class="truncate text-[3.6vh] text-(--monitor-muted)" x-text="item.description"></div>
+                                            <div class="truncate text-[4.6vh] leading-[1.25] font-bold" x-text="item.title"></div>
+                                            <div class="truncate text-[3.4vh] text-(--monitor-muted)" x-text="item.description"></div>
                                         </div>
                                         <template x-if="item.until">
-                                            <div class="shrink-0 text-right text-[3.8vh] text-(--monitor-muted)">
+                                            <div class="shrink-0 text-right text-[3.4vh] leading-[1.3] text-(--monitor-muted)">
                                                 <div x-text="t('until', { time: item.until.day })"></div>
                                                 <div x-text="item.until.time"></div>
                                             </div>
                                         </template>
                                     </div>
                                 </template>
-                                <p x-show="slide.content.more" class="text-[4vh] text-(--monitor-muted)" x-text="t('more', { count: slide.content.more })"></p>
+                                <p x-show="slide.content.more" class="mt-[1vh] text-[3.6vh] text-(--monitor-muted)" x-text="t('more', { count: slide.content.more })"></p>
                             </div>
-                            <div class="monitor-warning-footer text-(--monitor-muted)">
-                                <span>{{ __('monitor.source_nina') }}</span>
-                                <span class="text-[6vh] leading-none" x-text="clock"></span>
-                            </div>
+                            <p class="monitor-source">{{ __('monitor.source_nina') }}</p>
                         </section>
                     </template>
                 </div>
@@ -270,7 +264,7 @@
                 <span class="truncate pe-[22vh]" x-text="banner && banner.title"></span>
             </div>
 
-            <div x-show="!fullscreen" class="monitor-clock" :class="showBanner && 'monitor-clock-banner'" x-text="clock"></div>
+            <div x-show="showClock" class="monitor-clock" :class="clockOnColor && 'monitor-clock-banner'" x-text="clock"></div>
         </div>
 
         @livewireScripts

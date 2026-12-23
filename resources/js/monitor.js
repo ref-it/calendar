@@ -760,7 +760,15 @@ component('monitorDisplay', (config) => ({
     },
 
     get fullscreen() {
-        return this.current && ['image', 'video', 'warning', 'warnings'].includes(this.current.type);
+        return this.current && ['image', 'video', 'warning'].includes(this.current.type);
+    },
+
+    get showClock() {
+        return !this.current || !['image', 'video'].includes(this.current.type);
+    },
+
+    get clockOnColor() {
+        return this.showBanner || (this.current && this.current.type === 'warning');
     },
 
     get showBanner() {
