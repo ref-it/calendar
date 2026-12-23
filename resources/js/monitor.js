@@ -210,10 +210,42 @@ function contrast(a, b) {
     return (light + 0.05) / (dark + 0.05);
 }
 
+const RAIN_COLORS = { '#4286ee': '#6ea8f7', '#0950bc': '#4f90f2' };
+
+function boldRaindrops(svg) {
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const gradients = [...doc.querySelectorAll('linearGradient')];
+    const drops = new Set(gradients
+        .filter((gradient) => [...gradient.querySelectorAll('stop')].some((stop) => stop.getAttribute('stop-color') in RAIN_COLORS))
+        .map((gradient) => gradient.id));
+
+    for (const gradient of gradients) {
+        if (drops.has((gradient.getAttribute('xlink:href') || '').slice(1))) {
+            drops.add(gradient.id);
+        }
+    }
+
+    for (const stop of doc.querySelectorAll('stop')) {
+        const color = RAIN_COLORS[stop.getAttribute('stop-color')];
+
+        if (color) {
+            stop.setAttribute('stop-color', color);
+        }
+    }
+
+    for (const element of doc.querySelectorAll('[stroke-width="2"]')) {
+        if (drops.has((element.getAttribute('stroke') || '').replace(/^url\(#|\)$/g, ''))) {
+            element.setAttribute('stroke-width', '4');
+        }
+    }
+
+    return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(doc))}`;
+}
+
 const WEATHER_ICONS = Object.fromEntries(Object.entries(import.meta.glob(
     '/node_modules/@bybas/weather-icons/production/fill/all/{clear-day,clear-night,drizzle,fog-day,fog-night,hail,not-available,overcast,overcast-day,overcast-night,partly-cloudy-day,partly-cloudy-day-drizzle,partly-cloudy-day-hail,partly-cloudy-day-rain,partly-cloudy-day-sleet,partly-cloudy-day-snow,partly-cloudy-night,partly-cloudy-night-drizzle,partly-cloudy-night-hail,partly-cloudy-night-rain,partly-cloudy-night-sleet,partly-cloudy-night-snow,rain,sleet,snow,thunderstorms-day,thunderstorms-day-rain,thunderstorms-night,thunderstorms-night-rain,thunderstorms-rain,wind}.svg',
-    { eager: true, query: '?url', import: 'default' },
-)).map(([path, url]) => [path.split('/').pop().replace('.svg', ''), url]));
+    { eager: true, query: '?raw', import: 'default' },
+)).map(([path, svg]) => [path.split('/').pop().replace('.svg', ''), boldRaindrops(svg)]));
 
 function weatherIcon(icon) {
     return WEATHER_ICONS[icon] || WEATHER_ICONS['not-available'];

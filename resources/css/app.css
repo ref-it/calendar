@@ -673,8 +673,11 @@ html.monitor-light {
 .monitor-clock {
     position: absolute;
     right: 0;
-    bottom: 1.5vh;
+    bottom: 0;
     z-index: 20;
+    display: flex;
+    height: 10.5vh;
+    align-items: center;
     padding-right: 4vh;
     color: var(--monitor-muted);
     font-size: 6vh;
