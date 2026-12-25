@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Monitor;
 use App\Models\Slide;
 use App\Models\SlideSource;
@@ -12,6 +13,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 new #[Title('Bilder und Videos')] class extends Component {
+    use AssignsOidcGroups;
     use WithFileUploads;
 
     public const WEEKDAYS = [1 => 'Mo', 2 => 'Di', 3 => 'Mi', 4 => 'Do', 5 => 'Fr', 6 => 'Sa', 7 => 'So'];
@@ -39,27 +41,29 @@ new #[Title('Bilder und Videos')] class extends Component {
     #[Computed]
     public function slides(): Collection
     {
-        return Slide::query()->with('sources')->withCount('monitors')->orderBy('name')->get();
+        return Slide::query()->manageableBy($this->user())->with('sources')->withCount('monitors')->orderBy('name')->get();
     }
 
     #[Computed]
     public function editing(): ?Slide
     {
-        return $this->editingId ? Slide::with('sources')->find($this->editingId) : null;
+        return $this->editingId ? Slide::manageableBy($this->user())->with('sources')->find($this->editingId) : null;
     }
 
     public function create(): void
     {
         $this->resetForm();
+        $this->fillOidcGroups(null, exists: false);
         Flux::modal('slide-form')->show();
     }
 
     public function edit(int $id): void
     {
         $this->resetForm();
-        $slide = Slide::with('monitors')->findOrFail($id);
+        $slide = Slide::manageableBy($this->user())->with('monitors')->findOrFail($id);
 
         $this->editingId = $slide->id;
+        $this->fillOidcGroups($slide->oidc_groups, exists: true);
         $this->name = $slide->name;
         $this->duration = $slide->duration ?? 12;
         $this->background = $slide->background;
@@ -80,6 +84,7 @@ new #[Title('Bilder und Videos')] class extends Component {
     protected function rules(): array
     {
         return [
+            ...$this->oidcGroupRules(),
             'name' => ['required', 'string', 'max:255'],
             'duration' => ['integer', 'min:3', 'max:600'],
             'background' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
@@ -102,6 +107,8 @@ new #[Title('Bilder und Videos')] class extends Component {
     {
         return [
             'name' => 'Name',
+            'oidc_groups' => 'OIDC-Gruppen',
+            'oidc_group_choices' => 'Verwaltet von',
             'duration' => 'Anzeigedauer',
             'background' => 'Hintergrundfarbe',
             'starts_on' => 'Erster Tag',
@@ -117,7 +124,7 @@ new #[Title('Bilder und Videos')] class extends Component {
     {
         $this->validate();
 
-        $slide = $this->editingId ? Slide::findOrFail($this->editingId) : new Slide;
+        $slide = $this->editingId ? Slide::manageableBy($this->user())->findOrFail($this->editingId) : new Slide;
         $types = collect($this->files)->map(fn (UploadedFile $file) => str_starts_with((string) $file->getMimeType(), 'video/') ? 'video' : 'image')->unique();
         $type = $types->first() ?? $slide->type;
 
@@ -129,6 +136,7 @@ new #[Title('Bilder und Videos')] class extends Component {
 
         $slide->fill([
             'name' => $this->name,
+            'oidc_groups' => $this->resolveOidcGroups($slide->oidc_groups),
             'type' => $type,
             'duration' => $this->duration,
             'background' => $this->background,
@@ -152,9 +160,11 @@ new #[Title('Bilder und Videos')] class extends Component {
             ]);
         }
 
+        $manageable = Monitor::manageableBy($this->user())->pluck('id');
         $previous = $slide->monitors()->pluck('monitors.id');
-        $slide->monitors()->sync(array_map('intval', $this->monitor_ids));
-        Monitor::query()->whereIn('id', $previous->merge($this->monitor_ids)->unique())->get()->each->notify();
+        $selected = $manageable->intersect(array_map('intval', $this->monitor_ids));
+        $slide->monitors()->sync($previous->diff($manageable)->merge($selected)->unique()->values()->all());
+        Monitor::query()->whereIn('id', $previous->merge($selected)->unique())->get()->each->notify();
 
         Flux::modal('slide-form')->close();
         Flux::toast(text: __('„:name“ gespeichert.', ['name' => $slide->name]), variant: 'success');
@@ -163,7 +173,7 @@ new #[Title('Bilder und Videos')] class extends Component {
 
     public function removeSource(int $id): void
     {
-        $source = SlideSource::query()->where('slide_id', $this->editingId)->findOrFail($id);
+        $source = SlideSource::query()->where('slide_id', $this->editing?->id ?? abort(404))->findOrFail($id);
 
         if ($source->slide->sources()->count() <= 1) {
             $this->addError('files', __('Die letzte Datei kann nicht entfernt werden. Bitte zuerst eine andere hochladen oder die Folie löschen.'));
@@ -178,13 +188,13 @@ new #[Title('Bilder und Videos')] class extends Component {
 
     public function toggle(int $id): void
     {
-        $slide = Slide::findOrFail($id);
+        $slide = Slide::manageableBy($this->user())->findOrFail($id);
         $slide->update(['is_enabled' => ! $slide->is_enabled]);
     }
 
     public function delete(int $id): void
     {
-        $slide = Slide::findOrFail($id);
+        $slide = Slide::manageableBy($this->user())->findOrFail($id);
         $slide->notifyMonitors();
         $slide->delete();
 
@@ -225,7 +235,9 @@ new #[Title('Bilder und Videos')] class extends Component {
             <flux:subheading>{{ __('Folien mit eigenen Bildern oder Videos für die Monitore, auf Wunsch nur zu bestimmten Zeiten.') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Folie') }}</flux:button>
+        @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Folie') }}</flux:button>
+        @endif
     </div>
 
     <flux:table>
@@ -379,9 +391,11 @@ new #[Title('Bilder und Videos')] class extends Component {
                 <flux:input wire:model="end_time" type="time" :label="__('Bis')" />
             </div>
 
+            @include('partials.admin.oidc-groups')
+
             <flux:separator :text="__('Monitore')" />
 
-            @php($monitors = Monitor::query()->orderBy('name')->get(['id', 'name']))
+            @php($monitors = Monitor::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name']))
             @if ($monitors->isEmpty())
                 <flux:text size="sm">{{ __('Noch keine Monitore angelegt.') }}</flux:text>
             @else

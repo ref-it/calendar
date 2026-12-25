@@ -112,3 +112,12 @@ test('no remember-me cookie is set at login', function () {
     expect(collect($response->headers->getCookies())->map->getName())
         ->not->toContain(Auth::guard('web')->getRecallerName());
 });
+
+test('the groups of the user are updated at every login', function () {
+    $user = User::factory()->create(['oidc_sub' => 'abc-123', 'oidc_groups' => ['alt']]);
+    fakeIdentity(['groups' => ['bar', ' technik ', 'bar']]);
+
+    $this->get('/auth/oidc/callback')->assertRedirect(route('dashboard', absolute: false));
+
+    expect($user->fresh()->oidc_groups)->toBe(['bar', 'technik']);
+});

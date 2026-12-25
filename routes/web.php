@@ -32,17 +32,21 @@ Route::get('{legal}', LegalPageController::class)
 */
 Route::middleware('auth')->prefix('admin')->group(function () {
     Route::livewire('/', 'pages::admin.dashboard')->name('dashboard');
-    Route::livewire('groups', 'pages::admin.groups')->name('admin.groups');
-    Route::livewire('locations', 'pages::admin.locations')->name('admin.locations');
     Route::livewire('events', 'pages::admin.events')->name('admin.events');
-    Route::livewire('tags', 'pages::admin.tags')->name('admin.tags');
     Route::livewire('embed', 'pages::admin.embed')->name('admin.embed');
-    Route::livewire('legal', 'pages::admin.legal')->name('admin.legal');
     Route::livewire('monitors', 'pages::admin.monitors')->name('admin.monitors');
     Route::livewire('slides', 'pages::admin.slides')->name('admin.slides');
-    Route::livewire('canteens', 'pages::admin.canteens')->name('admin.canteens');
     Route::livewire('menus', 'pages::admin.menus')->name('admin.menus');
-    Route::livewire('monitor-icons', 'pages::admin.monitor-icons')->name('admin.monitor-icons');
+
+    // nur für Admins, alle anderen verwalten, was mit ihren OIDC-Gruppen verknüpft ist
+    Route::middleware('can:admin')->group(function () {
+        Route::livewire('groups', 'pages::admin.groups')->name('admin.groups');
+        Route::livewire('locations', 'pages::admin.locations')->name('admin.locations');
+        Route::livewire('tags', 'pages::admin.tags')->name('admin.tags');
+        Route::livewire('legal', 'pages::admin.legal')->name('admin.legal');
+        Route::livewire('canteens', 'pages::admin.canteens')->name('admin.canteens');
+        Route::livewire('monitor-icons', 'pages::admin.monitor-icons')->name('admin.monitor-icons');
+    });
 });
 
 require __DIR__.'/auth.php';

@@ -16,6 +16,7 @@ self:
         clientId = "kalender";
         clientSecretFile = pkgs.writeText "oidc-secret" ''geheim"$\x'';
         allowedGroups = [ "kalender-admins" ];
+        adminGroups = [ "kalender-admins" ];
       };
       settings.APP_NAME = "Testkalender";
     };

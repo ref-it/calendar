@@ -98,15 +98,19 @@ class OidcController extends Controller
         /** @var list<string> $allowed */
         $allowed = config('calendar.auth.oidc.allowed_groups');
 
-        if ($allowed === []) {
-            return true;
-        }
+        return $allowed === [] || array_intersect($allowed, $this->groups($identity)) !== [];
+    }
 
+    /**
+     * @return list<string>
+     */
+    private function groups(SocialiteUser $identity): array
+    {
         $raw = method_exists($identity, 'getRaw') ? $identity->getRaw() : [];
         $groups = data_get($raw, config('calendar.auth.oidc.groups_claim'), []);
         $groups = is_array($groups) ? $groups : explode(',', (string) $groups);
 
-        return array_intersect($allowed, array_map('strval', $groups)) !== [];
+        return array_values(array_unique(array_filter(array_map(fn ($group) => trim((string) $group), $groups), fn ($group) => $group !== '')));
     }
 
     private function resolveUser(SocialiteUser $identity): ?User
@@ -131,6 +135,7 @@ class OidcController extends Controller
             'name' => $name,
             'email' => $email ?: $user->email,
             'last_login_at' => now(),
+            'oidc_groups' => $this->groups($identity),
         ])->save();
 
         return $user;

@@ -52,6 +52,7 @@ let
     OIDC_CLIENT_ID = cfg.oidc.clientId;
     OIDC_REDIRECT_URI = "${cfg.appUrl}/auth/oidc/callback";
     OIDC_ALLOWED_GROUPS = cfg.oidc.allowedGroups;
+    OIDC_ADMIN_GROUPS = cfg.oidc.adminGroups;
     OIDC_GROUPS_CLAIM = cfg.oidc.groupsClaim;
     OIDC_CREATE_USERS = cfg.oidc.createUsers;
     MONITOR_MEDIA_MAX_SIZE = cfg.monitors.maxUploadSize * 1024;
@@ -228,6 +229,13 @@ in
         default = [ ];
         example = [ "kalender-admins" ];
         description = "Only members of these groups may access the admin backend. Empty = every account at the identity provider.";
+      };
+
+      adminGroups = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        example = [ "kalender-admins" ];
+        description = "Members of these groups manage everything; all others only what is linked to one of their groups. Empty = every user is an admin.";
       };
 
       groupsClaim = mkOption {

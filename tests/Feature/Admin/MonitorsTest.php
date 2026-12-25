@@ -221,3 +221,18 @@ test('switching the language replaces untouched default messages', function () {
     expect(Monitor::sole()->closedMessages())->toBe(Monitor::defaultClosedMessages('en'))
         ->and(Monitor::defaultClosedMessages('en'))->not->toBe(Monitor::defaultClosedMessages('de'));
 });
+
+test('unknown languages never reach the translation loader', function () {
+    Livewire::test('pages::admin.monitors')
+        ->call('create')
+        ->set('locale', '../../storage')
+        ->set('locale', 'en')
+        ->assertSet('closed_messages', implode("\n", Monitor::defaultClosedMessages('en')))
+        ->set('locale', '../../storage')
+        ->set('name', 'Bar')
+        ->call('save')
+        ->assertHasErrors(['locale']);
+
+    expect(Monitor::supportedLocale('../../storage'))->toBe('de')
+        ->and(Monitor::defaultClosedMessages('../../storage'))->toBe(Monitor::defaultClosedMessages('de'));
+});

@@ -16,7 +16,7 @@ class MonitorController extends Controller
 {
     public function show(Monitor $monitor): View
     {
-        App::setLocale($monitor->locale);
+        App::setLocale(Monitor::supportedLocale($monitor->locale));
 
         return view('monitor', [
             'monitor' => $monitor,

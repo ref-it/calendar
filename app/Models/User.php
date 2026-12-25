@@ -9,7 +9,10 @@ use Illuminate\Support\Str;
 
 /**
  * Benutzer des Admin-Backends. Die Anmeldung erfolgt ausschließlich per
- * OpenID Connect; Name und E-Mail werden bei jedem Login vom IdP übernommen.
+ * OpenID Connect; Name, E-Mail und Gruppen werden bei jedem Login vom IdP
+ * übernommen.
+ *
+ * @property list<string>|null $oidc_groups
  */
 class User extends Authenticatable
 {
@@ -22,6 +25,7 @@ class User extends Authenticatable
         'name',
         'email',
         'last_login_at',
+        'oidc_groups',
     ];
 
     /** @var list<string> */
@@ -36,7 +40,26 @@ class User extends Authenticatable
     {
         return [
             'last_login_at' => 'datetime',
+            'oidc_groups' => 'array',
         ];
+    }
+
+    /**
+     * Gruppen beim Identity Provider, Stand der letzten Anmeldung.
+     *
+     * @return list<string>
+     */
+    public function oidcGroups(): array
+    {
+        return array_map('strval', $this->oidc_groups ?? []);
+    }
+
+    public function isAdmin(): bool
+    {
+        /** @var list<string> $admins */
+        $admins = config('calendar.auth.oidc.admin_groups');
+
+        return $admins === [] || array_intersect($admins, $this->oidcGroups()) !== [];
     }
 
     public function getAuthPassword(): string

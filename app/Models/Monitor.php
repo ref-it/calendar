@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Events\MonitorUpdated;
+use App\Models\Concerns\HasOidcGroups;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,8 @@ use Illuminate\Support\Str;
  */
 class Monitor extends Model
 {
+    use HasOidcGroups;
+
     public const SLIDES = [
         'events' => 'Einzelne Termine',
         'weather' => 'Wetter der nächsten Stunden',
@@ -128,7 +131,12 @@ class Monitor extends Model
     public static function defaultClosedMessages(string $locale): array
     {
         /** @var list<string> */
-        return trans('monitor.closed_messages', [], $locale);
+        return trans('monitor.closed_messages', [], self::supportedLocale($locale));
+    }
+
+    public static function supportedLocale(string $locale): string
+    {
+        return array_key_exists($locale, self::LOCALES) ? $locale : 'de';
     }
 
     /**
@@ -137,7 +145,7 @@ class Monitor extends Model
     public function translations(): array
     {
         /** @var array<string, mixed> $lines */
-        $lines = trans('monitor', [], $this->locale);
+        $lines = trans('monitor', [], self::supportedLocale($this->locale));
 
         return array_filter($lines, 'is_string');
     }

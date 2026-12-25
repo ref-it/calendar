@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Canteen;
 use App\Models\Group;
 use App\Models\Location;
@@ -15,6 +16,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Monitore')] class extends Component {
+    use AssignsOidcGroups;
+
     public ?int $editingId = null;
 
     public string $name = '';
@@ -50,7 +53,7 @@ new #[Title('Monitore')] class extends Component {
     #[Computed]
     public function monitors(): Collection
     {
-        return Monitor::query()->orderBy('name')->get();
+        return Monitor::query()->manageableBy($this->user())->orderBy('name')->get();
     }
 
     /**
@@ -71,6 +74,7 @@ new #[Title('Monitore')] class extends Component {
     public function create(): void
     {
         $this->resetForm();
+        $this->fillOidcGroups(null, exists: false);
         $this->closed_messages = implode("\n", Monitor::defaultClosedMessages($this->locale));
         Flux::modal('monitor-form')->show();
     }
@@ -78,9 +82,10 @@ new #[Title('Monitore')] class extends Component {
     public function edit(int $id): void
     {
         $this->resetForm();
-        $monitor = Monitor::with(['canteens', 'mediaSlides'])->findOrFail($id);
+        $monitor = Monitor::manageableBy($this->user())->with(['canteens', 'mediaSlides'])->findOrFail($id);
 
         $this->editingId = $monitor->id;
+        $this->fillOidcGroups($monitor->oidc_groups, exists: true);
         $this->name = $monitor->name;
         $this->slides = $monitor->slides;
         $this->slide_duration = $monitor->slide_duration;
@@ -104,7 +109,7 @@ new #[Title('Monitore')] class extends Component {
 
     public function updatingLocale(string $locale): void
     {
-        if ($this->closed_messages === implode("\n", Monitor::defaultClosedMessages($this->locale)) && array_key_exists($locale, Monitor::LOCALES)) {
+        if (array_key_exists($locale, Monitor::LOCALES) && $this->closed_messages === implode("\n", Monitor::defaultClosedMessages($this->locale))) {
             $this->closed_messages = implode("\n", Monitor::defaultClosedMessages($locale));
         }
     }
@@ -126,6 +131,7 @@ new #[Title('Monitore')] class extends Component {
     protected function rules(): array
     {
         return [
+            ...$this->oidcGroupRules(),
             'name' => ['required', 'string', 'max:255'],
             'slides' => ['array', 'min:1'],
             'slides.*' => [Rule::in(array_keys(Monitor::SLIDES))],
@@ -154,6 +160,8 @@ new #[Title('Monitore')] class extends Component {
     {
         return [
             'name' => 'Name',
+            'oidc_groups' => 'OIDC-Gruppen',
+            'oidc_group_choices' => 'Verwaltet von',
             'slides' => 'Inhalte',
             'slide_duration' => 'Anzeigedauer',
             'event_days' => 'Zeitraum',
@@ -168,9 +176,10 @@ new #[Title('Monitore')] class extends Component {
 
         $ids = fn (array $values) => $values === [] ? null : array_map('intval', $values);
 
-        $monitor = $this->editingId ? Monitor::findOrFail($this->editingId) : new Monitor;
+        $monitor = $this->editingId ? Monitor::manageableBy($this->user())->findOrFail($this->editingId) : new Monitor;
         $monitor->fill([
             'name' => $this->name,
+            'oidc_groups' => $this->resolveOidcGroups($monitor->oidc_groups),
             'slides' => array_values($this->slides),
             'slide_duration' => $this->slide_duration,
             'theme' => $this->theme,
@@ -189,7 +198,9 @@ new #[Title('Monitore')] class extends Component {
         $monitor->token ??= Monitor::newToken();
         $monitor->saveQuietly();
         $monitor->canteens()->sync(array_map('intval', $this->canteen_ids));
-        $monitor->mediaSlides()->sync(array_map('intval', $this->media_ids));
+        $manageable = Slide::manageableBy($this->user())->pluck('id');
+        $monitor->mediaSlides()->sync($monitor->mediaSlides()->pluck('slides.id')->diff($manageable)
+            ->merge($manageable->intersect(array_map('intval', $this->media_ids)))->unique()->values()->all());
         $monitor->notify();
 
         Flux::modal('monitor-form')->close();
@@ -199,7 +210,7 @@ new #[Title('Monitore')] class extends Component {
 
     public function regenerate(int $id): void
     {
-        $monitor = Monitor::findOrFail($id);
+        $monitor = Monitor::manageableBy($this->user())->findOrFail($id);
         $monitor->notify();
         $monitor->token = Monitor::newToken();
         $monitor->saveQuietly();
@@ -210,7 +221,7 @@ new #[Title('Monitore')] class extends Component {
 
     public function delete(int $id): void
     {
-        $monitor = Monitor::findOrFail($id);
+        $monitor = Monitor::manageableBy($this->user())->findOrFail($id);
         $monitor->delete();
 
         Flux::modal('delete-monitor-'.$id)->close();
@@ -231,7 +242,9 @@ new #[Title('Monitore')] class extends Component {
             <flux:subheading>{{ __('Bildschirme mit wechselnden Folien: Termine, Wetter, Mensa, Bilder und Videos sowie Warnungen.') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neuer Monitor') }}</flux:button>
+        @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neuer Monitor') }}</flux:button>
+        @endif
     </div>
 
     <flux:table>
@@ -325,7 +338,7 @@ new #[Title('Monitore')] class extends Component {
             <flux:heading size="lg">{{ $editingId ? __('Monitor bearbeiten') : __('Neuer Monitor') }}</flux:heading>
 
             @if ($editingId)
-                <flux:input :value="\App\Models\Monitor::find($editingId)?->url()" readonly copyable :label="__('Adresse der Anzeige')"
+                <flux:input :value="\App\Models\Monitor::manageableBy(auth()->user())->find($editingId)?->url()" readonly copyable :label="__('Adresse der Anzeige')"
                     :description:trailing="__('Im Vollbild-Browser des Bildschirms öffnen. Wer die Adresse kennt, kann die Anzeige sehen.')" />
             @endif
 
@@ -344,6 +357,8 @@ new #[Title('Monitore')] class extends Component {
                 </flux:select>
                 <flux:input wire:model="slide_duration" type="number" min="3" max="300" :label="__('Anzeigedauer je Folie (Sekunden)')" />
             </div>
+
+            @include('partials.admin.oidc-groups')
 
             <flux:checkbox.group wire:model="slides" :label="__('Inhalte')">
                 <div class="grid gap-2 sm:grid-cols-2">
@@ -433,7 +448,12 @@ new #[Title('Monitore')] class extends Component {
 
             @php($canteens = Canteen::query()->orderBy('name')->get(['id', 'name']))
             @if ($canteens->isEmpty())
-                <flux:text size="sm">{{ __('Noch keine Mensen angelegt.') }} <flux:link :href="route('admin.canteens')" wire:navigate>{{ __('Mensen verwalten') }}</flux:link></flux:text>
+                <flux:text size="sm">
+                    {{ __('Noch keine Mensen angelegt.') }}
+                    @can('admin')
+                        <flux:link :href="route('admin.canteens')" wire:navigate>{{ __('Mensen verwalten') }}</flux:link>
+                    @endcan
+                </flux:text>
             @else
                 <flux:checkbox.group wire:model="canteen_ids">
                     <div class="grid gap-2 sm:grid-cols-2">
@@ -446,7 +466,7 @@ new #[Title('Monitore')] class extends Component {
 
             <flux:separator :text="__('Bilder und Videos')" />
 
-            @php($media = Slide::query()->orderBy('name')->get(['id', 'name', 'type']))
+            @php($media = Slide::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name', 'type']))
             @if ($media->isEmpty())
                 <flux:text size="sm">{{ __('Noch keine Bilder oder Videos hochgeladen.') }} <flux:link :href="route('admin.slides')" wire:navigate>{{ __('Bilder und Videos verwalten') }}</flux:link></flux:text>
             @else

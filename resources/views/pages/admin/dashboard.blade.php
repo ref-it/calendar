@@ -4,6 +4,7 @@ use App\Livewire\Concerns\SyncsGroups;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Location;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -19,6 +20,7 @@ new #[Title('Übersicht')] class extends Component {
     public function groups(): Collection
     {
         return Group::query()
+            ->manageableBy($this->user())
             ->withCount(['events as upcoming_count' => fn ($q) => $q->upcoming()])
             ->ordered()
             ->get();
@@ -33,9 +35,16 @@ new #[Title('Übersicht')] class extends Component {
         return [
             'groups' => Group::count(),
             'locations' => Location::count(),
-            'upcoming' => Event::upcoming()->count(),
+            'upcoming' => Event::manageableBy($this->user())->upcoming()->count(),
             'unmatched' => Event::upcoming()->whereNull('location_id')->whereNotNull('location_raw')->distinct()->count('location_raw'),
         ];
+    }
+
+    private function user(): User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : abort(403);
     }
 
     /**
@@ -44,7 +53,7 @@ new #[Title('Übersicht')] class extends Component {
     #[Computed]
     public function nextEvents(): Collection
     {
-        return Event::query()->upcoming()->with(['group', 'location'])->orderBy('starts_at')->limit(8)->get();
+        return Event::query()->manageableBy($this->user())->upcoming()->with(['group', 'location'])->orderBy('starts_at')->limit(8)->get();
     }
 }; ?>
 
@@ -55,18 +64,20 @@ new #[Title('Übersicht')] class extends Component {
             <flux:subheading>{{ __('Stand der Kalender und anstehende Termine') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="syncAll" icon="refresh-cw" wire:loading.attr="disabled" wire:target="syncAll">
-            {{ __('Alle synchronisieren') }}
-        </flux:button>
+        @can('admin')
+            <flux:button wire:click="syncAll" icon="refresh-cw" wire:loading.attr="disabled" wire:target="syncAll">
+                {{ __('Alle synchronisieren') }}
+            </flux:button>
+        @endcan
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach ([
-            ['label' => __('Gruppen'), 'value' => $this->stats['groups'], 'icon' => 'user-group', 'href' => route('admin.groups')],
-            ['label' => __('Orte'), 'value' => $this->stats['locations'], 'icon' => 'map-pin', 'href' => route('admin.locations')],
-            ['label' => __('Anstehende Termine'), 'value' => $this->stats['upcoming'], 'icon' => 'calendar-days', 'href' => route('admin.events')],
-            ['label' => __('Unbekannte Orte'), 'hint' => __('Ortsangaben ohne Zuordnung'), 'value' => $this->stats['unmatched'], 'icon' => 'question-mark-circle', 'href' => route('admin.locations')],
-        ] as $card)
+        @foreach (array_filter([
+            ['label' => __('Gruppen'), 'value' => $this->stats['groups'], 'icon' => 'user-group', 'href' => route('admin.groups'), 'admin' => true],
+            ['label' => __('Orte'), 'value' => $this->stats['locations'], 'icon' => 'map-pin', 'href' => route('admin.locations'), 'admin' => true],
+            ['label' => __('Anstehende Termine'), 'value' => $this->stats['upcoming'], 'icon' => 'calendar-days', 'href' => route('admin.events'), 'admin' => false],
+            ['label' => __('Unbekannte Orte'), 'hint' => __('Ortsangaben ohne Zuordnung'), 'value' => $this->stats['unmatched'], 'icon' => 'question-mark-circle', 'href' => route('admin.locations'), 'admin' => true],
+        ], fn (array $card) => ! $card['admin'] || auth()->user()->isAdmin()) as $card)
             <a href="{{ $card['href'] }}" wire:navigate class="block h-full" @isset($card['hint']) title="{{ $card['hint'] }}" @endisset>
                 <flux:card class="flex h-full items-center gap-4 transition hover:bg-zinc-50 dark:hover:bg-zinc-700/50">
                     <div class="rounded-lg bg-zinc-100 p-2 dark:bg-zinc-700">
@@ -110,10 +121,14 @@ new #[Title('Übersicht')] class extends Component {
                     @endif
                 </div>
             @empty
-                <flux:text>
-                    {{ __('Noch keine Gruppen angelegt.') }}
-                    <flux:link :href="route('admin.groups')" wire:navigate>{{ __('Gruppe anlegen') }}</flux:link>
-                </flux:text>
+                @can('admin')
+                    <flux:text>
+                        {{ __('Noch keine Gruppen angelegt.') }}
+                        <flux:link :href="route('admin.groups')" wire:navigate>{{ __('Gruppe anlegen') }}</flux:link>
+                    </flux:text>
+                @else
+                    <flux:text>{{ __('Mit keiner Ihrer Gruppen beim Identity Provider ist eine Gruppe verknüpft.') }}</flux:text>
+                @endcan
             @endforelse
         </flux:card>
 

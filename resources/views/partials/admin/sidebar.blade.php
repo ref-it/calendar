@@ -15,16 +15,18 @@
             {{ __('Termine') }}
         </flux:sidebar.item>
 
-        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Verwaltung') }}</div>
-        <flux:sidebar.item icon="users" :href="route('admin.groups')" :current="request()->routeIs('admin.groups')" wire:navigate>
-            {{ __('Gruppen') }}
-        </flux:sidebar.item>
-        <flux:sidebar.item icon="map-pin" :href="route('admin.locations')" :current="request()->routeIs('admin.locations')" wire:navigate>
-            {{ __('Orte') }}
-        </flux:sidebar.item>
-        <flux:sidebar.item icon="tags" :href="route('admin.tags')" :current="request()->routeIs('admin.tags')" wire:navigate>
-            {{ __('Tags') }}
-        </flux:sidebar.item>
+        @can('admin')
+            <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Verwaltung') }}</div>
+            <flux:sidebar.item icon="users" :href="route('admin.groups')" :current="request()->routeIs('admin.groups')" wire:navigate>
+                {{ __('Gruppen') }}
+            </flux:sidebar.item>
+            <flux:sidebar.item icon="map-pin" :href="route('admin.locations')" :current="request()->routeIs('admin.locations')" wire:navigate>
+                {{ __('Orte') }}
+            </flux:sidebar.item>
+            <flux:sidebar.item icon="tags" :href="route('admin.tags')" :current="request()->routeIs('admin.tags')" wire:navigate>
+                {{ __('Tags') }}
+            </flux:sidebar.item>
+        @endcan
 
         <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Monitore') }}</div>
         <flux:sidebar.item icon="monitor" :href="route('admin.monitors')" :current="request()->routeIs('admin.monitors')" wire:navigate>
@@ -33,22 +35,28 @@
         <flux:sidebar.item icon="images" :href="route('admin.slides')" :current="request()->routeIs('admin.slides')" wire:navigate>
             {{ __('Bilder und Videos') }}
         </flux:sidebar.item>
-        <flux:sidebar.item icon="utensils" :href="route('admin.canteens')" :current="request()->routeIs('admin.canteens')" wire:navigate>
-            {{ __('Mensen') }}
-        </flux:sidebar.item>
+        @can('admin')
+            <flux:sidebar.item icon="utensils" :href="route('admin.canteens')" :current="request()->routeIs('admin.canteens')" wire:navigate>
+                {{ __('Mensen') }}
+            </flux:sidebar.item>
+        @endcan
         <flux:sidebar.item icon="martini" :href="route('admin.menus')" :current="request()->routeIs('admin.menus')" wire:navigate>
             {{ __('Getränkekarten') }}
         </flux:sidebar.item>
-        <flux:sidebar.item icon="shapes" :href="route('admin.monitor-icons')" :current="request()->routeIs('admin.monitor-icons')" wire:navigate>
-            {{ __('Termin-Icons') }}
-        </flux:sidebar.item>
+        @can('admin')
+            <flux:sidebar.item icon="shapes" :href="route('admin.monitor-icons')" :current="request()->routeIs('admin.monitor-icons')" wire:navigate>
+                {{ __('Termin-Icons') }}
+            </flux:sidebar.item>
+        @endcan
 
         <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Veröffentlichung') }}</div>
         <flux:sidebar.item icon="code-xml" :href="route('admin.embed')" :current="request()->routeIs('admin.embed')" wire:navigate>
             {{ __('Einbetten') }}
         </flux:sidebar.item>
-        <flux:sidebar.item icon="scale" :href="route('admin.legal')" :current="request()->routeIs('admin.legal')" wire:navigate>
-            {{ __('Rechtliches') }}
-        </flux:sidebar.item>
+        @can('admin')
+            <flux:sidebar.item icon="scale" :href="route('admin.legal')" :current="request()->routeIs('admin.legal')" wire:navigate>
+                {{ __('Rechtliches') }}
+            </flux:sidebar.item>
+        @endcan
     </flux:sidebar.nav>
 </flux:sidebar>

@@ -57,6 +57,9 @@ return [
     |
     | oidc.allowed_groups  Nur Mitglieder dieser Gruppen dürfen sich anmelden
     |                      (kommagetrennt, leer = alle Benutzer des IdP)
+    | oidc.admin_groups    Mitglieder dieser Gruppen verwalten alles; alle anderen
+    |                      nur, was mit einer ihrer Gruppen verknüpft ist
+    |                      (kommagetrennt, leer = alle angemeldeten Benutzer)
     | oidc.groups_claim    Claim, der die Gruppen enthält
     | oidc.create_users    Unbekannte Benutzer beim ersten Login anlegen
     |
@@ -65,6 +68,7 @@ return [
     'auth' => [
         'oidc' => [
             'allowed_groups' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_ALLOWED_GROUPS', ''))))),
+            'admin_groups' => array_values(array_filter(array_map('trim', explode(',', (string) env('OIDC_ADMIN_GROUPS', ''))))),
             'groups_claim' => env('OIDC_GROUPS_CLAIM', 'groups'),
             'create_users' => (bool) env('OIDC_CREATE_USERS', true),
         ],

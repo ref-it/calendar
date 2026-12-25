@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
         if ($proxies !== []) {
             TrustProxies::at($proxies === ['*'] ? '*' : $proxies);
         }
+
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
 
         if (config('csp.enabled')) {
             Vite::useCspNonce(app('csp-nonce'));

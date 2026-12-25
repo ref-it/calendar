@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOidcGroups;
 use App\Models\Concerns\HasProfile;
 use Database\Factories\GroupFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +33,7 @@ class Group extends Model
     /** @use HasFactory<GroupFactory> */
     use HasFactory;
 
+    use HasOidcGroups;
     use HasProfile;
 
     protected $fillable = [

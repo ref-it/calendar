@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Livewire\Concerns\EditsProfile;
 use App\Livewire\Concerns\ReordersRecords;
 use App\Livewire\Concerns\SortsTable;
@@ -16,6 +17,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Gruppen')] class extends Component {
+    use AssignsOidcGroups;
     use EditsProfile;
     use ReordersRecords;
     use SortsTable;
@@ -82,6 +84,7 @@ new #[Title('Gruppen')] class extends Component {
         $this->caldav_url = (string) $group->caldav_url;
         $this->caldav_username = (string) $group->caldav_username;
         $this->is_public = $group->is_public;
+        $this->fillOidcGroups($group->oidc_groups, exists: true);
 
         Flux::modal('group-form')->show();
     }
@@ -101,6 +104,7 @@ new #[Title('Gruppen')] class extends Component {
             'caldav_username' => ['nullable', 'string', 'max:255'],
             'caldav_password' => ['nullable', 'string', 'max:255'],
             'is_public' => ['boolean'],
+            ...$this->oidcGroupRules(),
             ...$this->profileRules(),
         ];
     }
@@ -118,6 +122,7 @@ new #[Title('Gruppen')] class extends Component {
             'caldav_username' => 'Benutzername',
             'caldav_password' => 'App-Passwort',
             'url' => 'Website',
+            'oidc_groups' => 'OIDC-Gruppen',
             ...$this->profileAttributes(),
         ];
     }
@@ -138,6 +143,7 @@ new #[Title('Gruppen')] class extends Component {
         }
 
         $group = $this->editingId ? Group::findOrFail($this->editingId) : new Group;
+        $data['oidc_groups'] = $this->resolveOidcGroups($group->oidc_groups);
         $group->fill($data);
 
         if (! $group->exists) {
@@ -193,7 +199,7 @@ new #[Title('Gruppen')] class extends Component {
     private function resetForm(): void
     {
         $this->resetProfile();
-        $this->reset(['editingId', 'name', 'slug', 'description', 'url', 'color', 'caldav_url', 'caldav_username', 'caldav_password', 'is_public', 'testResult', 'testFailed']);
+        $this->reset(['editingId', 'name', 'slug', 'description', 'url', 'color', 'caldav_url', 'caldav_username', 'caldav_password', 'is_public', 'oidc_groups', 'oidc_group_choices', 'testResult', 'testFailed']);
         $this->resetValidation();
     }
 }; ?>
@@ -326,6 +332,8 @@ new #[Title('Gruppen')] class extends Component {
             <flux:input wire:model="slug" :label="__('Kurzname (URL)')" :placeholder="__('automatisch')" :description:trailing="__('Wird in Filter- und Einbettungs-Links verwendet.')" />
 
             <flux:switch wire:model="is_public" :label="__('Im öffentlichen Kalender anzeigen')" align="left" />
+
+            @include('partials.admin.oidc-groups', ['description' => __('Kommagetrennt. Mitglieder dieser Gruppen beim Identity Provider dürfen die Bar-Einstellungen der Termine verwalten und den Kalender synchronisieren.')])
 
             <flux:separator :text="__('Öffentliche Seite')" />
 

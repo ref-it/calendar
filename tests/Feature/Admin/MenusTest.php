@@ -102,3 +102,30 @@ test('deleting a menu removes it from events', function () {
 
     expect(Menu::count())->toBe(0)->and($event->menus()->count())->toBe(0);
 });
+
+test('menus have a limited number of well-formed products', function () {
+    $product = ['name' => 'Wasser', 'size' => '', 'price' => '1', 'size2' => '', 'price2' => '', 'special' => false, 'disabled' => false];
+
+    Livewire::test('pages::admin.menus')
+        ->call('create')
+        ->set('name', 'Zu lang')
+        ->set('products', array_fill(0, 101, $product))
+        ->call('save')
+        ->assertHasErrors(['products']);
+
+    Livewire::test('pages::admin.menus')
+        ->call('create')
+        ->set('name', 'Fremde Felder')
+        ->set('products', [['name' => 'Wasser', 'price' => '1', 'extra' => 'x']])
+        ->call('save')
+        ->assertHasErrors(['products.0']);
+
+    Livewire::test('pages::admin.menus')
+        ->call('create')
+        ->set('name', 'Unvollständig')
+        ->set('products', [['name' => 'Wasser', 'price' => '1']])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Menu::sole()->products)->toBe([['name' => 'Wasser', 'price' => '1']]);
+});

@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\Location;
 use App\Models\Monitor;
 use App\Models\Tag;
+use App\Models\User;
 use Flux\Flux;
 use Illuminate\Support\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -72,13 +73,13 @@ new #[Title('Termine')] class extends Component {
     public function happyHourEvent(): ?Event
     {
         return $this->happyHourEventId
-            ? Event::with(['happyHours' => fn ($q) => $q->orderBy('starts_at')])->find($this->happyHourEventId)
+            ? Event::manageableBy($this->user())->with(['happyHours' => fn ($q) => $q->orderBy('starts_at')])->find($this->happyHourEventId)
             : null;
     }
 
     public function manageHappyHours(int $eventId): void
     {
-        $event = Event::findOrFail($eventId);
+        $event = Event::manageableBy($this->user())->findOrFail($eventId);
         $this->happyHourEventId = $event->id;
         $this->lastRound = $event->last_round;
         $this->closing = $event->closing;
@@ -97,7 +98,9 @@ new #[Title('Termine')] class extends Component {
     {
         $event = $this->happyHourEvent ?? abort(404);
 
-        $event->menus()->sync(Menu::query()->whereIn('id', array_map('intval', $this->menuIds))->pluck('id'));
+        $manageable = Menu::manageableBy($this->user())->pluck('id');
+        $event->menus()->sync($event->menus()->pluck('menus.id')->diff($manageable)
+            ->merge($manageable->intersect(array_map('intval', $this->menuIds)))->unique()->values()->all());
         Monitor::notifyAll(Monitor::showing('menus'));
         unset($this->happyHourEvent);
     }
@@ -204,6 +207,13 @@ new #[Title('Termine')] class extends Component {
         $this->newHappyHour();
     }
 
+    private function user(): User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : abort(403);
+    }
+
     private function resetHappyHourForm(): void
     {
         $this->reset('happyHourId', 'deletingHappyHourId', 'drink', 'price', 'info', 'starts_at', 'ends_at');
@@ -217,6 +227,7 @@ new #[Title('Termine')] class extends Component {
     public function events(): LengthAwarePaginator
     {
         $query = Event::query()
+            ->manageableBy($this->user())
             ->with(['group', 'location', 'tags'])
             ->withCount(['happyHours', 'menus'])
             ->when($this->period === 'upcoming', fn ($q) => $q->upcoming())
@@ -253,7 +264,7 @@ new #[Title('Termine')] class extends Component {
     #[Computed]
     public function groups(): Collection
     {
-        return Group::ordered()->get(['id', 'name']);
+        return Group::manageableBy($this->user())->ordered()->get(['id', 'name']);
     }
 
     /** @return Collection<int, Location> */
@@ -410,7 +421,7 @@ new #[Title('Termine')] class extends Component {
 
                 <flux:separator :text="__('Getränkekarten')" />
 
-                @php($menus = Menu::query()->orderBy('name')->get(['id', 'name']))
+                @php($menus = Menu::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name']))
                 @if ($menus->isNotEmpty())
                     <flux:checkbox.group wire:model.live="menuIds" :description="$event->hasEndTime() ? __('Monitore zeigen die ausgewählten Karten, solange der Termin läuft.') : __('Nur für Termine mit Endzeit möglich.')">
                         <div class="grid gap-2 sm:grid-cols-2">

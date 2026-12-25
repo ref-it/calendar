@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Menu;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -8,6 +9,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Getränkekarten')] class extends Component {
+    use AssignsOidcGroups;
+
     public ?int $editingId = null;
 
     public string $name = '';
@@ -23,6 +26,7 @@ new #[Title('Getränkekarten')] class extends Component {
     public function menus(): Collection
     {
         return Menu::query()
+            ->manageableBy($this->user())
             ->withCount(['events as upcoming_events_count' => fn ($q) => $q->where('ends_at', '>', now())])
             ->orderBy('name')
             ->get();
@@ -31,6 +35,7 @@ new #[Title('Getränkekarten')] class extends Component {
     public function create(): void
     {
         $this->resetForm();
+        $this->fillOidcGroups(null, exists: false);
         $this->addProduct();
         Flux::modal('menu-form')->show();
     }
@@ -38,9 +43,10 @@ new #[Title('Getränkekarten')] class extends Component {
     public function edit(int $id): void
     {
         $this->resetForm();
-        $menu = Menu::findOrFail($id);
+        $menu = Menu::manageableBy($this->user())->findOrFail($id);
 
         $this->editingId = $menu->id;
+        $this->fillOidcGroups($menu->oidc_groups, exists: true);
         $this->name = $menu->name;
         $this->icon = (string) $menu->icon;
         $this->currency = $menu->currency;
@@ -82,10 +88,12 @@ new #[Title('Getränkekarten')] class extends Component {
         $this->icon = (string) preg_replace('/^(fa-solid\s+)?fa-/', '', trim($this->icon));
 
         $this->validate([
+            ...$this->oidcGroupRules(),
             'name' => ['required', 'string', 'max:255'],
             'icon' => ['nullable', 'string', 'max:64', 'regex:/^[a-z0-9-]+$/'],
             'currency' => ['required', 'string', 'max:5'],
-            'products' => ['array', 'min:1'],
+            'products' => ['array', 'min:1', 'max:100'],
+            'products.*' => ['array:name,size,price,size2,price2,special,disabled'],
             'products.*.name' => ['required', 'string', 'max:191'],
             'products.*.price' => ['required', 'string', 'max:20'],
             'products.*.size' => ['nullable', 'string', 'max:20'],
@@ -95,6 +103,8 @@ new #[Title('Getränkekarten')] class extends Component {
             'products.*.disabled' => ['boolean'],
         ], [], [
             'name' => 'Name',
+            'oidc_groups' => 'OIDC-Gruppen',
+            'oidc_group_choices' => 'Verwaltet von',
             'icon' => 'Icon',
             'currency' => 'Währung',
             'products' => 'Produkte',
@@ -105,19 +115,20 @@ new #[Title('Getränkekarten')] class extends Component {
             'products.*.size2' => 'zweite Größe',
         ]);
 
-        $menu = $this->editingId ? Menu::findOrFail($this->editingId) : new Menu;
+        $menu = $this->editingId ? Menu::manageableBy($this->user())->findOrFail($this->editingId) : new Menu;
         $menu->fill([
             'name' => $this->name,
+            'oidc_groups' => $this->resolveOidcGroups($menu->oidc_groups),
             'icon' => $this->icon ?: null,
             'currency' => trim($this->currency),
             'products' => array_map(fn (array $product) => array_filter([
                 'name' => trim($product['name']),
-                'size' => trim($product['size']),
+                'size' => trim((string) ($product['size'] ?? '')),
                 'price' => trim($product['price']),
-                'size2' => trim($product['size2']),
-                'price2' => trim($product['price2']),
-                'special' => (bool) $product['special'],
-                'disabled' => (bool) $product['disabled'],
+                'size2' => trim((string) ($product['size2'] ?? '')),
+                'price2' => trim((string) ($product['price2'] ?? '')),
+                'special' => (bool) ($product['special'] ?? false),
+                'disabled' => (bool) ($product['disabled'] ?? false),
             ], fn ($value) => $value !== '' && $value !== false), $this->products),
         ])->save();
 
@@ -128,7 +139,7 @@ new #[Title('Getränkekarten')] class extends Component {
 
     public function delete(int $id): void
     {
-        $menu = Menu::findOrFail($id);
+        $menu = Menu::manageableBy($this->user())->findOrFail($id);
         $menu->delete();
 
         Flux::modal('delete-menu-'.$id)->close();
@@ -153,7 +164,9 @@ new #[Title('Getränkekarten')] class extends Component {
             <flux:subheading>{{ __('Karten werden in den Bar-Einstellungen eines Termins ausgewählt. Monitore mit dem Inhalt „Getränkekarten“ zeigen sie, solange der Termin läuft.') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Karte') }}</flux:button>
+        @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Karte') }}</flux:button>
+        @endif
     </div>
 
     <flux:table>
@@ -238,13 +251,15 @@ new #[Title('Getränkekarten')] class extends Component {
                 <flux:input wire:model="currency" :label="__('Währung')" maxlength="5" required />
             </div>
 
+            @include('partials.admin.oidc-groups')
+
             <flux:separator :text="__('Produkte')" />
 
             <flux:error name="products" />
 
             <div class="space-y-3">
                 @foreach ($products as $index => $product)
-                    <div wire:key="product-{{ $index }}" @class(['space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-600', 'opacity-60' => $product['disabled']])>
+                    <div wire:key="product-{{ $index }}" @class(['space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-600', 'opacity-60' => $product['disabled'] ?? false])>
                         <div class="flex items-end gap-2">
                             <flux:input wire:model="products.{{ $index }}.name" :label="__('Produkt')" :placeholder="__('z. B. Mojito')" class="flex-1" required />
                             <flux:button size="sm" variant="ghost" icon="arrow-up" wire:click="moveProduct({{ $index }}, -1)" :disabled="$loop->first" :aria-label="__('Nach oben')" class="mb-1" />

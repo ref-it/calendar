@@ -55,10 +55,13 @@ Beim Identity Provider einen Client mit der Redirect-URI `https://<host>/auth/oi
 OIDC_BASE_URL=https://id.example.org/realms/main   # Issuer
 OIDC_CLIENT_ID=kalender
 OIDC_CLIENT_SECRET=...
-OIDC_ALLOWED_GROUPS=kalender-admins                 # optional, kommagetrennt
+OIDC_ALLOWED_GROUPS=kalender-admins,bar-team        # optional, kommagetrennt
+OIDC_ADMIN_GROUPS=kalender-admins                   # optional, kommagetrennt, leer = alle sind Admins
 OIDC_GROUPS_CLAIM=groups
 OIDC_CREATE_USERS=true                              # unbekannte Benutzer beim ersten Login anlegen
 ```
+
+Sind `OIDC_ADMIN_GROUPS` gesetzt, verwalten nur deren Mitglieder Gruppen, Orte, Tags, Mensen, Termin-Icons und rechtliche Texte. Alle anderen sehen nur Monitore, Bilder und Videos, Getränkekarten und Termine, die mit einer ihrer Gruppen beim Identity Provider verknüpft sind (Feld „OIDC-Gruppen“ bzw. „Verwaltet von“). Bei Terminen dürfen sie die Bar-Einstellungen ändern. Die Gruppen werden bei jeder Anmeldung übernommen.
 
 Außerdem beim Client eintragen:
 
@@ -98,7 +101,8 @@ Das Flake enthält Paket (`nix build`), Entwicklungsumgebung (`nix develop`, PHP
               baseUrl = "https://id.example.org/realms/main";
               clientId = "kalender";
               clientSecretFile = "/run/secrets/kalender-oidc";
-              allowedGroups = [ "kalender-admins" ];
+              allowedGroups = [ "kalender-admins" "bar-team" ];
+              adminGroups = [ "kalender-admins" ];
             };
             # theme = ./theme.css;
             # publicFiles."logo.svg" = ./logo.svg;

@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Group;
+use App\Models\User;
 use App\Services\CalDav\CalDavException;
 use App\Services\CalendarSync;
 use Flux\Flux;
@@ -11,7 +12,8 @@ trait SyncsGroups
 {
     public function syncGroup(int $groupId): void
     {
-        $group = Group::findOrFail($groupId);
+        $user = auth()->user();
+        $group = Group::manageableBy($user instanceof User ? $user : abort(403))->findOrFail($groupId);
 
         try {
             $count = app(CalendarSync::class)->sync($group);
@@ -27,6 +29,8 @@ trait SyncsGroups
 
     public function syncAll(): void
     {
+        $this->authorize('admin');
+
         $sync = app(CalendarSync::class);
         $ok = 0;
         $failed = [];

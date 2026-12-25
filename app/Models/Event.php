@@ -191,6 +191,16 @@ class Event extends Model
     }
 
     /**
+     * @param  Builder<Event>  $query
+     */
+    public function scopeManageableBy(Builder $query, User $user): void
+    {
+        if (! $user->isAdmin()) {
+            $query->whereHas('group', fn (Builder $q) => $q->manageableBy($user));
+        }
+    }
+
+    /**
      * Anstehende Termine öffentlicher Gruppen mit allem, was eine Liste braucht.
      *
      * @param  Builder<Event>  $query
