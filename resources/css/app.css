@@ -299,6 +299,7 @@ select:focus[data-flux-control] {
 
 .fc .fc-list-event:focus {
     outline: none;
+    box-shadow: none;
 }
 
 .fc .fc-list-event:focus-visible {
