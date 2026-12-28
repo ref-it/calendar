@@ -1,8 +1,10 @@
-import { Calendar } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import listPlugin from '@fullcalendar/list';
-import deLocale from '@fullcalendar/core/locales/de';
+import { Calendar } from 'fullcalendar';
+import dayGridPlugin from 'fullcalendar/daygrid';
+import timeGridPlugin from 'fullcalendar/timegrid';
+import listPlugin from 'fullcalendar/list';
+import deLocale from 'fullcalendar/locales/de';
+import calendarTheme from './calendar-theme';
+import { svgIcon } from './icons';
 // MapLibre wird erst geladen, wenn eine Karte angezeigt wird.
 let mapLib = null;
 const loadMap = async () => (mapLib ??= await import('./map'));
@@ -11,13 +13,13 @@ import { component } from './alpine';
 
 const FILTER_KEYS = ['groups', 'locations', 'tags', 'q'];
 const UPCOMING_STEP = 14;
-const VIEW_HINTS = { Tag: 'Tagesansicht', Woche: 'Wochenansicht', Monat: 'Monatsansicht', Liste: 'Listenansicht' };
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
     weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const clockTime = ({ array: [, , , hour, minute] }) => [hour, minute].map((part) => String(part).padStart(2, '0')).join(':');
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -50,46 +52,13 @@ function node(tag, attrs = {}, ...children) {
  * und Tags, jeweils mit Icon. Ort und Gruppe verlinken auf ihre Seiten, Tags auf
  * den nach ihnen gefilterten Kalender.
  */
-const META_ICONS = {
-    // Lucide: map-pin, users, tags
-    Wo: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
-    Wer: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
-    Was: '<path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>',
-};
-
-const ICONS = {
-    ...META_ICONS,
-    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-    chevron: '<path d="m6 9 6 6 6-6"/>',
-    // Lucide: map-pin-house (Adresse)
-    address: '<path d="M15 22a1 1 0 0 1-1-1v-4a1 1 0 0 1 .445-.832l3-2a1 1 0 0 1 1.11 0l3 2A1 1 0 0 1 22 17v4a1 1 0 0 1-1 1z"/><path d="M18 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 .601.2"/><path d="M18 22v-3"/><circle cx="10" cy="10" r="3"/>',
-    // Lucide: text
-    text: '<path d="M15 18H3"/><path d="M17 6H3"/><path d="M21 12H3"/>',
-};
-
-/** Lucide-Icon als SVG-Element (Pfade aus ICONS, nur feste Zeichenketten) */
-function svgIcon(name, className = 'mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500') {
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    for (const [key, value] of Object.entries({
-        viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: className,
-    })) {
-        icon.setAttribute(key, value);
-    }
-    icon.innerHTML = ICONS[name];
-
-    return icon;
-}
-
-const metaIcon = (label) => svgIcon(label);
-
-function listEventContent(event, config) {
+function listEventContent(event, config, expanded) {
     const props = event.extendedProps;
     const anchor = (href, text) => {
         if (!href) {
             return text;
         }
-        const attrs = { href, class: 'fc-list-meta-link transition-colors hover:text-accent-content' };
+        const attrs = { href, class: 'calendar-meta-link transition-colors hover:text-accent-content' };
         if (config.embed) {
             Object.assign(attrs, { target: '_blank', rel: 'noopener' });
         }
@@ -106,14 +75,14 @@ function listEventContent(event, config) {
 
     const meta = [];
     const where = props.location ? anchor(props.location.page, props.location.name) : props.locationRaw;
-    if (where) meta.push(['Wo', [where]]);
-    if (props.group) meta.push(['Wer', [anchor(props.group.page, props.group.name)]]);
-    if (props.tags?.length) meta.push(['Was', props.tags.map((tag) => anchor(filtered('tags', tag.slug), tag.name))]);
+    if (where) meta.push(['Wo', 'mapPin', [where]]);
+    if (props.group) meta.push(['Wer', 'users', [anchor(props.group.page, props.group.name)]]);
+    if (props.tags?.length) meta.push(['Was', 'tags', props.tags.map((tag) => anchor(filtered('tags', tag.slug), tag.name))]);
 
     const line = node('div', { class: 'flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-zinc-600 dark:text-zinc-300' });
-    meta.forEach(([label, values]) => {
+    meta.forEach(([label, icon, values]) => {
         const item = node('span', { class: 'inline-flex items-start gap-1.5' },
-            metaIcon(label),
+            svgIcon(icon),
             node('span', { class: 'sr-only' }, `${label}: `),
         );
         const text = node('span');
@@ -122,31 +91,30 @@ function listEventContent(event, config) {
         line.append(item);
     });
 
+    const title = node('button', { type: 'button', class: 'group flex w-full cursor-pointer items-center justify-between gap-3 text-left font-semibold text-zinc-900 outline-none dark:text-white' },
+        props.cancelled
+            ? node('span', { class: 'flex min-w-0 flex-wrap items-center gap-2' },
+                node('span', { class: 'min-w-0 line-through decoration-1' }, event.title), cancelledBadge())
+            : node('span', { class: 'min-w-0' }, event.title));
+    const content = node('div', { class: 'min-w-0 grow space-y-0.5 [overflow-wrap:anywhere] hyphens-auto', 'data-event-id': event.id }, title, meta.length ? line : null);
+
     // In der Einbettung klappen die Details unter dem Termin auf (statt Modal)
-    const inline = config.embed;
-    const heading = props.cancelled
-        ? node('span', { class: 'flex flex-wrap items-center gap-2' },
-            node('span', { class: 'line-through decoration-1' }, event.title), cancelledBadge())
-        : event.title;
-    const title = node('div', { class: 'font-semibold text-zinc-900 dark:text-white' }, heading);
-    if (inline) {
-        // Pfeil rechts zeigt, dass sich der Termin aufklappen lässt
-        title.classList.add('flex', 'items-center', 'justify-between', 'gap-3');
-        title.append(svgIcon('chevron', `size-4 shrink-0 text-zinc-400 transition-transform dark:text-zinc-500 ${props.expanded ? 'rotate-180' : ''}`));
+    if (config.embed) {
+        title.append(svgIcon('chevronDown', 'size-4 shrink-0 text-zinc-400 transition-transform group-aria-expanded:rotate-180 dark:text-zinc-500'));
+        content.append(inlineDetails(event));
+        setExpanded(content, expanded);
     }
 
-    return {
-        domNodes: [node('div', { class: 'space-y-0.5' },
-            title,
-            meta.length ? line : null,
-            inline && props.expanded ? inlineDetails(event) : null,
-        )],
-    };
+    return content;
+}
+
+function setExpanded(content, expanded) {
+    content.firstElementChild.setAttribute('aria-expanded', String(expanded));
+    content.lastElementChild.hidden = !expanded;
 }
 
 /** Kennzeichnung abgesagter Termine (Text, nicht nur Durchstreichen) */
 const cancelledBadge = () => node('span', { class: 'inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/20 dark:text-red-300' }, 'Abgesagt');
-
 
 /**
  * Aufgeklappte Details eines Termins in der Einbettung: Zeitraum, Adresse und
@@ -157,9 +125,9 @@ function inlineDetails(event) {
     const row = (icon, ...content) => node('div', { class: 'flex items-start gap-2.5' },
         svgIcon(icon), node('div', { class: 'min-w-0' }, ...content));
 
-    return node('div', { class: 'fc-inline-details mt-3 cursor-auto space-y-3 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
+    return node('div', { class: 'mt-3 cursor-auto space-y-3 max-sm:-ms-26.5 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
         row('clock', formatRange(event.start, event.end, event.allDay)),
-        props.location?.address ? row('address', props.location.address) : null,
+        props.location?.address ? row('mapPinHouse', props.location.address) : null,
         props.description ? row('text', node('div', { class: 'whitespace-pre-line' }, props.description)) : null,
     );
 }
@@ -188,22 +156,6 @@ function endOf(event) {
     const start = new Date(event.start);
 
     return event.allDay ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) : start;
-}
-
-/**
- * Versatz der aufgeklappten Details bis zum Anfang der Zeile (Text der Uhrzeit).
- * Auf schmalen Bildschirmen beginnen die Details dort (app.css), statt nur die
- * schmale Titelspalte zu nutzen. Die Breite der Zeitspalte hängt vom Inhalt ab.
- */
-function alignInlineDetails(row) {
-    const details = row?.querySelector('.fc-inline-details');
-    const first = row?.firstElementChild;
-    if (!details || !first) {
-        return;
-    }
-    const start = first.getBoundingClientRect().left + (parseFloat(getComputedStyle(first).paddingLeft) || 0);
-    const offset = Math.max(0, details.getBoundingClientRect().left - start);
-    details.style.setProperty('--details-offset', `${offset}px`);
 }
 
 /**
@@ -307,6 +259,7 @@ function withEventDetails(config, data) {
 }
 
 component('calendarView', (config) => withEventDetails(config, {
+    expanded: new Set(),
     filters: {
         groups: [...(config.groups ?? [])],
         locations: [...(config.locations ?? [])],
@@ -358,45 +311,60 @@ component('calendarView', (config) => withEventDetails(config, {
         }
 
         this.calendar = new Calendar(this.$refs.calendar, {
-            plugins: [dayGridPlugin, timeGridPlugin, listPlugin],
+            plugins: [calendarTheme, dayGridPlugin, timeGridPlugin, listPlugin],
             locale: deLocale,
             initialView: view || 'dayGridMonth',
             headerToolbar: config.header === false || upcoming ? false : {
-                left: 'prev,next today',
+                start: 'prev,next today',
                 center: 'title',
-                right: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
+                end: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
             },
-            buttonText: { listMonth: 'Liste' },
-            // FullCalendars deutsche Übersetzung macht aus „Liste“ „Listeesansicht“
-            viewHint: (text) => VIEW_HINTS[text] ?? `Ansicht ${text}`,
-            // Pfeile der Blätter-Knöpfe sind Schmuck (Name kommt aus dem Titel des Knopfs)
+            buttons: { listMonth: { text: 'Liste', hint: 'Listenansicht' } },
             datesSet: () => {
-                this.hideToolbarIcons();
                 this.overviewFitted = false;
                 setTimeout(() => this.loading || this.renderOverview(true));
             },
             views: {
+                timeGridWeek: {
+                    titleFormat: { day: 'numeric', month: 'short', year: 'numeric' },
+                    dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric', omitCommas: true },
+                },
+                listMonth: { listItemEventTimeClass: 'w-18 sm:w-26' },
+                listDay: { listItemEventTimeClass: 'w-18 sm:w-26' },
                 listUpcoming: {
                     type: 'list',
+                    listItemEventTimeClass: 'w-18',
                     visibleRange: () => this.upcomingRange(),
                     noEventsText: 'Keine anstehenden Termine',
                     displayEventEnd: false,
                 },
                 list: {
                     listDayFormat: { weekday: 'long', day: 'numeric', month: 'long' },
-                    listDaySideFormat: { year: 'numeric' },
-                    eventContent: (arg) => listEventContent(arg.event, config),
+                    listDayAltFormat: { year: 'numeric' },
+                    eventInteractive: false,
+                    eventContent: ({ event, timeText, timeClass }) => ({
+                        domNodes: [
+                            node('div', { class: timeClass }, timeText),
+                            listEventContent(event, config, this.expanded.has(event.id)),
+                        ],
+                    }),
                 },
             },
             height: 'auto',
             firstDay: 1,
             nowIndicator: true,
+            slotEventOverlap: false,
             dayMaxEvents: 4,
-            // Datum als Link zur Tagesansicht, nicht in der Einbettung
+            // Datum als Link zur Tagesliste, nicht in der Einbettung
             navLinks: !config.embed,
-            eventTimeFormat: { hour: '2-digit', minute: '2-digit' },
+            navLinkDayClick: 'listDay',
+            navLinkWeekClick: 'timeGridWeek',
+            weekNumbers: true,
+            weekNumberFormat: { week: 'short' },
+            eventTimeFormat: ({ start, end }) => [start, end].filter(Boolean).map(clockTime).join('–'),
             noEventsText: 'Keine Termine in diesem Zeitraum',
             events: (info, success, failure) => this.fetchEvents(info).then(success, failure),
+            eventDataTransform: ({ backgroundColor, ...event }) => ({ ...event, color: backgroundColor }),
             loading: (state) => (this.loading = state),
             eventClick: (info) => {
                 info.jsEvent.preventDefault();
@@ -404,22 +372,6 @@ component('calendarView', (config) => withEventDetails(config, {
                 this.activate(info.event, info.view);
             },
             eventDidMount: (info) => {
-                // Listenzeilen per Tastatur bedienbar (Enter/Leertaste)
-                if (info.view.type.startsWith('list')) {
-                    info.el.tabIndex = 0;
-                    info.el.dataset.eventId = info.event.id;
-                    if (config.embed) {
-                        info.el.setAttribute('aria-expanded', String(!!info.event.extendedProps.expanded));
-                        alignInlineDetails(info.el);
-                    }
-                    info.el.addEventListener('keydown', (event) => {
-                        if (event.target === info.el && (event.key === 'Enter' || event.key === ' ')) {
-                            event.preventDefault();
-                            // info.event ist nach dem Neuzeichnen veraltet
-                            this.activate(this.calendar.getEventById(info.event.id) ?? info.event, info.view, true);
-                        }
-                    });
-                }
                 const location = info.event.extendedProps.location?.name ?? info.event.extendedProps.locationRaw;
                 const cancelled = info.event.extendedProps.cancelled ? 'Abgesagt: ' : '';
                 info.el.setAttribute('title', cancelled + [info.event.title, location].filter(Boolean).join(' – '));
@@ -429,13 +381,12 @@ component('calendarView', (config) => withEventDetails(config, {
         // Links in Listenzeilen (Ort, Gruppe, Tags) normal öffnen.
         // FullCalendar würde sonst den ersten Link der Zeile aufrufen.
         this.$refs.calendar.addEventListener('click', (event) => {
-            if (event.target.closest('.fc-list-meta-link')) {
+            if (event.target.closest('.calendar-meta-link')) {
                 event.stopPropagation();
             }
         }, true);
 
         this.calendar.render();
-        this.hideToolbarIcons();
         this.$watch('mode', (mode) => {
             this.showMode(mode);
             if (config.livewire) {
@@ -534,32 +485,22 @@ component('calendarView', (config) => withEventDetails(config, {
         this.refetch();
     },
 
-    hideToolbarIcons() {
-        this.$refs.calendar.querySelectorAll('.fc-icon[role="img"]').forEach((icon) => icon.setAttribute('aria-hidden', 'true'));
-    },
-
     /**
      * Termin anzeigen: in Listen der Einbettung aufklappen, sonst Modal. Ein
      * Modal läge in hohen iframes (automatische Höhe) oft außerhalb des
      * sichtbaren Bereichs.
      */
-    activate(event, view, keyboard = false) {
+    activate(event, view) {
         if (!(config.embed && view.type.startsWith('list'))) {
             this.open(event);
 
             return;
         }
 
-        event.setExtendedProp('expanded', !event.extendedProps.expanded);
-        // FullCalendar zeichnet die Zeile neu: Zustand setzen, Fokus behalten
-        this.$nextTick(() => {
-            const row = this.calendar.el.querySelector(`[data-event-id="${CSS.escape(event.id)}"]`);
-            row?.setAttribute('aria-expanded', String(!!event.extendedProps.expanded));
-            alignInlineDetails(row);
-            if (keyboard) {
-                row?.focus();
-            }
-        });
+        const expanded = !this.expanded.has(event.id);
+        this.expanded[expanded ? 'add' : 'delete'](event.id);
+        this.$refs.calendar.querySelectorAll(`[data-event-id="${CSS.escape(event.id)}"]`)
+            .forEach((content) => setExpanded(content, expanded));
     },
 
     open(event) {
@@ -569,9 +510,6 @@ component('calendarView', (config) => withEventDetails(config, {
 
     // Kartenansicht: alle Orte mit Terminen im angezeigten Zeitraum
     async showMode(mode) {
-        if (mode === 'calendar') {
-            this.$nextTick(() => this.calendar.updateSize());
-        }
         if (mode === 'map') {
             await mapsAllowed();
             const { createMap } = await loadMap();

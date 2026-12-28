@@ -56,7 +56,7 @@ php.buildComposerProject2 (finalAttrs: {
         ../package-lock.json
       ];
     };
-    hash = "sha256-zWmQV+wKJIdjLEqws5c8Kala/X8uJuDBh+dpofvkCdU=";
+    hash = "sha256-wwOJbV3TI9YMAraZb/ro/WWVYaZT7WXSj5l34/DyoyE=";
   };
 
   nativeBuildInputs = [
