@@ -22,9 +22,9 @@
     <body class="page" style="margin: 0; padding: 0; background-color: #ffffff; color: #27272a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
             <tr>
-                <td class="bar" align="center" style="padding: 24px 16px; background-color: #27272a; color: #ffcc00;">
-                    <h1 style="margin: 0 0 8px; font-size: 22px; line-height: 1.3; color: #ffcc00;">{{ $title }}</h1>
-                    <div lang="en" style="font-size: 18px; line-height: 1.3; color: #ffcc00;">{{ $titleEn }}</div>
+                <td class="bar" align="center" style="padding: 24px 16px; background-color: #27272a; color: #ffd700;">
+                    <h1 style="margin: 0 0 8px; font-size: 22px; line-height: 1.3; color: #ffd700;">{{ $title }}</h1>
+                    <div lang="en" style="font-size: 18px; line-height: 1.3; color: #ffd700;">{{ $titleEn }}</div>
                 </td>
             </tr>
             @yield('content')
