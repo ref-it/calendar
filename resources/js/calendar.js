@@ -13,11 +13,18 @@ import { component } from './alpine';
 
 const FILTER_KEYS = ['groups', 'locations', 'tags', 'q'];
 const UPCOMING_STEP = 14;
+// Wochenansicht auf schmalen Bildschirmen: so viele Tage nach der Woche laden, so viele „Nächste Termine“ zeigen
+const AGENDA_DAYS = 14;
+const AGENDA_NEXT = 5;
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
     weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
+const longDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
+const longDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const clockTime = ({ array: [, , , hour, minute] }) => [hour, minute].map((part) => String(part).padStart(2, '0')).join(':');
 const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -35,6 +42,20 @@ export function formatRange(start, end, allDay) {
     }
 
     return end && end > start ? dateTimeFormat.formatRange(start, end) : dateTimeFormat.format(start);
+}
+
+const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const dayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+
+/** Datum aus dem Feed; ganztägige Termine (nur Datum) beginnen um 0 Uhr Ortszeit. */
+const feedDate = (value) => new Date(value.length === 10 ? `${value}T00:00:00` : value);
+
+/** Kalenderwoche nach ISO 8601 */
+function isoWeek(date) {
+    const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
+
+    return Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
 }
 
 function node(tag, attrs = {}, ...children) {
@@ -113,6 +134,30 @@ function setExpanded(content, expanded) {
     content.lastElementChild.hidden = !expanded;
 }
 
+/** Kopf eines Tages in der Wochenansicht: Wochentag und Datum */
+const weekDayHeader = ({ date, isToday }) => ({
+    domNodes: [node('span', { class: 'flex items-center gap-1.5 px-1' }, weekdayFormat.format(date),
+        node('span', { class: `flex h-6 min-w-6 items-center justify-center rounded-md px-1 font-semibold tabular-nums ${isToday ? 'bg-accent text-accent-foreground' : 'text-zinc-800 dark:text-white'}` }, String(date.getDate())))],
+});
+
+/** Karte eines Termins in der Wochenansicht; Balken (ganz- und mehrtägig) bleiben unverändert. */
+function weekEventContent({ event, timeText }) {
+    const { cancelled, location, locationRaw } = event.extendedProps;
+    if (event.allDay || !timeText) {
+        return true;
+    }
+
+    return {
+        domNodes: [node('div', { class: 'min-w-0 [overflow-wrap:anywhere] hyphens-auto' },
+            node('div', { class: 'event-ink flex items-center gap-1.5 text-xs font-medium tabular-nums' },
+                node('span', { class: 'size-2 shrink-0 rounded-full bg-(--event-color)' }), timeText),
+            node('div', { class: `text-sm leading-snug font-semibold text-zinc-900 dark:text-white ${cancelled ? 'line-through decoration-1' : ''}` }, event.title),
+            node('div', { class: 'text-xs text-zinc-600 dark:text-zinc-300' }, location?.name ?? locationRaw),
+            cancelled ? cancelledBadge() : null,
+        )],
+    };
+}
+
 /** Kennzeichnung abgesagter Termine (Text, nicht nur Durchstreichen) */
 const cancelledBadge = () => node('span', { class: 'inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/20 dark:text-red-300' }, 'Abgesagt');
 
@@ -151,11 +196,11 @@ function setUrlParam(key, value) {
  */
 function endOf(event) {
     if (event.end) {
-        return new Date(event.end);
+        return feedDate(event.end);
     }
-    const start = new Date(event.start);
+    const start = feedDate(event.start);
 
-    return event.allDay ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1) : start;
+    return event.allDay ? addDays(start, 1) : start;
 }
 
 /**
@@ -188,7 +233,7 @@ component('filterList', (key, items) => ({
  *  livewire    Filter aus den Livewire-Eigenschaften übernehmen
  *  embed       Höhe an die einbettende Seite melden
  */
-const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false };
+const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false, page: null };
 
 const eventDetails = (config) => ({
     embedded: !!config.embed,
@@ -221,6 +266,7 @@ const eventDetails = (config) => ({
             locationRaw: props.locationRaw,
             description: props.description,
             link: props.link,
+            page: props.page,
             cancelled: !!props.cancelled,
             tags: props.tags ?? [],
         };
@@ -271,6 +317,16 @@ component('calendarView', (config) => withEventDetails(config, {
         locations: [...(config.locations ?? [])],
         tags: [...(config.tags ?? [])],
     },
+    // Reiter der Kalenderseite: FullCalendar-Ansicht oder 'map', leer in der Tagesliste
+    tab: '',
+    title: '',
+    weekNumber: '',
+    isCurrent: true,
+    rangeStart: null,
+    day: '',
+    mobile: false,
+    filtersOpen: false,
+    touch: { x: 0, y: 0 },
     // Kalender oder Karte; die Karte steht als ?mode=map in der URL (teilbare Links)
     mode: config.livewire && new URLSearchParams(window.location.search).get('mode') === 'map' ? 'map' : 'calendar',
     overviewFitted: false,
@@ -281,10 +337,146 @@ component('calendarView', (config) => withEventDetails(config, {
     overview: null,
     overviewMarkers: [],
     refetchTimer: null,
+    listeners: new AbortController(),
     upcomingShown: 0,
 
     get canLoadMore() {
         return this.upcomingShown > 0 && this.upcomingShown < (config.upcomingDays ?? 365);
+    },
+
+    // Schmale Bildschirme: Tagesauswahl mit Liste statt sieben Spalten
+    get agenda() {
+        return this.mobile && this.tab === 'dayGridWeek';
+    },
+
+    get weekDays() {
+        if (!this.agenda || !this.rangeStart) return [];
+        const today = dayKey(new Date());
+
+        return Array.from({ length: 7 }, (_, i) => {
+            const date = addDays(this.rangeStart, i);
+            const count = this.eventsOn(date).length;
+
+            return {
+                key: dayKey(date),
+                weekday: weekdayFormat.format(date),
+                number: date.getDate(),
+                today: dayKey(date) === today,
+                dots: Array.from({ length: Math.min(count, 3) }, (_, dot) => dot),
+                label: `${longDayFormat.format(date)}, ${count === 1 ? '1 Termin' : `${count} Termine`}`,
+            };
+        });
+    },
+
+    /** In der Woche der Monat des gewählten Tages, sonst der Zeitraum */
+    get mobileTitle() {
+        return this.weekNumber && this.day ? monthFormat.format(feedDate(this.day)) : this.title;
+    },
+
+    get isToday() {
+        return this.day === dayKey(new Date());
+    },
+
+    get filterCount() {
+        const { groups, locations, tags, q } = this.filters;
+
+        return groups.length + locations.length + tags.length + (q.trim() ? 1 : 0);
+    },
+
+    get dayTitle() {
+        if (!this.day) return '';
+        const date = feedDate(this.day);
+
+        return this.isToday
+            ? `Heute, ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`
+            : longDayFormat.format(date);
+    },
+
+    get dayEvents() {
+        return this.agenda && this.day ? this.eventsOn(feedDate(this.day)).map(agendaItem) : [];
+    },
+
+    get nextEvents() {
+        if (!this.agenda || !this.day) return [];
+        const from = addDays(feedDate(this.day), 1);
+
+        return this.events.filter((event) => feedDate(event.start) >= from).slice(0, AGENDA_NEXT).map(agendaItem);
+    },
+
+    eventsOn(date) {
+        const next = addDays(date, 1);
+
+        return this.events.filter((event) => {
+            const start = feedDate(event.start);
+
+            return start < next && (start >= date || endOf(event) > date);
+        });
+    },
+
+    openById(id) {
+        const event = this.events.find((candidate) => candidate.id === id);
+        if (event) {
+            this.open(toCalendarEvent(event));
+        }
+    },
+
+    move(direction) {
+        this.calendar[direction]();
+        if (direction === 'today') {
+            this.day = dayKey(new Date());
+        }
+    },
+
+    /** Pfeile auf schmalen Bildschirmen: in der Tagesauswahl ein Tag, sonst ein Zeitraum */
+    step(direction) {
+        if (!this.agenda) {
+            this.move(direction > 0 ? 'next' : 'prev');
+
+            return;
+        }
+        const date = addDays(feedDate(this.day), direction);
+        this.day = dayKey(date);
+        if (date < this.rangeStart || date >= addDays(this.rangeStart, 7)) {
+            this.calendar.gotoDate(date);
+        }
+    },
+
+    swipeStart({ changedTouches: [touch] }) {
+        this.touch = { x: touch.clientX, y: touch.clientY };
+    },
+
+    /** Über die Tage wischen: Woche wechseln */
+    swipeEnd({ changedTouches: [touch] }) {
+        const x = touch.clientX - this.touch.x;
+        if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(touch.clientY - this.touch.y)) {
+            this.move(x < 0 ? 'next' : 'prev');
+        }
+    },
+
+    showTab(tab) {
+        this.mode = tab === 'map' ? 'map' : 'calendar';
+        if (tab && tab !== 'map' && this.calendar.view.type !== tab) {
+            this.calendar.changeView(tab);
+        }
+    },
+
+    /** Überschrift, Kalenderwoche und gewählter Tag zum angezeigten Zeitraum */
+    rangeChanged(view) {
+        const { currentStart, currentEnd } = view;
+        const now = new Date();
+        const week = view.type === 'dayGridWeek';
+
+        this.rangeStart = currentStart;
+        this.isCurrent = currentStart <= now && now < currentEnd;
+        this.title = week ? longDateFormat.formatRange(currentStart, addDays(currentEnd, -1)) : view.title;
+        this.weekNumber = week ? `KW ${isoWeek(currentStart)}` : '';
+
+        if (!this.day || feedDate(this.day) < currentStart || feedDate(this.day) >= currentEnd) {
+            this.day = dayKey(this.isCurrent ? now : currentStart);
+        }
+        if (this.tab !== 'map') {
+            this.tab = ['dayGridMonth', 'dayGridWeek', 'listMonth'].includes(view.type) ? view.type : '';
+        }
     },
 
     upcomingRange() {
@@ -302,7 +494,10 @@ component('calendarView', (config) => withEventDetails(config, {
     },
 
     init() {
-        const mobile = window.matchMedia('(max-width: 767px)').matches;
+        const narrow = window.matchMedia('(max-width: 767px)');
+        const mobile = narrow.matches;
+        this.mobile = mobile;
+        this.tab = this.mode === 'map' ? 'map' : (config.livewire ? config.view : '');
         const view = mobile && config.view === 'dayGridMonth' ? 'listMonth' : config.view;
         // Die Liste ab heute hat keinen Zeitraum zum Blättern.
         const upcoming = view === 'listUpcoming';
@@ -314,13 +509,16 @@ component('calendarView', (config) => withEventDetails(config, {
             plugins: [calendarTheme, dayGridPlugin, timeGridPlugin, listPlugin],
             locale: deLocale,
             initialView: view || 'dayGridMonth',
-            headerToolbar: config.header === false || upcoming ? false : {
+            headerToolbar: config.livewire || config.header === false || upcoming ? false : {
                 start: 'prev,next today',
                 center: 'title',
                 end: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
             },
             buttons: { listMonth: { text: 'Liste', hint: 'Listenansicht' } },
-            datesSet: () => {
+            datesSet: ({ view }) => {
+                if (config.livewire) {
+                    this.rangeChanged(view);
+                }
                 this.overviewFitted = false;
                 setTimeout(() => this.loading || this.renderOverview(true));
             },
@@ -328,6 +526,13 @@ component('calendarView', (config) => withEventDetails(config, {
                 timeGridWeek: {
                     titleFormat: { day: 'numeric', month: 'short', year: 'numeric' },
                     dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric', omitCommas: true },
+                },
+                dayGridWeek: {
+                    weekNumbers: false,
+                    dayMaxEvents: false,
+                    displayEventEnd: false,
+                    dayHeaderContent: weekDayHeader,
+                    eventContent: weekEventContent,
                 },
                 listMonth: { listItemEventTimeClass: 'w-18 sm:w-26' },
                 listDay: { listItemEventTimeClass: 'w-18 sm:w-26' },
@@ -358,7 +563,8 @@ component('calendarView', (config) => withEventDetails(config, {
             // Datum als Link zur Tagesliste, nicht in der Einbettung
             navLinks: !config.embed,
             navLinkDayClick: 'listDay',
-            navLinkWeekClick: 'timeGridWeek',
+            navLinkWeekClick: 'dayGridWeek',
+            lazyFetching: !config.livewire,
             weekNumbers: true,
             weekNumberFormat: { week: 'short' },
             eventTimeFormat: ({ start, end }) => [start, end].filter(Boolean).map(clockTime).join('–'),
@@ -374,6 +580,7 @@ component('calendarView', (config) => withEventDetails(config, {
             eventDidMount: (info) => {
                 const location = info.event.extendedProps.location?.name ?? info.event.extendedProps.locationRaw;
                 const cancelled = info.event.extendedProps.cancelled ? 'Abgesagt: ' : '';
+                info.el.style.setProperty('--event-color', info.event.color);
                 info.el.setAttribute('title', cancelled + [info.event.title, location].filter(Boolean).join(' – '));
             },
         });
@@ -387,6 +594,13 @@ component('calendarView', (config) => withEventDetails(config, {
         }, true);
 
         this.calendar.render();
+        if (config.livewire) {
+            this.$watch('tab', (tab) => this.showTab(tab));
+            narrow.addEventListener('change', () => {
+                this.mobile = narrow.matches;
+                this.refetch();
+            }, { signal: this.listeners.signal });
+        }
         this.$watch('mode', (mode) => {
             this.showMode(mode);
             if (config.livewire) {
@@ -418,13 +632,15 @@ component('calendarView', (config) => withEventDetails(config, {
     },
 
     destroy() {
+        this.listeners.abort();
         this.calendar?.destroy();
         this.overview?.remove();
         this.detailMap?.remove();
     },
 
     async fetchEvents(info) {
-        const params = new URLSearchParams({ start: info.startStr, end: info.endStr });
+        const end = this.agenda ? addDays(info.end, AGENDA_DAYS).toISOString() : info.endStr;
+        const params = new URLSearchParams({ start: info.startStr, end });
 
         for (const key of ['groups', 'locations', 'tags']) {
             if (this.filters[key]?.length) {
@@ -601,25 +817,30 @@ component('calendarView', (config) => withEventDetails(config, {
     },
 }));
 
-component('eventList', (events) => withEventDetails({}, {
-    show(id) {
-        const event = events.find((candidate) => candidate.id === id);
-        if (event) {
-            this.openDetails(toCalendarEvent(event));
-        }
-    },
-
-    destroy() {
-        this.detailMap?.remove();
-    },
-}));
-
 function toCalendarEvent(raw) {
     return {
         ...raw,
-        start: new Date(raw.start),
-        end: raw.end ? new Date(raw.end) : null,
+        start: feedDate(raw.start),
+        end: raw.end ? feedDate(raw.end) : null,
         extendedProps: raw.extendedProps,
+    };
+}
+
+/** Termin für die Tagesliste auf schmalen Bildschirmen */
+function agendaItem(raw) {
+    const start = feedDate(raw.start);
+    const { group, location, locationRaw, cancelled } = raw.extendedProps;
+    const time = raw.allDay ? 'ganztägig' : `${timeFormat.format(start)} Uhr`;
+    const place = location?.name ?? locationRaw;
+
+    return {
+        id: raw.id,
+        title: raw.title,
+        color: raw.backgroundColor,
+        cancelled,
+        time,
+        meta: [place, group.name].filter(Boolean).join(', '),
+        when: [longDayFormat.format(start), time, place].filter(Boolean).join(', '),
     };
 }
 
@@ -666,16 +887,5 @@ component('locationsMap', (locations) => ({
 
     destroy() {
         this.map?.remove();
-    },
-}));
-
-/**
- * Filterspalte: auf großen Bildschirmen offen, sonst über „Filter“ aufklappbar.
- */
-component('filterPanel', () => ({
-    open: window.matchMedia('(min-width: 1024px)').matches,
-
-    toggle() {
-        this.open = !this.open;
     },
 }));

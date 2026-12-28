@@ -129,6 +129,7 @@ new #[Title('Mensen')] class extends Component {
         <flux:table.columns>
             <flux:table.column>{{ __('Mensa') }}</flux:table.column>
             <flux:table.column>{{ __('Nummer') }}</flux:table.column>
+            <flux:table.column>{{ __('Englische Nummer') }}</flux:table.column>
             <flux:table.column>{{ __('Heute') }}</flux:table.column>
             <flux:table.column>{{ __('Monitore') }}</flux:table.column>
             <flux:table.column></flux:table.column>
@@ -139,7 +140,8 @@ new #[Title('Mensen')] class extends Component {
                 @php($menu = $canteen->todaysMenu())
                 <flux:table.row :key="$canteen->id">
                     <flux:table.cell variant="strong">{{ $canteen->name }}</flux:table.cell>
-                    <flux:table.cell>{{ $canteen->external_id }}@if ($canteen->english_external_id) <span class="text-zinc-500">· {{ __('englisch :id', ['id' => $canteen->english_external_id]) }}</span>@endif</flux:table.cell>
+                    <flux:table.cell class="tabular-nums">{{ $canteen->external_id }}</flux:table.cell>
+                    <flux:table.cell class="tabular-nums">{{ $canteen->english_external_id ?? '–' }}</flux:table.cell>
                     <flux:table.cell>
                         @if ($menu === null)
                             <flux:text size="sm">{{ __('noch nicht abgerufen') }}</flux:text>
@@ -177,7 +179,7 @@ new #[Title('Mensen')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="5" class="py-8 text-center">
+                    <flux:table.cell colspan="6" class="py-8 text-center">
                         <flux:text>{{ __('Noch keine Mensa angelegt.') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>

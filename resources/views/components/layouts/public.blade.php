@@ -9,15 +9,15 @@
     <body class="min-h-screen bg-zinc-50 antialiased dark:bg-zinc-900">
         {{-- Navigation auf schmalen Bildschirmen --}}
         <flux:sidebar collapsible="mobile" class="w-[18rem]! gap-0! bg-zinc-100 p-0! lg:hidden! dark:bg-zinc-800">
-            <flux:sidebar.header class="flex h-[4rem] shrink-0 items-center border-b border-zinc-200 px-6 dark:border-zinc-700">
-                <a href="{{ route('home') }}" class="flex h-full flex-1 items-center" wire:navigate>
+            <flux:sidebar.header class="flex h-[4rem] shrink-0 items-center border-b border-zinc-200 ps-6 pe-3 dark:border-zinc-700">
+                <a href="{{ route('home') }}" class="flex h-full min-w-0 flex-1 items-center hyphens-auto [overflow-wrap:anywhere] **:text-base! **:leading-snug!" wire:navigate>
                     @include('partials.brand')
                 </a>
                 <flux:sidebar.collapse />
             </flux:sidebar.header>
 
             <flux:sidebar.nav class="grow overflow-y-auto px-6 py-4">
-                <flux:sidebar.item icon="calendar-days" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>{{ __('Kalender') }}</flux:sidebar.item>
+                <flux:sidebar.item icon="calendar-days" :href="route('home')" :current="request()->routeIs('home', 'events.show')" wire:navigate>{{ __('Kalender') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="users" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('Gruppen') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="map-pin" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('Orte') }}</flux:sidebar.item>
                 @if (config('calendar.newsletter.enabled'))
@@ -35,7 +35,8 @@
             </flux:sidebar.nav>
         </flux:sidebar>
 
-        <flux:navbar class="sticky top-0 z-20 flex h-[4rem] shrink-0 items-center border-b border-zinc-200 bg-zinc-100 px-4 sm:px-6 lg:px-8 dark:border-zinc-700 dark:bg-zinc-800 print:hidden">
+        {{-- Der Kalender hat auf schmalen Bildschirmen einen eigenen Kopf (partials/mobile-bar) --}}
+        <flux:navbar class="{{ request()->routeIs('home') ? 'max-md:hidden!' : '' }} sticky top-0 z-20 flex h-[4rem] shrink-0 items-center border-b border-zinc-200 bg-zinc-100 px-4 sm:px-6 lg:px-8 dark:border-zinc-700 dark:bg-zinc-800 print:hidden">
             {{-- Inhalt so breit wie die Seiten (max-w-7xl) --}}
             <div class="mx-auto flex h-full w-full max-w-7xl items-center gap-x-4 sm:gap-x-6">
                 <flux:sidebar.toggle class="lg:hidden" icon="menu" :aria-label="__('Menü')" />
@@ -46,7 +47,7 @@
 
                 <div class="ms-auto flex items-center gap-x-2 lg:gap-x-6">
                     <nav class="hidden items-center gap-1 lg:flex" aria-label="{{ __('Hauptnavigation') }}">
-                        <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>{{ __('Kalender') }}</flux:navbar.item>
+                        <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('home')" :current="request()->routeIs('home', 'events.show')" wire:navigate>{{ __('Kalender') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('Gruppen') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('Orte') }}</flux:navbar.item>
                         @if (config('calendar.newsletter.enabled'))

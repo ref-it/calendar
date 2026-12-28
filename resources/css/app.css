@@ -75,6 +75,23 @@ select:focus[data-flux-control] {
     --calendar-bg: var(--color-zinc-900);
 }
 
+/* Zarte Tönung und passende Schriftfarbe zu einer Gruppenfarbe (--event-color) */
+@utility event-tint {
+    background-color: color-mix(in oklab, var(--event-color) 9%, white);
+
+    .dark & {
+        background-color: color-mix(in oklab, var(--event-color) 22%, var(--color-zinc-800));
+    }
+}
+
+@utility event-ink {
+    color: color-mix(in oklab, var(--event-color) 60%, black);
+
+    .dark & {
+        color: color-mix(in oklab, var(--event-color) 35%, white);
+    }
+}
+
 /* Popups auf Karten: Schrift der Seite, Abstände setzt der Inhalt selbst.
    MapLibres CSS wird erst mit der Karte geladen und gewinnt bei gleicher
    Spezifität, daher jeweils mit .maplibregl-popup davor. */

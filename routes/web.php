@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\EmbedController;
 use App\Http\Controllers\EventFeedController;
+use App\Http\Controllers\EventPageController;
+use App\Http\Controllers\IcalController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\NewsletterController;
@@ -20,6 +22,12 @@ Route::livewire('/', 'pages::calendar')->name('home');
 Route::get('embed', EmbedController::class)->middleware(AddCspHeaders::class.':'.EmbedPolicy::class)->name('embed');
 // öffentlich und ohne Anmeldung abrufbar (auch aus Einbettungen): begrenzen
 Route::get('events.json', EventFeedController::class)->middleware('throttle:120,1')->name('events.feed');
+Route::get('events/{event}', EventPageController::class)->whereNumber('event')->name('events.show');
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('events/{event}.ics', [IcalController::class, 'event'])->whereNumber('event')->name('events.ical');
+    Route::get('groups/{group}/calendar.ics', [IcalController::class, 'group'])->name('groups.ical');
+    Route::get('locations/{location}/calendar.ics', [IcalController::class, 'location'])->name('locations.ical');
+});
 Route::get('groups', [ProfilePageController::class, 'groups'])->name('groups.index');
 Route::get('groups/{group}', [ProfilePageController::class, 'group'])->name('groups.show');
 Route::get('locations', [ProfilePageController::class, 'locations'])->name('locations.index');

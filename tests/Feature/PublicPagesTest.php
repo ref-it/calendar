@@ -49,6 +49,20 @@ test('filters are kept in the url', function () {
         ->assertSet('q', '');
 });
 
+test('selected filters are listed and can be removed one by one', function () {
+    Group::factory()->create(['name' => 'Chor', 'slug' => 'chor']);
+    Group::factory()->create(['name' => 'Sport', 'slug' => 'sport']);
+
+    Livewire::withQueryParams(['groups' => ['chor', 'sport']])
+        ->test('pages::calendar')
+        ->assertSeeHtml('wire:key="active-groups-chor"')
+        ->call('removeFilter', 'groups', 'chor')
+        ->assertSet('groups', ['sport'])
+        ->assertDontSeeHtml('wire:key="active-groups-chor"')
+        ->call('removeFilter', 'q', 'sport')
+        ->assertSet('groups', ['sport']);
+});
+
 test('the embed view can be framed and is configured from the query', function () {
     Group::factory()->create(['name' => 'Chor', 'slug' => 'chor']);
     Group::factory()->create(['name' => 'Sport', 'slug' => 'sport']);

@@ -31,6 +31,7 @@ class FeedEvent
             'textColor' => self::contrastColor($event->group->color),
             'classNames' => $event->isCancelled() ? ['is-cancelled'] : [],
             'extendedProps' => [
+                'page' => $event->pageUrl(),
                 'group' => ['name' => $event->group->name, 'slug' => $event->group->slug, 'color' => $event->group->color, 'page' => $event->group->pageUrl()],
                 'location' => $location ? [
                     'name' => $location->name,

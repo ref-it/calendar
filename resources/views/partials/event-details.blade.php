@@ -63,14 +63,15 @@
 
         <div x-show="detail.description" class="max-h-72 overflow-y-auto whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300" x-text="detail.description"></div>
 
-        {{-- ohne Link kein leerer Block (sonst bleibt unten zusätzlicher Abstand) --}}
-        <template x-if="detail.link">
-            <div class="flex gap-2">
-                <a :href="selected.link" target="_blank" rel="noopener" class="{{ $buttonClass }}">
-                    {{ __('Weitere Informationen') }}
-                    <flux:icon.external-link variant="micro" />
-                </a>
-            </div>
-        </template>
+        <div class="flex flex-wrap gap-2">
+            <a :href="detail.page" :target="embedded ? '_blank' : null" class="{{ $buttonClass }}">
+                <flux:icon.calendar-days variant="micro" />
+                {{ __('Termin öffnen') }}
+            </a>
+            <a x-show="detail.link" :href="detail.link" target="_blank" rel="noopener" class="{{ $buttonClass }}">
+                {{ __('Weitere Informationen') }}
+                <flux:icon.external-link variant="micro" />
+            </a>
+        </div>
     </div>
 </flux:modal>

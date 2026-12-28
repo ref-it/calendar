@@ -35,6 +35,7 @@ class ProfilePageController extends Controller
             'profile' => $group,
             'events' => Event::query()->upcomingPublic()->whereBelongsTo($group)->limit(self::UPCOMING_LIMIT)->get(),
             'calendarUrl' => CalendarOptions::url(route('home'), ['groups' => [$group->slug]]),
+            'icalUrl' => route('groups.ical', $group),
         ]);
     }
 
@@ -55,6 +56,7 @@ class ProfilePageController extends Controller
             'profile' => $location,
             'events' => Event::query()->upcomingPublic()->whereBelongsTo($location)->limit(self::UPCOMING_LIMIT)->get(),
             'calendarUrl' => CalendarOptions::url(route('home'), ['locations' => [$location->slug]]),
+            'icalUrl' => route('locations.ical', $location),
         ]);
     }
 }

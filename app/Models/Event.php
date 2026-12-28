@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $recurrence
  * @property bool $last_round
  * @property bool $closing
+ * @property Carbon|null $updated_at
  * @property-read Group $group
  * @property-read Location|null $location
  * @property-read Collection<int, Tag> $tags
@@ -149,6 +150,41 @@ class Event extends Model
 
     /** „Wir haben geschlossen“ so viele Minuten nach dem Ende. */
     public const CLOSED_FOR = 30;
+
+    /** Öffentliche Seite des Termins */
+    public function pageUrl(): string
+    {
+        return route('events.show', $this);
+    }
+
+    /**
+     * Tag oder Uhrzeit für Listen und die Terminseite, das Datum des Beginns
+     * steht daneben: „Mo, 19:30 bis 21:30 Uhr“, „Mo, ganztägig“,
+     * „Fr, 18. bis So, 20. Dezember“. $withDate ergänzt das Datum des Beginns.
+     */
+    public function timeLabel(bool $withDate = false): string
+    {
+        $day = 'dd';
+        $first = $withDate ? 'dd, D. MMMM' : $day;
+        $start = $this->starts_at;
+        // ganztägige Termine enden am Folgetag um 0 Uhr
+        $end = $this->all_day ? $this->ends_at?->copy()->subDay() : $this->ends_at;
+
+        if ($this->all_day) {
+            return $end === null || $end->isSameDay($start) || $end->lessThan($start)
+                ? $start->isoFormat($first).', '.__('ganztägig')
+                : $start->isoFormat($start->isSameMonth($end) ? "{$day}, D." : "{$day}, D. MMMM").' '.__('bis').' '.$end->isoFormat("{$day}, D. MMMM");
+        }
+
+        $from = $start->isoFormat("{$first}, HH:mm");
+
+        return match (true) {
+            $end === null || $end->lessThanOrEqualTo($start) => "{$from} ".__('Uhr'),
+            $end->isSameDay($start) => "{$from} ".__('bis')." {$end->format('H:i')} ".__('Uhr'),
+            $end->lessThanOrEqualTo($start->copy()->addDay()->setTime(6, 0)) => "{$from} ".__('bis')." {$end->format('H:i')} ".__('Uhr'),
+            default => "{$from} ".__('Uhr').' '.__('bis').' '.$end->isoFormat("{$day}, D. MMMM, HH:mm").' '.__('Uhr'),
+        };
+    }
 
     public function hasEndTime(): bool
     {

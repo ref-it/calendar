@@ -16,7 +16,7 @@ use Livewire\Component;
  * der URL (teilbare Links); FullCalendar lädt die Termine direkt aus dem Feed.
  */
 new #[Layout('components.layouts.public'), Title('Kalender')] class extends Component {
-    /** Ab so vielen Gruppen bzw. Orten erhält die Filterliste ein Suchfeld. */
+    /** Ab so vielen Einträgen erhält eine Filterliste ein Suchfeld. */
     public const FILTER_SEARCH_FROM = 8;
 
     /** @var list<string> */
@@ -60,6 +60,31 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
         return count($this->groups) + count($this->locations) + count($this->tags) + ($this->q !== '' ? 1 : 0);
     }
 
+    /**
+     * Ausgewählte Einträge als [Eigenschaft, Slug, Name, Farbe].
+     *
+     * @return list<array{string, string, string, string|null}>
+     */
+    public function activeFilters(): array
+    {
+        $active = [];
+
+        foreach (['groups' => $this->groupOptions, 'locations' => $this->locationOptions, 'tags' => $this->tagOptions] as $key => $options) {
+            foreach ($options->whereIn('slug', $this->{$key}) as $option) {
+                $active[] = [$key, $option->slug, $option->name, $option instanceof Group ? $option->color : null];
+            }
+        }
+
+        return $active;
+    }
+
+    public function removeFilter(string $key, string $slug): void
+    {
+        if (in_array($key, ['groups', 'locations', 'tags'], true)) {
+            $this->{$key} = array_values(array_diff($this->{$key}, [$slug]));
+        }
+    }
+
     public function resetFilters(): void
     {
         $this->reset(['groups', 'locations', 'tags', 'q']);
@@ -68,102 +93,96 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
 
 <div x-data="calendarView({{ Js::encode([
         'feedUrl' => route('events.feed'),
-        'view' => 'dayGridMonth',
+        'view' => 'dayGridWeek',
         'homeUrl' => route('home'),
         'livewire' => true,
     ]) }})"
-    class="mx-auto grid max-w-7xl gap-8 [--calendar-sticky-top:4rem] lg:grid-cols-[16rem_1fr]">
+    class="mx-auto max-w-7xl space-y-6 max-md:space-y-4 [--calendar-sticky-top:3.5rem] md:[--calendar-sticky-top:4rem]">
+    <h1 class="sr-only">{{ __('Kalender') }}</h1>
+
+    @include('partials.mobile-bar')
 
     {{-- Filter --}}
-    <aside x-data="filterPanel">
-        <div class="flex items-center justify-between lg:hidden">
-            <flux:button x-on:click="toggle()" icon="funnel" size="sm">
-                {{ __('Filter') }}
-                @if ($this->activeFilterCount())
-                    <flux:badge size="sm" color="blue" class="ms-1">{{ $this->activeFilterCount() }}</flux:badge>
+    <search id="calendar-filters" class="block space-y-3" :class="filtersOpen ? '' : 'max-md:hidden'">
+        <div class="flex flex-col gap-3 md:flex-row">
+            <div class="min-w-0 grow">
+                <label for="calendar-search" class="sr-only">{{ __('Termine durchsuchen') }}</label>
+                <flux:input id="calendar-search" wire:model.live.debounce.400ms="q" icon="search" :placeholder="__('Termine durchsuchen …')" clearable />
+            </div>
+            <div class="flex gap-2 *:min-w-0 max-md:*:flex-1">
+                @if ($this->groupOptions->count() > 1)
+                    @include('partials.filter-dropdown', ['key' => 'groups', 'label' => __('Gruppen'), 'search' => __('Gruppen filtern'), 'options' => $this->groupOptions])
                 @endif
-            </flux:button>
-        </div>
-
-        <div x-show="open" x-collapse class="space-y-6 pt-6 lg:pt-0">
-            <label for="calendar-search" class="sr-only">{{ __('Termine durchsuchen') }}</label>
-            <flux:input id="calendar-search" wire:model.live.debounce.400ms="q" icon="search" :placeholder="__('Termine durchsuchen …')" clearable />
-
-            {{-- Lange Listen scrollen; ab FILTER_SEARCH_FROM Einträgen gibt es ein Suchfeld,
-                 ausgewählte Einträge bleiben dabei sichtbar. --}}
-            @if ($this->groupOptions->count() > 1)
-                <flux:checkbox.group wire:model.live="groups" :label="__('Gruppen')" x-data="filterList('groups', {{ Js::encode($this->groupOptions->map->only('name', 'slug')->values()) }})">
-                    @if ($this->groupOptions->count() >= $this::FILTER_SEARCH_FROM)
-                        <label for="filter-groups" class="sr-only">{{ __('Gruppen filtern') }}</label>
-                        <flux:input id="filter-groups" x-model="term" size="sm" icon="search" :placeholder="__('Gruppen filtern …')" class="mb-3" />
-                    @endif
-                    <div class="max-h-[10.5rem] space-y-3 overflow-y-auto pe-1">
-                        @foreach ($this->groupOptions as $group)
-                            <div x-show="visible(@js($group->name), @js($group->slug))" wire:key="g-{{ $group->id }}">
-                                <flux:field variant="inline">
-                                    <flux:checkbox :value="$group->slug" />
-                                    <flux:label class="flex items-center gap-2">
-                                        <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $group->color }}"></span>
-                                        {{ $group->name }}
-                                    </flux:label>
-                                </flux:field>
-                            </div>
-                        @endforeach
-                        <flux:text x-show="empty" x-cloak size="sm">{{ __('Keine Treffer') }}</flux:text>
-                    </div>
-                </flux:checkbox.group>
-            @endif
-
-            @if ($this->locationOptions->isNotEmpty())
-                <flux:checkbox.group wire:model.live="locations" :label="__('Orte')" x-data="filterList('locations', {{ Js::encode($this->locationOptions->map->only('name', 'slug')->values()) }})">
-                    @if ($this->locationOptions->count() >= $this::FILTER_SEARCH_FROM)
-                        <label for="filter-locations" class="sr-only">{{ __('Orte filtern') }}</label>
-                        <flux:input id="filter-locations" x-model="term" size="sm" icon="search" :placeholder="__('Orte filtern …')" class="mb-3" />
-                    @endif
-                    <div class="max-h-[10.5rem] space-y-3 overflow-y-auto pe-1">
-                        @foreach ($this->locationOptions as $location)
-                            <div x-show="visible(@js($location->name), @js($location->slug))" wire:key="l-{{ $location->id }}">
-                                <flux:checkbox :value="$location->slug" :label="$location->name" />
-                            </div>
-                        @endforeach
-                        <flux:text x-show="empty" x-cloak size="sm">{{ __('Keine Treffer') }}</flux:text>
-                    </div>
-                </flux:checkbox.group>
-            @endif
-
-            @if ($this->tagOptions->isNotEmpty())
-                <flux:checkbox.group wire:model.live="tags" :label="__('Tags')" variant="pills">
-                    @foreach ($this->tagOptions as $tag)
-                        <flux:checkbox :value="$tag->slug" :label="$tag->name" wire:key="t-{{ $tag->id }}" />
-                    @endforeach
-                </flux:checkbox.group>
-            @endif
-
-            @if ($this->activeFilterCount())
-                <flux:button wire:click="resetFilters" variant="ghost" size="sm" icon="x">{{ __('Filter zurücksetzen') }}</flux:button>
-            @endif
-        </div>
-    </aside>
-
-    {{-- Kalender / Karte --}}
-    <section class="w-full min-w-0 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <flux:radio.group x-model="mode" variant="segmented">
-                <flux:radio value="calendar" icon="calendar-days">{{ __('Kalender') }}</flux:radio>
-                <flux:radio value="map" icon="map">{{ __('Karte') }}</flux:radio>
-            </flux:radio.group>
-
-            <div class="flex items-center gap-2 text-sm text-zinc-500">
-                <flux:icon.loading x-show="loading" class="size-4" />
-                <span x-show="failed" x-cloak class="text-red-600">{{ __('Termine konnten nicht geladen werden.') }}</span>
+                @if ($this->locationOptions->isNotEmpty())
+                    @include('partials.filter-dropdown', ['key' => 'locations', 'label' => __('Orte'), 'search' => __('Orte filtern'), 'options' => $this->locationOptions])
+                @endif
+                @if ($this->tagOptions->isNotEmpty())
+                    @include('partials.filter-dropdown', ['key' => 'tags', 'label' => __('Tags'), 'search' => __('Tags filtern'), 'options' => $this->tagOptions])
+                @endif
             </div>
         </div>
 
-        <div wire:ignore x-bind:data-mode="mode">
+        @if ($this->activeFilterCount())
+            <div class="flex flex-wrap items-center gap-2">
+                @foreach ($this->activeFilters() as [$key, $slug, $name, $color])
+                    <button type="button" wire:click="removeFilter(@js($key), @js($slug))" wire:key="active-{{ $key }}-{{ $slug }}"
+                            class="flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md bg-zinc-800/6 px-2.5 py-1 text-left text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-800/10 focus-visible:outline-2 focus-visible:outline-accent dark:bg-white/10 dark:text-white dark:hover:bg-white/15">
+                        @if ($color)
+                            <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $color }}"></span>
+                        @endif
+                        <span class="sr-only">{{ __('Filter entfernen:') }}</span>
+                        <span class="min-w-0 [overflow-wrap:anywhere]">{{ $name }}</span>
+                        <flux:icon.x class="size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                    </button>
+                @endforeach
+                <flux:button wire:click="resetFilters" variant="ghost" size="sm">{{ __('Filter zurücksetzen') }}</flux:button>
+            </div>
+        @endif
+    </search>
+
+    <section class="space-y-4" wire:ignore>
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 max-md:hidden">
+            <div class="flex min-w-0 items-center gap-3">
+                <flux:button.group class="shrink-0">
+                    <flux:button icon="chevron-left" x-on:click="move('prev')" :aria-label="__('Zurück')" />
+                    <flux:button icon="chevron-right" x-on:click="move('next')" :aria-label="__('Weiter')" />
+                </flux:button.group>
+                <flux:button x-on:click="move('today')" x-bind:disabled="isCurrent">{{ __('Heute') }}</flux:button>
+                <h2 class="min-w-0 text-xl leading-snug font-semibold text-zinc-900 dark:text-white" aria-live="polite">
+                    <span x-text="title"></span>
+                    <span x-show="weekNumber" x-text="weekNumber" class="text-sm font-normal whitespace-nowrap text-zinc-500 dark:text-zinc-400"></span>
+                </h2>
+                <flux:icon.loading x-show="loading" x-cloak class="size-4 shrink-0 text-zinc-500" />
+            </div>
+
+            <flux:radio.group x-model="tab" variant="segmented" :aria-label="__('Ansicht')">
+                <flux:radio value="dayGridMonth">{{ __('Monat') }}</flux:radio>
+                <flux:radio value="dayGridWeek">{{ __('Woche') }}</flux:radio>
+                <flux:radio value="listMonth">{{ __('Liste') }}</flux:radio>
+                <flux:radio value="map">{{ __('Karte') }}</flux:radio>
+            </flux:radio.group>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 md:hidden">
+            <h2 class="min-w-0 text-lg leading-snug font-semibold text-zinc-900 dark:text-white" x-text="agenda ? dayTitle : mobileTitle" aria-live="polite"></h2>
+            <div class="flex shrink-0 items-center gap-2">
+                <flux:button size="sm" x-show="agenda ? !isToday : !isCurrent" x-cloak x-on:click="move('today')">{{ __('Heute') }}</flux:button>
+                <flux:button.group>
+                    <flux:button size="sm" icon="chevron-left" x-on:click="step(-1)" :aria-label="__('Zurück')" />
+                    <flux:button size="sm" icon="chevron-right" x-on:click="step(1)" :aria-label="__('Weiter')" />
+                </flux:button.group>
+            </div>
+        </div>
+
+        <p x-show="failed" x-cloak class="text-sm text-red-600 dark:text-red-400">{{ __('Termine konnten nicht geladen werden.') }}</p>
+
+        <div x-show="!agenda" x-bind:data-mode="mode">
             <div x-ref="calendar"></div>
         </div>
 
-        <div wire:ignore x-show="mode === 'map'" x-cloak class="space-y-2">
+        @include('partials.week-agenda')
+
+        <div x-show="mode === 'map'" x-cloak class="space-y-2">
             <div class="relative h-[70vh] overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                 <div x-ref="overview" class="size-full"></div>
                 <x-map-consent />

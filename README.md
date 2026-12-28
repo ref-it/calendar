@@ -6,6 +6,7 @@ Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCa
 - **Orte** haben Aliasse und Koordinaten. Termine werden anhand ihrer Ortsangabe automatisch zugeordnet.
 - **Tags** werden aus den Kategorien der Termine (`CATEGORIES`) übernommen.
 - **Frontend**: Kalender und Karte mit Filtern nach Gruppen, Orten, Tags und Volltext.
+- **Termine teilen**: eigene Seite für jeden Termin mit Kalenderdatei (`.ics`), Gruppen und Orte lassen sich als Kalender abonnieren.
 - **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Links und den nächsten Terminen.
 - **Impressum, Datenschutzerklärung und Erklärung zur Barrierefreiheit** werden im Backend in Markdown gepflegt.
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend.

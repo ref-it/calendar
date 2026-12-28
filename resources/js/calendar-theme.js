@@ -12,15 +12,21 @@ const iconContent = (name) => () => ({ domNodes: [svgIcon(name, 'size-5')] });
 
 const dayClass = ({ isOther, isToday }) => joinClassNames('border', line, isOther && 'bg-zinc-800/2 dark:bg-black/10', isToday && 'bg-accent/4');
 
+const isWeek = ({ view }) => view.type === 'dayGridWeek';
+const weekCard = 'event-tint mb-2 transition-[filter] hover:brightness-97 dark:hover:brightness-110';
+
 const dayRow = {
-    listItemEventClass: (info) => joinClassNames(
+    listItemEventClass: (info) => isWeek(info) ? joinClassNames(
+        weekCard, 'mx-2 rounded-md px-2.5 py-2',
+        isCancelled(info) && 'opacity-60',
+    ) : joinClassNames(
         'mx-0.5 mb-px items-center gap-1 rounded-md px-1 py-0.5 text-xs transition-colors',
         'in-[.calendar-popover]:mx-0 in-[.calendar-popover]:mb-0.5 in-[.calendar-popover]:items-baseline in-[.calendar-popover]:gap-2 in-[.calendar-popover]:px-2 in-[.calendar-popover]:py-1 in-[.calendar-popover]:text-sm',
         rowHover,
         isCancelled(info) && 'opacity-55',
     ),
-    listItemEventBeforeClass: 'size-2 shrink-0 rounded-full bg-(--fc-event-color) in-[.calendar-popover]:-translate-y-px',
-    listItemEventInnerClass: 'flex gap-1 overflow-clip in-[.calendar-popover]:contents',
+    listItemEventBeforeClass: (info) => (isWeek(info) ? 'hidden' : 'size-2 shrink-0 rounded-full bg-(--fc-event-color) in-[.calendar-popover]:-translate-y-px'),
+    listItemEventInnerClass: (info) => (isWeek(info) ? 'min-w-0' : 'flex gap-1 overflow-clip in-[.calendar-popover]:contents'),
     listItemEventTimeClass: joinClassNames('shrink-0 tabular-nums in-[.calendar-popover]:-order-1 in-[.calendar-popover]:w-10', muted),
     listItemEventTitleClass: (info) => joinClassNames(
         'min-w-0 overflow-hidden font-medium whitespace-nowrap in-[.calendar-popover]:whitespace-normal in-[.calendar-popover]:hyphens-auto in-[.calendar-popover]:[overflow-wrap:anywhere]',
@@ -67,19 +73,22 @@ export default {
         },
 
         eventClass: joinClassNames('cursor-pointer', focus),
-        blockEventClass: (info) => isCancelled(info)
+        blockEventClass: (info) => isWeek(info) ? joinClassNames(weekCard, isCancelled(info) && 'opacity-60') : isCancelled(info)
             ? 'bg-[color-mix(in_oklab,var(--fc-event-color)_8%,var(--calendar-bg))]'
             : 'bg-[color-mix(in_oklab,var(--fc-event-color)_18%,var(--calendar-bg))] transition-colors hover:bg-[color-mix(in_oklab,var(--fc-event-color)_28%,var(--calendar-bg))] dark:bg-[color-mix(in_oklab,var(--fc-event-color)_40%,var(--calendar-bg))] dark:hover:bg-[color-mix(in_oklab,var(--fc-event-color)_50%,var(--calendar-bg))]',
         blockEventInnerClass: (info) => isCancelled(info)
             ? muted
             : 'text-[color-mix(in_oklab,var(--fc-event-color)_60%,black)] dark:text-[color-mix(in_oklab,var(--fc-event-color)_35%,white)]',
         blockEventTitleClass: (info) => isCancelled(info) && 'line-through',
-        rowEventClass: ({ isStart, isEnd }) => joinClassNames(
+        rowEventClass: ({ isStart, isEnd, view }) => isWeek({ view }) ? joinClassNames(
+            isStart && 'ms-2 rounded-s-md',
+            isEnd && 'me-2 rounded-e-md',
+        ) : joinClassNames(
             'mb-px in-[.calendar-popover]:mx-0 in-[.calendar-popover]:mb-0.5 in-[.calendar-popover]:rounded-md',
             isStart && 'ms-0.5 rounded-s-md',
             isEnd && 'me-0.5 rounded-e-md',
         ),
-        rowEventInnerClass: 'flex gap-1 px-1.5 py-0.5 font-medium text-xs in-[.calendar-popover]:px-2 in-[.calendar-popover]:py-1 in-[.calendar-popover]:text-sm',
+        rowEventInnerClass: (info) => isWeek(info) ? 'flex gap-1.5 px-2.5 py-2 text-sm leading-snug font-semibold' : 'flex gap-1 px-1.5 py-0.5 font-medium text-xs in-[.calendar-popover]:px-2 in-[.calendar-popover]:py-1 in-[.calendar-popover]:text-sm',
         rowEventTimeClass: 'shrink-0 tabular-nums',
         rowEventTitleClass: 'min-w-0 overflow-hidden whitespace-nowrap',
         columnEventClass: ({ isStart, isEnd }) => joinClassNames(
@@ -156,6 +165,11 @@ export default {
     },
     views: {
         dayGrid: { ...dayRow, dayCellBottomClass: 'min-h-px' },
+        dayGridWeek: {
+            dayHeaderAlign: 'start',
+            dayCellClass: 'min-h-80!',
+            dayCellTopClass: 'min-h-2',
+        },
         timeGrid: { ...dayRow, dayCellBottomClass: 'min-h-3' },
         list: {
             viewClass: 'in-[.calendar-embed]:rounded-none in-[.calendar-embed]:border-x-0 in-[.calendar-embed]:shadow-none',

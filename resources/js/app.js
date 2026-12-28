@@ -10,8 +10,8 @@ import { component } from './alpine';
 component('copyText', () => ({
     copied: false,
 
-    copy() {
-        navigator.clipboard.writeText(this.$refs.source.textContent);
+    async copy() {
+        await navigator.clipboard.writeText(this.$refs.source.textContent);
         this.copied = true;
         setTimeout(() => {
             this.copied = false;

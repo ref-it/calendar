@@ -3,7 +3,6 @@
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
-use App\Support\FeedEvent;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Js;
 
@@ -36,8 +35,9 @@ test('the group page shows its profile and upcoming events', function () {
     $this->get('/groups/chor')
         ->assertOk()
         ->assertSee(['Chor', 'Wir singen jeden Montag.', 'https://chor.example.org', 'https://mastodon.social/@chor', 'Mastodon'])
-        ->assertSeeInOrder(['Montag, 8. März', '19:30', 'Probe', 'Gemeindesaal', 'Offen'])
-        ->assertSee(route('locations.show', 'saal'), false)
+        ->assertSeeInOrder(['Nächster Termin', 'März 2027', 'Probe', 'Mo, 19:30 bis 21:30 Uhr', 'Gemeindesaal', 'Offen'])
+        ->assertSee($this->chor->events()->where('title', 'Probe')->first()->pageUrl(), false)
+        ->assertSee(route('groups.ical', 'chor'), false)
         ->assertSee(route('home').'?groups[0]=chor', false)
         ->assertDontSee('Vergangen')
         ->assertDontSeeText('Jede Woche Montag');
@@ -48,7 +48,7 @@ test('the location page shows its profile and upcoming events of public groups',
         ->assertOk()
         ->assertSee(['Gemeindesaal', 'Kirchplatz 1', 'Barrierefreier Eingang hinten.', 'Instagram', 'Probe'])
         ->assertSee('locationMap(52.5, 13.4)', false)
-        ->assertSee(route('groups.show', 'chor'), false)
+        ->assertSee(route('locations.ical', 'saal'), false)
         ->assertDontSee('Sitzung');
 });
 
@@ -59,12 +59,6 @@ test('pages of non-public groups and unknown entries are not found', function (s
 test('the overviews list public groups and all locations', function () {
     $this->get('/groups')->assertOk()->assertSee(['Chor', '1 anstehender Termin'])->assertDontSee('Vorstand');
     $this->get('/locations')->assertOk()->assertSee(['Gemeindesaal', 'Kirchplatz 1', '1 anstehender Termin']);
-});
-
-test('profile pages pass the event details to the details modal', function () {
-    $this->get('/groups/chor')
-        ->assertSee('eventList('.Js::encode([FeedEvent::from($this->chor->events()->where('title', 'Probe')->first())]).')')
-        ->assertSee('event-details');
 });
 
 test('the location overview shows locations with coordinates on a map', function () {
@@ -81,6 +75,7 @@ test('the location overview shows locations with coordinates on a map', function
 
 test('the feed links groups and locations to their pages', function () {
     $this->getJson('/events.json?start=2027-03-01T00:00:00%2B01:00&end=2027-04-01T00:00:00%2B02:00')
+        ->assertJsonPath('0.extendedProps.page', $this->chor->events()->where('title', 'Probe')->first()->pageUrl())
         ->assertJsonPath('0.extendedProps.group.page', route('groups.show', 'chor'))
         ->assertJsonPath('0.extendedProps.location.page', route('locations.show', 'saal'));
 });
