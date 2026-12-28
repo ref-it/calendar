@@ -1,5 +1,6 @@
 // Gemeinsame Skripte. Kalender und Karten werden nur auf den Seiten geladen,
 // die sie benötigen (siehe resources/js/calendar.js und resources/js/map.js).
+import './captcha';
 import './consent';
 import { component } from './alpine';
 

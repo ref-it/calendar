@@ -1,0 +1,257 @@
+<?php
+
+use AltchaOrg\Altcha\Algorithm\Pbkdf2;
+use AltchaOrg\Altcha\Altcha;
+use AltchaOrg\Altcha\Payload;
+use AltchaOrg\Altcha\SolveChallengeOptions;
+use App\Mail\NewsletterConfirmation;
+use App\Mail\WeeklyNewsletter;
+use App\Models\Group;
+use App\Models\NewsletterSubscriber;
+use App\Support\Captcha;
+use App\Support\NewsletterIssue;
+use Illuminate\Mail\MailManager;
+use Illuminate\Support\Facades\Mail;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
+use Symfony\Component\Mime\Email;
+
+beforeEach(function () {
+    config(['calendar.newsletter.enabled' => true, 'app.url' => 'https://kalender.example.org']);
+    $this->travelTo('2027-01-03 17:00:00');
+    Mail::fake();
+    app()->instance(Captcha::class, new Captcha(cost: 1, attempts: 4));
+});
+
+function newsletterEvent(string $title, string $start, ?string $end = null, array $attributes = [], bool $public = true): void
+{
+    Group::factory()->create(['name' => 'Gruppe '.$title, 'is_public' => $public])->events()->create([
+        'uid' => $title, 'instance_key' => $title, 'title' => $title, 'starts_at' => $start, 'ends_at' => $end, ...$attributes,
+    ]);
+}
+
+function subscriber(string $email = 'a@example.org', bool $confirmed = true): NewsletterSubscriber
+{
+    return NewsletterSubscriber::create(['email' => $email, 'confirmed_at' => $confirmed ? now() : null]);
+}
+
+function solveCaptcha(?Captcha $captcha = null): string
+{
+    $challenge = ($captcha ?? app(Captcha::class))->challenge();
+    $solution = (new Altcha)->solveChallenge(new SolveChallengeOptions($challenge, new Pbkdf2));
+
+    return (new Payload($challenge, $solution ?? throw new RuntimeException('Keine Lösung')))->toBase64();
+}
+
+function signUp(string $email, ?string $captcha = null): Testable
+{
+    return Livewire::test('pages::newsletter')->set('email', $email)->set('captcha', $captcha ?? solveCaptcha())->call('subscribe');
+}
+
+test('signing up sends a confirmation link to the canonical host', function () {
+    $this->get('/newsletter')->assertOk()->assertSee('E-Mail-Adresse');
+
+    signUp(' Neu@Example.org ')
+        ->assertHasNoErrors()->assertSet('sent', true);
+
+    $subscriber = NewsletterSubscriber::sole();
+    expect($subscriber->email)->toBe('neu@example.org')->and($subscriber->confirmed_at)->toBeNull();
+
+    Mail::assertSent(NewsletterConfirmation::class, function (NewsletterConfirmation $mail) use ($subscriber) {
+        $url = 'https://kalender.example.org/newsletter/'.$subscriber->token;
+        $mail->assertSeeInHtml($url)->assertSeeInText($url);
+
+        return $mail->hasTo('neu@example.org');
+    });
+});
+
+test('invalid addresses are rejected', function () {
+    foreach (['quatsch', "a@example.org\r\nRCPT TO:<b@example.org>", '"a\r\n b"@example.org', '(x)a@example.org', 'a@[127.0.0.1]'] as $email) {
+        signUp($email)->assertHasErrors('email');
+    }
+    Mail::assertNothingSent();
+});
+
+test('signing up is limited per address and per visitor', function () {
+    foreach (range(1, 2) as $i) {
+        signUp('a@example.org')->assertSet('sent', true);
+    }
+    Mail::assertSentCount(1);
+
+    foreach (range(1, 3) as $i) {
+        signUp("b{$i}@example.org")->assertHasNoErrors();
+    }
+    signUp('c@example.org')->assertHasErrors('email');
+    Mail::assertSentCount(4);
+});
+
+test('opening the link changes nothing until the button is pressed', function () {
+    $subscriber = subscriber(confirmed: false);
+
+    $this->get("/newsletter/{$subscriber->token}")->assertOk()->assertSee('Anmeldung bestätigen');
+    expect($subscriber->fresh()->confirmed_at)->toBeNull();
+
+    $this->post("/newsletter/{$subscriber->token}/confirm")->assertOk()->assertSee('Abmelden');
+    expect($subscriber->fresh()->confirmed_at)->not->toBeNull();
+
+    $this->get('/newsletter/falsch')->assertNotFound();
+});
+
+test('unsubscribing deletes the address and can be repeated', function () {
+    $subscriber = subscriber();
+    subscriber('b@example.org');
+
+    $this->post("/newsletter/{$subscriber->token}/unsubscribe", ['List-Unsubscribe' => 'One-Click'])->assertOk()->assertSee('abgemeldet');
+    $this->post("/newsletter/{$subscriber->token}/unsubscribe")->assertOk();
+
+    expect(NewsletterSubscriber::pluck('email')->all())->toBe(['b@example.org']);
+});
+
+test('an issue contains the public events of the next week', function () {
+    newsletterEvent('Diese Woche', '2027-01-03 20:00', '2027-01-03 22:00');
+    newsletterEvent('Laufend', '2027-01-02 00:00', '2027-01-06 00:00', ['all_day' => true]);
+    newsletterEvent('Montag', '2027-01-04 00:00');
+    newsletterEvent('Sonntag', '2027-01-10 23:00', '2027-01-11 01:00');
+    newsletterEvent('Danach', '2027-01-11 00:00');
+    newsletterEvent('Abgesagt', '2027-01-05 10:00', null, ['status' => 'CANCELLED']);
+    newsletterEvent('Geheim', '2027-01-05 10:00', null, [], false);
+
+    $issue = NewsletterIssue::nextWeek();
+    $titles = array_map(fn (array $events) => array_column($events, 'title'), $issue->days());
+
+    expect($titles)->toBe(['2027-01-04' => ['Laufend', 'Montag'], '2027-01-10' => ['Sonntag']])
+        ->and($issue->title('de'))->toBe('Veranstaltungen vom 4. Januar bis 10. Januar 2027')
+        ->and($issue->title('en'))->toBe('Events from 4 January to 10 January 2027')
+        ->and(array_map(NewsletterIssue::time(...), $issue->events->all()))->toBe(['02.01. – 05.01.', '00:00', '23:00 – 01:00']);
+});
+
+test('the mail escapes html and offers one click unsubscribing', function () {
+    newsletterEvent('Tanz & <b>Musik</b>', '2027-01-05 19:00', null, ['location_raw' => 'Saal', 'description' => "Zeile 1\nZeile 2"]);
+    $subscriber = subscriber();
+
+    (new WeeklyNewsletter(NewsletterIssue::nextWeek(), $subscriber))
+        ->assertSeeInHtml('Tanz &amp; &lt;b&gt;Musik&lt;/b&gt;', false)
+        ->assertSeeInHtml($subscriber->url())
+        ->assertSeeInText('===== Dienstag, 5. Januar | Tuesday, 5 January =====')
+        ->assertSeeInText('*Tanz & <b>Musik</b>*')
+        ->assertSeeInText('19:00 | Saal')
+        ->assertSeeInText($subscriber->url());
+
+    expect((new WeeklyNewsletter(NewsletterIssue::nextWeek(), $subscriber))->headers()->text)->toBe([
+        'List-Unsubscribe' => '<'.$subscriber->url('newsletter.unsubscribe').'>',
+        'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
+    ]);
+});
+
+test('icons are embedded once per mail', function () {
+    newsletterEvent('A', '2027-01-05 19:00', null, ['location_raw' => 'Saal']);
+    newsletterEvent('B', '2027-01-06 19:00', null, ['location_raw' => 'Saal']);
+
+    Mail::swap(new MailManager(app()));
+    $sent = Mail::to('a@example.org')->send(new WeeklyNewsletter(NewsletterIssue::nextWeek()));
+    $email = $sent?->getOriginalMessage();
+
+    expect($email)->toBeInstanceOf(Email::class)
+        ->and($email->getAttachments())->toHaveCount(3)
+        ->and(substr_count((string) $email->getHtmlBody(), 'src="cid:'))->toBe(6);
+});
+
+test('each confirmed subscriber gets an issue once', function () {
+    newsletterEvent('Montag', '2027-01-04 10:00');
+    subscriber();
+    subscriber('offen@example.org', false);
+
+    $this->artisan('newsletter:send')->assertSuccessful();
+    $this->artisan('newsletter:send')->assertSuccessful();
+    Mail::assertSentCount(1);
+
+    newsletterEvent('Woche darauf', '2027-01-12 10:00');
+    $this->travel(1)->week();
+    $this->artisan('newsletter:send')->assertSuccessful();
+    Mail::assertSentCount(2);
+});
+
+test('nothing is sent without events or when switched off', function () {
+    subscriber();
+    $this->artisan('newsletter:send')->assertSuccessful();
+
+    newsletterEvent('Montag', '2027-01-04 10:00');
+    config(['calendar.newsletter.enabled' => false]);
+    $this->artisan('newsletter:send')->assertSuccessful();
+    $this->get('/newsletter')->assertNotFound();
+    $this->get('/')->assertDontSee('Newsletter');
+
+    Mail::assertNothingSent();
+});
+
+test('a rejected address does not stop the others, a broken connection does', function () {
+    newsletterEvent('Montag', '2027-01-04 10:00');
+    [$a, $b, $c] = [subscriber('a@example.org'), subscriber('b@example.org'), subscriber('c@example.org')];
+
+    Mail::shouldReceive('to')->with('a@example.org')->andThrow(new UnexpectedResponseException('550'));
+    Mail::shouldReceive('to')->with('b@example.org')->once()->andReturn(Mockery::mock(['send' => null]));
+    Mail::shouldReceive('to')->with('c@example.org')->andThrow(new TransportException('Verbindung'));
+
+    $this->artisan('newsletter:send')->assertFailed();
+
+    expect($a->fresh()->last_issue)->toBeNull()
+        ->and($b->fresh()->last_issue)->toStartWith('2027-01-04')
+        ->and($c->fresh()->last_issue)->toBeNull();
+});
+
+test('unconfirmed sign-ups are deleted after a week', function () {
+    subscriber('bestaetigt@example.org');
+    subscriber('offen@example.org', false);
+
+    $this->travel(8)->days();
+    subscriber('neu@example.org', false);
+
+    expect(NewsletterSubscriber::prune())->toBe(1)
+        ->and(NewsletterSubscriber::pluck('email')->all())->toBe(['bestaetigt@example.org', 'neu@example.org']);
+});
+
+test('addresses without unsubscribing get no link and cannot unsubscribe', function () {
+    newsletterEvent('Montag', '2027-01-04 10:00');
+    $subscriber = subscriber('verteiler@example.org');
+    $subscriber->update(['can_unsubscribe' => false]);
+
+    $mail = new WeeklyNewsletter(NewsletterIssue::nextWeek(), $subscriber);
+    $mail->assertDontSeeInHtml('Unsubscribe')->assertDontSeeInText('Unsubscribe')->assertDontSeeInHtml($subscriber->token);
+    expect($mail->headers()->text)->toBe([]);
+
+    $this->get("/newsletter/{$subscriber->token}")->assertOk()->assertDontSee('Abmelden');
+    $this->post("/newsletter/{$subscriber->token}/unsubscribe")->assertForbidden()->assertSee('Kalenderverwaltung');
+    expect($subscriber->fresh())->not->toBeNull();
+});
+
+test('signing up needs a solved captcha that works only once', function () {
+    $solution = solveCaptcha();
+    $forged = json_decode(base64_decode($solution), true);
+    $forged['challenge']['parameters']['expiresAt'] += 1000;
+
+    foreach (['', 'quatsch', base64_encode('{}'), base64_encode((string) json_encode($forged))] as $invalid) {
+        signUp('a@example.org', $invalid)->assertHasErrors('captcha');
+    }
+    Mail::assertNothingSent();
+
+    signUp('a@example.org', $solution)->assertHasNoErrors()->assertSet('captcha', '')->assertDispatched('captcha-reset');
+    signUp('b@example.org', $solution)->assertHasErrors('captcha');
+    Mail::assertSentCount(1);
+});
+
+test('captchas expire', function () {
+    $captcha = new Captcha(cost: 1, attempts: 4, validSeconds: -1);
+
+    expect($captcha->verify(solveCaptcha($captcha)))->toBeFalse();
+});
+
+test('captcha challenges are signed and not cached', function () {
+    $response = $this->get('/newsletter/captcha.json')->assertOk()
+        ->assertJsonStructure(['parameters' => ['algorithm', 'nonce', 'salt', 'keyPrefix', 'expiresAt'], 'signature']);
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+
+    config(['calendar.newsletter.enabled' => false]);
+    $this->get('/newsletter/captcha.json')->assertNotFound();
+});

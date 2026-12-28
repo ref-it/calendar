@@ -54,6 +54,9 @@
             {{ __('Einbetten') }}
         </flux:sidebar.item>
         @can('admin')
+            <flux:sidebar.item icon="mail" :href="route('admin.newsletter')" :current="request()->routeIs('admin.newsletter')" wire:navigate>
+                {{ __('Newsletter') }}
+            </flux:sidebar.item>
             <flux:sidebar.item icon="scale" :href="route('admin.legal')" :current="request()->routeIs('admin.legal')" wire:navigate>
                 {{ __('Rechtliches') }}
             </flux:sidebar.item>

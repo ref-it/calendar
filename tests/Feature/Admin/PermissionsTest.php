@@ -41,7 +41,7 @@ test('admin-only pages are forbidden for other users', function (string $url) {
     actingAsMember('bar');
 
     $this->get($url)->assertForbidden();
-})->with(['/admin/groups', '/admin/locations', '/admin/tags', '/admin/legal', '/admin/canteens', '/admin/monitor-icons']);
+})->with(['/admin/groups', '/admin/locations', '/admin/tags', '/admin/legal', '/admin/canteens', '/admin/monitor-icons', '/admin/newsletter']);
 
 test('other users see the pages for their own content without admin links', function (string $url) {
     actingAsMember('bar');

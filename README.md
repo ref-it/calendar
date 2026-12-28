@@ -9,6 +9,7 @@ Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCa
 - **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Links und den nächsten Terminen.
 - **Impressum, Datenschutzerklärung und Erklärung zur Barrierefreiheit** werden im Backend in Markdown gepflegt.
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend.
+- **Newsletter** mit den Veranstaltungen der nächsten Woche, Anmeldung mit Bestätigung per E-Mail.
 - **Monitore**: Bildschirme mit wechselnden Folien für Termine, Wetter, Mensa-Speisepläne, Bilder und Videos sowie amtliche Warnungen.
 - **Admin-Backend** mit Anmeldung ausschließlich per OpenID Connect.
 
@@ -61,7 +62,7 @@ OIDC_GROUPS_CLAIM=groups
 OIDC_CREATE_USERS=true                              # unbekannte Benutzer beim ersten Login anlegen
 ```
 
-Sind `OIDC_ADMIN_GROUPS` gesetzt, verwalten nur deren Mitglieder Gruppen, Orte, Tags, Mensen, Termin-Icons und rechtliche Texte. Alle anderen sehen nur Monitore, Bilder und Videos, Getränkekarten und Termine, die mit einer ihrer Gruppen beim Identity Provider verknüpft sind (Feld „OIDC-Gruppen“ bzw. „Verwaltet von“). Bei Terminen dürfen sie die Bar-Einstellungen ändern. Die Gruppen werden bei jeder Anmeldung übernommen.
+Sind `OIDC_ADMIN_GROUPS` gesetzt, verwalten nur deren Mitglieder Gruppen, Orte, Tags, Mensen, Termin-Icons, Newsletter und rechtliche Texte. Alle anderen sehen nur Monitore, Bilder und Videos, Getränkekarten und Termine, die mit einer ihrer Gruppen beim Identity Provider verknüpft sind (Feld „OIDC-Gruppen“ bzw. „Verwaltet von“). Bei Terminen dürfen sie die Bar-Einstellungen ändern. Die Gruppen werden bei jeder Anmeldung übernommen.
 
 Außerdem beim Client eintragen:
 
@@ -79,6 +80,30 @@ Private Termine (`CLASS:PRIVATE`) werden nicht übernommen, vertrauliche (`CLASS
 Standardmäßig werden [OpenFreeMap](https://openfreemap.org) für Karten und [Nominatim](https://nominatim.org) für die Adresssuche im Backend genutzt. Andere Dienste lassen sich mit `MAP_STYLE_URL`, `GEOCODER_URL` und `GEOCODER_NAME` eintragen.
 
 Karten werden erst nach Zustimmung geladen. Der Hinweis nennt den Dienst aus `MAP_PROVIDER` und verlinkt `MAP_PRIVACY_URL`.
+
+### Newsletter
+
+Jeden Sonntag ab 17 Uhr gehen die Veranstaltungen der nächsten Woche an alle, die sich unter `/newsletter` angemeldet und ihre Adresse bestätigt haben. Ohne Veranstaltungen entfällt die Ausgabe. Einrichtung in der `.env`:
+
+```dotenv
+NEWSLETTER_ENABLED=true
+NEWSLETTER_ORGANIZATION="Studierendenrat"      # Fußzeile, Standard: APP_NAME
+NEWSLETTER_WEBSITE=https://www.example.org     # Fußzeile, Standard: APP_URL
+MAIL_MAILER=smtp
+MAIL_HOST=mail.example.org
+MAIL_PORT=587
+MAIL_USERNAME=kalender
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS=kalender@example.org
+```
+
+Unter NixOS gehört `MAIL_PASSWORD` in `environmentFile`, alles andere in `settings`.
+
+Unter **Newsletter** im Backend lassen sich Adressen hinzufügen und löschen. Für Verteiler lässt sich dort die Abmeldung abschalten, dann enthält die Ausgabe keinen Abmeldelink.
+
+Vor automatischen Anmeldungen schützt [ALTCHA](https://altcha.org), selbst gehostet, ohne externen Dienst und ohne Cookies: Der Browser löst im Hintergrund eine kurze Rechenaufgabe. Dafür muss die Seite über HTTPS laufen.
+
+Testausgabe verschicken: `php artisan newsletter:send --test=name@example.org`. Unbestätigte Anmeldungen werden nach sieben Tagen gelöscht, beim Abmelden wird die Adresse sofort gelöscht. Der Newsletter gehört in die Datenschutzerklärung.
 
 ### NixOS
 
@@ -191,6 +216,7 @@ Die Monitor-Funktionen (Folien, Wetter, Mensa, NINA-Warnungen und Termin-Icons) 
 
 Weitere Bestandteile:
 
+- Captcha: [ALTCHA](https://github.com/altcha-org/altcha) von Daniel Regeci und BAU Software s.r.o., MIT
 - Wetter-Icons: [Meteocons](https://github.com/basmilius/weather-icons) von Bas Milius, MIT
 - Termin-Icons: [Font Awesome Free](https://fontawesome.com/license/free), Icons unter CC BY 4.0, Schriften unter SIL OFL 1.1, Code unter MIT
 - Übrige Icons: [Lucide](https://lucide.dev), ISC

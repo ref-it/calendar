@@ -19,6 +19,7 @@
         "ext-mbstring": "*",
         "ext-openssl": "*",
         "ext-pdo": "*",
+        "altcha-org/altcha": "^2.5",
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.15",
         "laravel/socialite": "^5.33",

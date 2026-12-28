@@ -20,6 +20,9 @@
                 <flux:sidebar.item icon="calendar-days" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>{{ __('Kalender') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="users" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('Gruppen') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="map-pin" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('Orte') }}</flux:sidebar.item>
+                @if (config('calendar.newsletter.enabled'))
+                    <flux:sidebar.item icon="mail" :href="route('newsletter')" :current="request()->routeIs('newsletter*')" wire:navigate>{{ __('Newsletter') }}</flux:sidebar.item>
+                @endif
 
                 <flux:sidebar.item icon="settings" :href="route('dashboard')">{{ __('Verwaltung') }}</flux:sidebar.item>
 
@@ -46,6 +49,9 @@
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('home')" :current="request()->routeIs('home')" wire:navigate>{{ __('Kalender') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('Gruppen') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('Orte') }}</flux:navbar.item>
+                        @if (config('calendar.newsletter.enabled'))
+                            <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('newsletter')" :current="request()->routeIs('newsletter*')" wire:navigate>{{ __('Newsletter') }}</flux:navbar.item>
+                        @endif
                     </nav>
 
                     <div class="hidden items-center gap-x-2 lg:flex">

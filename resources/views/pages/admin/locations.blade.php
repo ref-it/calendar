@@ -280,7 +280,7 @@ new #[Title('Orte')] class extends Component {
     @endif
 
     <div class="space-y-4">
-        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('Orte durchsuchen …')" class="max-w-sm" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('Orte durchsuchen …')" clearable />
 
         <flux:table>
             <flux:table.columns>

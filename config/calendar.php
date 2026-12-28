@@ -113,6 +113,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Newsletter
+    |--------------------------------------------------------------------------
+    |
+    | enabled       Anmeldung und Versand einschalten (braucht MAIL_*)
+    | organization  Absender in der Fußzeile (Standard: APP_NAME)
+    | website       Website in der Fußzeile (Standard: APP_URL)
+    |
+    */
+
+    'newsletter' => [
+        'enabled' => (bool) env('NEWSLETTER_ENABLED', false),
+        'organization' => env('NEWSLETTER_ORGANIZATION'),
+        'website' => env('NEWSLETTER_WEBSITE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Content Security Policy
     |--------------------------------------------------------------------------
     |

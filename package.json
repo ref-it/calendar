@@ -18,6 +18,7 @@
         "@fullcalendar/list": "^6.1.22",
         "@fullcalendar/timegrid": "^6.1.22",
         "@tailwindcss/vite": "^4.3.5",
+        "altcha": "^3.9.2",
         "concurrently": "^10.1.0",
         "laravel-echo": "^2.6.3",
         "laravel-vite-plugin": "^3.2.1",

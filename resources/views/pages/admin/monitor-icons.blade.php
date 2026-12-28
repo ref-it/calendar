@@ -113,7 +113,7 @@ new #[Title('Termin-Icons')] class extends Component {
         <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Regel') }}</flux:button>
     </div>
 
-    <div class="flex max-w-xl items-end gap-4">
+    <div class="flex items-end gap-4">
         <flux:input wire:model.live.debounce.300ms="test" :label="__('Ausprobieren')" :placeholder="__('Termintitel oder Tag, z. B. Weinabend')" icon="magnifying-glass" class="flex-1" />
         <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-xl dark:border-zinc-600">
             @if ($test !== '')

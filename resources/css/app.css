@@ -718,3 +718,23 @@ html.monitor-light {
         transform: translateX(10vw);
     }
 }
+
+altcha-widget {
+    font-size: var(--text-sm);
+    color-scheme: light;
+    --altcha-max-width: 100%;
+    --altcha-border-radius: var(--radius-lg);
+    --altcha-border-color: var(--color-zinc-200);
+    --altcha-color-base: var(--color-white);
+    --altcha-color-primary: var(--color-accent);
+    --altcha-color-primary-content: var(--color-accent-foreground);
+    --altcha-color-success: var(--color-accent);
+    --altcha-color-success-content: var(--color-accent-foreground);
+}
+
+.dark altcha-widget {
+    color-scheme: dark;
+    --altcha-border-color: var(--color-zinc-600);
+    --altcha-color-base: var(--color-zinc-800);
+    --altcha-checkbox-border-color: var(--color-zinc-400);
+}
