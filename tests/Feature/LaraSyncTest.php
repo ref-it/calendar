@@ -96,7 +96,7 @@ test('several addresses are combined', function () {
     Http::fake(['lara.example.com/*' => Http::response(['events' => [[...$this->data['events'][0], 'name' => 'Andere Stadt']]])]);
 
     expect(app(CalendarSync::class)->sync($this->group))->toBe(3)
-        ->and(Event::orderBy('title')->pluck('title')->all())->toBe(['Andere Stadt', 'Weinabend', 'Wine & Dine']);
+        ->and(Event::pluck('title')->sort()->values()->all())->toBe(['Andere Stadt', 'Weinabend', 'Wine & Dine']);
 
     $this->group->update(['lara_urls' => ['https://lara.example.org/api/events/keller']]);
     app(CalendarSync::class)->sync($this->group);
@@ -117,5 +117,5 @@ test('if one address fails the others are updated and nothing is removed', funct
 
     expect(fn () => app(CalendarSync::class)->sync($this->group))
         ->toThrow(CalDavException::class, 'https://lara.example.com/api/events/bar: Sektion in Lara nicht gefunden')
-        ->and(Event::orderBy('title')->pluck('title')->all())->toBe(['Barabend', 'Wein & Käse', 'Weinabend']);
+        ->and(Event::pluck('title')->sort()->values()->all())->toBe(['Barabend', 'Wein & Käse', 'Weinabend']);
 });
