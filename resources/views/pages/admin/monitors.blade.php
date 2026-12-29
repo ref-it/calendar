@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Canteen;
 use App\Models\Group;
@@ -7,15 +8,15 @@ use App\Models\Location;
 use App\Models\Monitor;
 use App\Models\Slide;
 use App\Models\Tag;
+use App\Support\Locale;
 use App\Services\Monitors\DwdStations;
 use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Monitore')] class extends Component {
+new #[TranslatedTitle('common.monitors')] class extends Component {
     use AssignsOidcGroups;
 
     public ?int $editingId = null;
@@ -109,7 +110,7 @@ new #[Title('Monitore')] class extends Component {
 
     public function updatingLocale(string $locale): void
     {
-        if (array_key_exists($locale, Monitor::LOCALES) && $this->closed_messages === implode("\n", Monitor::defaultClosedMessages($this->locale))) {
+        if (array_key_exists($locale, Locale::NAMES) && $this->closed_messages === implode("\n", Monitor::defaultClosedMessages($this->locale))) {
             $this->closed_messages = implode("\n", Monitor::defaultClosedMessages($locale));
         }
     }
@@ -134,10 +135,10 @@ new #[Title('Monitore')] class extends Component {
             ...$this->oidcGroupRules(),
             'name' => ['required', 'string', 'max:255'],
             'slides' => ['array', 'min:1'],
-            'slides.*' => [Rule::in(array_keys(Monitor::SLIDES))],
+            'slides.*' => [Rule::in(Monitor::SLIDES)],
             'slide_duration' => ['integer', 'min:3', 'max:300'],
-            'theme' => [Rule::in(array_keys(Monitor::THEMES))],
-            'locale' => [Rule::in(array_keys(Monitor::LOCALES))],
+            'theme' => [Rule::in(Monitor::THEMES)],
+            'locale' => [Rule::in(array_keys(Locale::NAMES))],
             'group_ids.*' => ['integer', 'exists:groups,id'],
             'location_ids.*' => ['integer', 'exists:locations,id'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
@@ -159,14 +160,14 @@ new #[Title('Monitore')] class extends Component {
     protected function validationAttributes(): array
     {
         return [
-            'name' => 'Name',
-            'oidc_groups' => 'OIDC-Gruppen',
-            'oidc_group_choices' => 'Verwaltet von',
-            'slides' => 'Inhalte',
-            'slide_duration' => 'Anzeigedauer',
-            'event_days' => 'Zeitraum',
-            'event_limit' => 'Anzahl',
-            'nina_ars' => 'Regionalschlüssel',
+            'name' => __('common.name'),
+            'oidc_groups' => __('admin.oidc.groups'),
+            'oidc_group_choices' => __('admin.oidc.managed_by'),
+            'slides' => __('admin.monitors.contents'),
+            'slide_duration' => __('admin.slides.duration_label'),
+            'event_days' => __('admin.monitors.period'),
+            'event_limit' => __('admin.monitors.count'),
+            'nina_ars' => __('admin.monitors.regional_key'),
         ];
     }
 
@@ -204,7 +205,7 @@ new #[Title('Monitore')] class extends Component {
         $monitor->notify();
 
         Flux::modal('monitor-form')->close();
-        Flux::toast(text: __('Monitor „:name“ gespeichert.', ['name' => $monitor->name]), variant: 'success');
+        Flux::toast(text: __('admin.monitors.saved', ['name' => $monitor->name]), variant: 'success');
         $this->resetForm();
     }
 
@@ -216,7 +217,7 @@ new #[Title('Monitore')] class extends Component {
         $monitor->saveQuietly();
 
         Flux::modal('regenerate-monitor-'.$id)->close();
-        Flux::toast(text: __('Neue Adresse für „:name“ erzeugt. Die alte Adresse funktioniert nicht mehr.', ['name' => $monitor->name]));
+        Flux::toast(text: __('admin.monitors.address_renewed', ['name' => $monitor->name]));
     }
 
     public function delete(int $id): void
@@ -225,7 +226,7 @@ new #[Title('Monitore')] class extends Component {
         $monitor->delete();
 
         Flux::modal('delete-monitor-'.$id)->close();
-        Flux::toast(text: __('Monitor „:name“ gelöscht.', ['name' => $monitor->name]));
+        Flux::toast(text: __('admin.monitors.deleted', ['name' => $monitor->name]));
     }
 
     private function resetForm(): void
@@ -238,20 +239,20 @@ new #[Title('Monitore')] class extends Component {
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Monitore') }}</flux:heading>
-            <flux:subheading>{{ __('Bildschirme mit wechselnden Folien: Termine, Wetter, Mensa, Bilder und Videos sowie Warnungen.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('common.monitors') }}</flux:heading>
+            <flux:subheading>{{ __('admin.monitors.intro') }}</flux:subheading>
         </div>
 
         @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
-            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neuer Monitor') }}</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.monitors.create') }}</flux:button>
         @endif
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <flux:table.column>{{ __('Monitor') }}</flux:table.column>
-            <flux:table.column>{{ __('Inhalte') }}</flux:table.column>
-            <flux:table.column>{{ __('Zuletzt erreichbar') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.monitors.monitor') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.monitors.contents') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.monitors.last_seen') }}</flux:table.column>
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
@@ -260,38 +261,38 @@ new #[Title('Monitore')] class extends Component {
                 <flux:table.row :key="$monitor->id">
                     <flux:table.cell>
                         <div class="font-medium text-zinc-800 dark:text-white">{{ $monitor->name }}</div>
-                        <div class="text-xs text-zinc-500">{{ \App\Models\Monitor::THEMES[$monitor->theme] ?? $monitor->theme }}, {{ \App\Models\Monitor::LOCALES[$monitor->locale] ?? $monitor->locale }}, {{ trans_choice(':count Sekunde pro Folie|:count Sekunden pro Folie', $monitor->slide_duration) }}</div>
+                        <div class="text-xs text-zinc-500">{{ __("common.theme_{$monitor->theme}") }}, {{ Locale::NAMES[$monitor->locale] ?? $monitor->locale }}, {{ trans_choice('admin.monitors.seconds_per_slide', $monitor->slide_duration) }}</div>
                     </flux:table.cell>
                     <flux:table.cell>
                         <div class="flex max-w-xl flex-wrap gap-1">
                             @foreach ($monitor->slides as $slide)
-                                <flux:badge size="sm">{{ \App\Models\Monitor::SLIDES[$slide] ?? $slide }}</flux:badge>
+                                <flux:badge size="sm">{{ __("admin.monitors.slides.{$slide}") }}</flux:badge>
                             @endforeach
                             @if ($monitor->nina_ars)
-                                <flux:badge size="sm" color="amber" icon="triangle-exclamation-point">{{ __('Warnungen') }}</flux:badge>
+                                <flux:badge size="sm" color="amber" icon="triangle-exclamation-point">{{ __('admin.monitors.warnings') }}</flux:badge>
                             @endif
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
                         @if ($monitor->last_seen_at && $monitor->last_seen_at->gt(now()->subMinutes(10)))
-                            <flux:badge size="sm" color="green" icon="monitor">{{ __('online') }}</flux:badge>
+                            <flux:badge size="sm" color="green" icon="monitor">{{ __('admin.monitors.online') }}</flux:badge>
                         @elseif ($monitor->last_seen_at)
                             <span title="{{ $monitor->last_seen_at->isoFormat('LLL') }}">{{ $monitor->last_seen_at->diffForHumans() }}</span>
                         @else
-                            <flux:text>{{ __('noch nie') }}</flux:text>
+                            <flux:text>{{ __('admin.monitors.never_seen') }}</flux:text>
                         @endif
                     </flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $monitor->name])" />
+                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $monitor->name])" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $monitor->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
-                                <flux:menu.item icon="external-link" :href="$monitor->url()" target="_blank">{{ __('Anzeige öffnen') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" wire:click="edit({{ $monitor->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                <flux:menu.item icon="external-link" :href="$monitor->url()" target="_blank">{{ __('admin.monitors.open') }}</flux:menu.item>
                                 <flux:modal.trigger :name="'regenerate-monitor-'.$monitor->id">
-                                    <flux:menu.item icon="refresh-cw">{{ __('Neue Adresse erzeugen') }}</flux:menu.item>
+                                    <flux:menu.item icon="refresh-cw">{{ __('admin.monitors.renew') }}</flux:menu.item>
                                 </flux:modal.trigger>
                                 <flux:modal.trigger :name="'delete-monitor-'.$monitor->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                 </flux:modal.trigger>
                             </flux:menu>
                         </flux:dropdown>
@@ -299,12 +300,12 @@ new #[Title('Monitore')] class extends Component {
                         <flux:modal :name="'regenerate-monitor-'.$monitor->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('Neue Adresse erzeugen?') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('Die bisherige Adresse von „:name“ funktioniert danach nicht mehr. Der Bildschirm muss mit der neuen Adresse eingerichtet werden.', ['name' => $monitor->name]) }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.monitors.renew_heading') }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.monitors.renew_text', ['name' => $monitor->name]) }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="primary" icon="refresh-cw" wire:click="regenerate({{ $monitor->id }})">{{ __('Neue Adresse') }}</flux:button>
+                                    <flux:button variant="primary" icon="refresh-cw" wire:click="regenerate({{ $monitor->id }})">{{ __('admin.monitors.renew_confirm') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -312,12 +313,12 @@ new #[Title('Monitore')] class extends Component {
                         <flux:modal :name="'delete-monitor-'.$monitor->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('Monitor löschen?') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('„:name“ wird gelöscht. Der Bildschirm zeigt danach nichts mehr an.', ['name' => $monitor->name]) }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.monitors.delete_heading') }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.monitors.delete_text', ['name' => $monitor->name]) }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $monitor->id }})">{{ __('Löschen') }}</flux:button>
+                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $monitor->id }})">{{ __('common.delete') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -326,7 +327,7 @@ new #[Title('Monitore')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="4" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Monitore angelegt.') }}</flux:text>
+                        <flux:text>{{ __('admin.monitors.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -335,55 +336,55 @@ new #[Title('Monitore')] class extends Component {
 
     <flux:modal name="monitor-form" class="w-full md:w-[44rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Monitor bearbeiten') : __('Neuer Monitor') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.monitors.edit') : __('admin.monitors.create') }}</flux:heading>
 
             @if ($editingId)
-                <flux:input :value="\App\Models\Monitor::manageableBy(auth()->user())->find($editingId)?->url()" readonly copyable :label="__('Adresse der Anzeige')"
-                    :description:trailing="__('Im Vollbild-Browser des Bildschirms öffnen. Wer die Adresse kennt, kann die Anzeige sehen.')" />
+                <flux:input :value="\App\Models\Monitor::manageableBy(auth()->user())->find($editingId)?->url()" readonly copyable :label="__('admin.monitors.address')"
+                    :description:trailing="__('admin.monitors.address_hint')" />
             @endif
 
-            <flux:input wire:model="name" :label="__('Name')" :placeholder="__('z. B. Foyer Mensa')" required />
+            <flux:input wire:model="name" :label="__('common.name')" :placeholder="__('admin.monitors.name_example')" required />
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:select wire:model="theme" :label="__('Farbschema')">
-                    @foreach (\App\Models\Monitor::THEMES as $key => $label)
-                        <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
+                <flux:select wire:model="theme" :label="__('common.color_scheme')">
+                    @foreach (\App\Models\Monitor::THEMES as $key)
+                        <flux:select.option :value="$key">{{ __("common.theme_{$key}") }}</flux:select.option>
                     @endforeach
                 </flux:select>
-                <flux:select wire:model.live="locale" :label="__('Sprache')">
-                    @foreach (\App\Models\Monitor::LOCALES as $key => $label)
+                <flux:select wire:model.live="locale" :label="__('common.language')">
+                    @foreach (Locale::NAMES as $key => $label)
                         <flux:select.option :value="$key">{{ $label }}</flux:select.option>
                     @endforeach
                 </flux:select>
-                <flux:input wire:model="slide_duration" type="number" min="3" max="300" :label="__('Anzeigedauer je Folie (Sekunden)')" />
+                <flux:input wire:model="slide_duration" type="number" min="3" max="300" :label="__('admin.monitors.slide_duration')" />
             </div>
 
             @include('partials.admin.oidc-groups')
 
-            <flux:checkbox.group wire:model="slides" :label="__('Inhalte')">
+            <flux:checkbox.group wire:model="slides" :label="__('admin.monitors.contents')">
                 <div class="grid gap-2 sm:grid-cols-2">
-                    @foreach (\App\Models\Monitor::SLIDES as $key => $label)
-                        <flux:checkbox :value="$key" :label="__($label)" />
+                    @foreach (\App\Models\Monitor::SLIDES as $key)
+                        <flux:checkbox :value="$key" :label="__('admin.monitors.slides.'.$key)" />
                     @endforeach
                 </div>
             </flux:checkbox.group>
 
-            <flux:separator :text="__('Termine')" />
+            <flux:separator :text="__('common.events')" />
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="event_days" type="number" min="1" max="365" :label="__('Zeitraum (Tage)')" />
-                <flux:input wire:model="event_limit" type="number" min="1" max="50" :label="__('Höchstens anzeigen')" />
+                <flux:input wire:model="event_days" type="number" min="1" max="365" :label="__('admin.monitors.event_days')" />
+                <flux:input wire:model="event_limit" type="number" min="1" max="50" :label="__('admin.monitors.event_limit')" />
             </div>
 
-            <flux:text size="sm">{{ __('Ohne Auswahl werden alle öffentlichen Termine gezeigt. Ist in mehreren Listen etwas ausgewählt, muss ein Termin zu jeder passen.') }}</flux:text>
+            <flux:text size="sm">{{ __('admin.monitors.events_hint') }}</flux:text>
 
             @php($groups = Group::query()->ordered()->orderBy('name')->get(['id', 'name']))
             @php($locations = Location::query()->orderBy('name')->get(['id', 'name']))
             <div class="space-y-4">
                 @foreach ([
-                    'group_ids' => [__('Gruppen'), $groups],
-                    'location_ids' => [__('Orte'), $locations],
-                    'tag_ids' => [__('Tags'), Tag::query()->orderBy('name')->get(['id', 'name'])],
+                    'group_ids' => [__('common.groups'), $groups],
+                    'location_ids' => [__('common.locations'), $locations],
+                    'tag_ids' => [__('common.tags'), Tag::query()->orderBy('name')->get(['id', 'name'])],
                 ] as $field => [$label, $options])
                     <flux:checkbox.group wire:model="{{ $field }}" :label="$label">
                         <div class="grid max-h-36 items-start gap-2 overflow-y-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-2 dark:border-zinc-600">
@@ -397,14 +398,14 @@ new #[Title('Monitore')] class extends Component {
                 @endforeach
             </div>
 
-            <flux:separator :text="__('Bar')" />
+            <flux:separator :text="__('common.bar')" />
 
-            <flux:text size="sm">{{ __('Gilt für Happy Hours, letzte Runde und Schließung. Ohne Auswahl werden alle öffentlichen Gruppen berücksichtigt. Ist in beiden Listen etwas ausgewählt, muss der Termin zu beiden passen.') }}</flux:text>
+            <flux:text size="sm">{{ __('admin.monitors.bar_hint') }}</flux:text>
 
             <div class="space-y-4">
                 @foreach ([
-                    'bar_group_ids' => [__('Gruppen'), $groups],
-                    'bar_location_ids' => [__('Orte'), $locations],
+                    'bar_group_ids' => [__('common.groups'), $groups],
+                    'bar_location_ids' => [__('common.locations'), $locations],
                 ] as $field => [$label, $options])
                     <flux:checkbox.group wire:model="{{ $field }}" :label="$label">
                         <div class="grid max-h-36 items-start gap-2 overflow-y-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-2 dark:border-zinc-600">
@@ -418,20 +419,20 @@ new #[Title('Monitore')] class extends Component {
                 @endforeach
             </div>
 
-            <flux:textarea wire:model="closed_messages" rows="6" :label="__('Sprüche für „Wir haben geschlossen“')"
-                :description:trailing="__('Einer pro Zeile, bei jedem Durchlauf wird zufällig einer gezeigt. Leer lassen für keine Sprüche.')" />
+            <flux:textarea wire:model="closed_messages" rows="6" :label="__('admin.monitors.closed_messages')"
+                :description:trailing="__('admin.monitors.closed_messages_hint')" />
 
-            <flux:separator :text="__('Wetter')" />
+            <flux:separator :text="__('admin.monitors.weather')" />
 
             <flux:field>
-                <flux:label>{{ __('Wetterstation des Deutschen Wetterdienstes') }}</flux:label>
+                <flux:label>{{ __('admin.monitors.station') }}</flux:label>
                 @if ($this->stationName)
                     <div class="flex items-center gap-2">
                         <flux:badge icon="sun">{{ $this->stationName }} ({{ $dwd_station_id }})</flux:badge>
-                        <flux:button size="sm" variant="subtle" icon="x" wire:click="clearStation" :aria-label="__('Station entfernen')" />
+                        <flux:button size="sm" variant="subtle" icon="x" wire:click="clearStation" :aria-label="__('admin.monitors.remove_station')" />
                     </div>
                 @endif
-                <flux:input wire:model.live.debounce.300ms="stationSearch" icon="magnifying-glass" :placeholder="__('Ort oder Stationskennung suchen, z. B. Ilmenau')" />
+                <flux:input wire:model.live.debounce.300ms="stationSearch" icon="magnifying-glass" :placeholder="__('admin.monitors.search_station')" />
                 @if ($this->stations !== [])
                     <div class="mt-1 divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-600">
                         @foreach ($this->stations as $station)
@@ -444,14 +445,14 @@ new #[Title('Monitore')] class extends Component {
                 @endif
             </flux:field>
 
-            <flux:separator :text="__('Mensa')" />
+            <flux:separator :text="__('common.canteen')" />
 
             @php($canteens = Canteen::query()->orderBy('name')->get(['id', 'name']))
             @if ($canteens->isEmpty())
                 <flux:text size="sm">
-                    {{ __('Noch keine Mensen angelegt.') }}
+                    {{ __('admin.monitors.no_canteens') }}
                     @can('admin')
-                        <flux:link :href="route('admin.canteens')" wire:navigate>{{ __('Mensen verwalten') }}</flux:link>
+                        <flux:link :href="route('admin.canteens')" wire:navigate>{{ __('admin.monitors.manage_canteens') }}</flux:link>
                     @endcan
                 </flux:text>
             @else
@@ -464,11 +465,11 @@ new #[Title('Monitore')] class extends Component {
                 </flux:checkbox.group>
             @endif
 
-            <flux:separator :text="__('Bilder und Videos')" />
+            <flux:separator :text="__('admin.slides.title')" />
 
             @php($media = Slide::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name', 'type']))
             @if ($media->isEmpty())
-                <flux:text size="sm">{{ __('Noch keine Bilder oder Videos hochgeladen.') }} <flux:link :href="route('admin.slides')" wire:navigate>{{ __('Bilder und Videos verwalten') }}</flux:link></flux:text>
+                <flux:text size="sm">{{ __('admin.slides.empty') }} <flux:link :href="route('admin.slides')" wire:navigate>{{ __('admin.monitors.manage_media') }}</flux:link></flux:text>
             @else
                 <flux:checkbox.group wire:model="media_ids">
                     <div class="grid gap-2 sm:grid-cols-2">
@@ -479,17 +480,17 @@ new #[Title('Monitore')] class extends Component {
                 </flux:checkbox.group>
             @endif
 
-            <flux:separator :text="__('Warnungen')" />
+            <flux:separator :text="__('admin.monitors.warnings')" />
 
-            <flux:input wire:model="nina_ars" :label="__('Amtlicher Regionalschlüssel für NINA-Warnungen')" placeholder="160700000000" maxlength="12">
+            <flux:input wire:model="nina_ars" :label="__('admin.monitors.nina_ars')" placeholder="160700000000" maxlength="12">
                 <x-slot name="description">
-                    {{ __('Zwölfstelliger Schlüssel des Landkreises, z. B. 160700000000 für den Ilm-Kreis. Leer lassen, um keine Warnungen zu zeigen.') }}
+                    {{ __('admin.monitors.nina_ars_hint') }}
                 </x-slot>
             </flux:input>
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

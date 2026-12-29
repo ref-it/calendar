@@ -4,8 +4,8 @@
 <flux:dropdown :align="$all ? 'start' : 'end'" wire:key="filter-{{ $key }}">
     @php($count = count($this->{$key}))
     @if ($all)
-        <flux:button icon:trailing="chevron-down" class="w-full justify-between! px-3! font-normal!" :aria-label="$label.': '.($count ? __(':count ausgewählt', ['count' => $count]) : $all)">
-            {{ $count ? __(':count ausgewählt', ['count' => $count]) : $all }}
+        <flux:button icon:trailing="chevron-down" class="w-full justify-between! px-3! font-normal!" :aria-label="$label.': '.($count ? __('calendar.filter.selected', ['count' => $count]) : $all)">
+            {{ $count ? __('calendar.filter.selected', ['count' => $count]) : $all }}
         </flux:button>
     @else
         <flux:button icon:trailing="chevron-down" :class="'w-full max-sm:px-2!'.($count ? ' max-sm:[&_[data-flux-icon]]:hidden' : '')">
@@ -34,6 +34,6 @@
                 </label>
             @endforeach
         </flux:checkbox.group>
-        <flux:text x-show="empty" x-cloak size="sm" class="px-2 py-2">{{ __('Keine Treffer') }}</flux:text>
+        <flux:text x-show="empty" x-cloak size="sm" class="px-2 py-2">{{ __('common.no_results') }}</flux:text>
     </div>
 </flux:dropdown>

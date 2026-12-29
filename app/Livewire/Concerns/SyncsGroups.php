@@ -18,12 +18,12 @@ trait SyncsGroups
         try {
             $count = app(CalendarSync::class)->sync($group);
             Flux::toast(
-                text: trans_choice(':count Termin übernommen.|:count Termine übernommen.', $count),
+                text: trans_choice('admin.sync.events', $count),
                 heading: $group->name,
                 variant: 'success',
             );
         } catch (CalDavException $e) {
-            Flux::toast(text: $e->getMessage(), heading: __('Synchronisation fehlgeschlagen: :name', ['name' => $group->name]), variant: 'danger', duration: 10000);
+            Flux::toast(text: $e->getMessage(), heading: __('admin.sync.failed', ['name' => $group->name]), variant: 'danger', duration: 10000);
         }
     }
 
@@ -45,11 +45,11 @@ trait SyncsGroups
         }
 
         if ($failed === []) {
-            Flux::toast(text: trans_choice(':count Kalender synchronisiert.|:count Kalender synchronisiert.', $ok), variant: 'success');
+            Flux::toast(text: trans_choice('admin.sync.calendars', $ok), variant: 'success');
         } else {
             Flux::toast(
-                text: __('Fehler bei: :groups', ['groups' => implode(', ', $failed)]),
-                heading: trans_choice(':count Kalender synchronisiert.|:count Kalender synchronisiert.', $ok),
+                text: __('admin.sync.errors', ['groups' => implode(', ', $failed)]),
+                heading: trans_choice('admin.sync.calendars', $ok),
                 variant: 'warning',
                 duration: 10000,
             );

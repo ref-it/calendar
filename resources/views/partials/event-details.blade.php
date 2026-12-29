@@ -12,7 +12,7 @@
             </div>
             <flux:heading size="xl" level="2" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span x-text="detail.title" :class="detail.cancelled ? 'line-through decoration-2' : ''"></span>
-                <flux:badge x-show="detail.cancelled" color="red" size="sm">{{ __('Abgesagt') }}</flux:badge>
+                <flux:badge x-show="detail.cancelled" color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
             </flux:heading>
             <template x-if="detail.tags.length">
                 <div class="flex flex-wrap gap-1 pt-1">
@@ -40,11 +40,11 @@
                             <div class="mt-3 flex flex-wrap gap-2" x-show="selected.location.mapUrl || selected.location.url">
                                 <a class="{{ $buttonClass }}" x-show="selected.location.mapUrl" :href="selected.location.mapUrl" target="_blank" rel="noopener">
                                     <flux:icon.map variant="micro" />
-                                    {{ __('In OpenStreetMap öffnen') }}
+                                    {{ __('calendar.event.open_map') }}
                                 </a>
                                 <a class="{{ $buttonClass }}" x-show="selected.location.url" :href="selected.location.url" target="_blank" rel="noopener">
                                     <flux:icon.globe variant="micro" />
-                                    {{ __('Website des Orts') }}
+                                    {{ __('calendar.event.location_website') }}
                                 </a>
                             </div>
                         </div>
@@ -66,10 +66,10 @@
         <div class="flex flex-wrap gap-2">
             <a :href="detail.page" :target="embedded ? '_blank' : null" class="{{ $buttonClass }}">
                 <flux:icon.calendar-days variant="micro" />
-                {{ __('Termin öffnen') }}
+                {{ __('calendar.event.open') }}
             </a>
             <a x-show="detail.link" :href="detail.link" target="_blank" rel="noopener" class="{{ $buttonClass }}">
-                {{ __('Weitere Informationen') }}
+                {{ __('calendar.event.more_information') }}
                 <flux:icon.external-link variant="micro" />
             </a>
         </div>

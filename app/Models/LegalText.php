@@ -16,29 +16,23 @@ use Illuminate\Support\Str;
  */
 class LegalText extends Model
 {
-    /** Typ => [Titel, Pfad der öffentlichen Seite] */
+    /** Typ => Pfad der öffentlichen Seite */
     public const TYPES = [
-        'imprint' => ['Impressum', 'imprint'],
-        'privacy' => ['Datenschutzerklärung', 'privacy'],
-        'accessibility' => ['Erklärung zur Barrierefreiheit', 'accessibility'],
+        'imprint' => 'imprint',
+        'privacy' => 'privacy',
+        'accessibility' => 'accessibility',
     ];
 
     protected $fillable = ['type', 'content'];
 
     public static function title(string $type): string
     {
-        return self::TYPES[$type][0];
+        return __("legal.{$type}");
     }
 
     public static function typeForPath(string $path): ?string
     {
-        foreach (self::TYPES as $type => [, $slug]) {
-            if ($slug === $path) {
-                return $type;
-            }
-        }
-
-        return null;
+        return array_search($path, self::TYPES, true) ?: null;
     }
 
     /**
@@ -52,9 +46,9 @@ class LegalText extends Model
             $filled = static::query()->whereNotNull('content')->where('content', '!=', '')->pluck('type')->all();
             $links = [];
 
-            foreach (self::TYPES as $type => [$label, $slug]) {
+            foreach (self::TYPES as $type => $slug) {
                 if (in_array($type, $filled, true)) {
-                    $links[] = ['label' => $label, 'url' => route('legal', $slug)];
+                    $links[] = ['label' => self::title($type), 'url' => route('legal', $slug)];
                 }
             }
 

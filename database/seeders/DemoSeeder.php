@@ -74,7 +74,7 @@ class DemoSeeder extends Seeder
                     'uid' => "demo-{$t}@example.org",
                     'instance_key' => sha1("demo-{$t}|{$startsAt->timestamp}"),
                     'title' => $title,
-                    'description' => "Beispieltermin „{$title}“.\nWeitere Informationen folgen.",
+                    'description' => "Beispielveranstaltung „{$title}“.\nWeitere Informationen folgen.",
                     'location_raw' => $location,
                     'starts_at' => $startsAt,
                     'ends_at' => $time ? $startsAt->copy()->addMinutes($minutes ?? 60) : $startsAt->copy()->addDay(),

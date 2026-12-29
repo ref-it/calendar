@@ -1,9 +1,9 @@
 @if (auth()->user()->isAdmin())
-    <flux:input wire:model="oidc_groups" :label="__('OIDC-Gruppen')" placeholder="fachschaft-et, bar-team"
-        :description:trailing="$description ?? __('Kommagetrennt. Mitglieder dieser Gruppen beim Identity Provider dürfen das hier verwalten.')" />
+    <flux:input wire:model="oidc_groups" :label="__('admin.oidc.groups')" placeholder="fachschaft-et, bar-team"
+        :description:trailing="$description ?? __('admin.oidc.groups_hint')" />
 @else
-    <flux:checkbox.group wire:model="oidc_group_choices" :label="__('Verwaltet von')"
-        :description="__('Mitglieder der ausgewählten Gruppen dürfen das hier verwalten.')">
+    <flux:checkbox.group wire:model="oidc_group_choices" :label="__('admin.oidc.managed_by')"
+        :description="__('admin.oidc.managed_by_hint')">
         <div class="grid gap-2 sm:grid-cols-2">
             @foreach (auth()->user()->oidcGroups() as $group)
                 <flux:checkbox :value="$group" :label="$group" />

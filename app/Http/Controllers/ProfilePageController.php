@@ -20,7 +20,7 @@ class ProfilePageController extends Controller
     public function groups(): View
     {
         return view('profiles.index', [
-            'title' => __('Gruppen'),
+            'title' => __('common.groups'),
             'items' => Group::query()->public()->ordered()
                 ->withCount(['events as upcoming_count' => fn ($q) => $q->upcoming()->notCancelled()])
                 ->get(),
@@ -42,7 +42,7 @@ class ProfilePageController extends Controller
     public function locations(): View
     {
         return view('profiles.index', [
-            'title' => __('Orte'),
+            'title' => __('common.locations'),
             'items' => Location::query()->orderBy('name')
                 ->withCount(['events as upcoming_count' => fn ($q) => $q->upcoming()->notCancelled()
                     ->whereHas('group', fn ($q) => $q->where('is_public', true))])

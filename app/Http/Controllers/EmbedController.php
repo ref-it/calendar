@@ -18,6 +18,7 @@ use Illuminate\Http\Response;
  *  filter=1                  Gruppen-/Tag-Filter im Kalender anzeigen
  *  header=0                  Navigationsleiste ausblenden
  *  theme=light|dark|auto     Farbschema
+ *  lang=de|en                Sprache (siehe SetLocale)
  */
 class EmbedController extends Controller
 {
@@ -29,7 +30,7 @@ class EmbedController extends Controller
             'groups' => CalendarOptions::slugList($request->query('groups')),
             'locations' => CalendarOptions::slugList($request->query('locations')),
             'tags' => CalendarOptions::slugList($request->query('tags')),
-            'view' => array_key_exists($view, CalendarOptions::VIEWS) ? $view : CalendarOptions::EMBED_VIEW,
+            'view' => in_array($view, CalendarOptions::VIEWS, true) ? $view : CalendarOptions::EMBED_VIEW,
             'filter' => $request->boolean('filter'),
             'header' => $request->query('header', '1') !== '0',
             'theme' => in_array($request->query('theme'), ['light', 'dark'], true) ? $request->query('theme') : 'auto',

@@ -1,14 +1,14 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Menu;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Getränkekarten')] class extends Component {
+new #[TranslatedTitle('common.drinks_menus')] class extends Component {
     use AssignsOidcGroups;
 
     public ?int $editingId = null;
@@ -102,17 +102,17 @@ new #[Title('Getränkekarten')] class extends Component {
             'products.*.special' => ['boolean'],
             'products.*.disabled' => ['boolean'],
         ], [], [
-            'name' => 'Name',
-            'oidc_groups' => 'OIDC-Gruppen',
-            'oidc_group_choices' => 'Verwaltet von',
-            'icon' => 'Icon',
-            'currency' => 'Währung',
-            'products' => 'Produkte',
-            'products.*.name' => 'Produkt',
-            'products.*.price' => 'Preis',
-            'products.*.size' => 'Größe',
-            'products.*.price2' => 'zweiter Preis',
-            'products.*.size2' => 'zweite Größe',
+            'name' => __('common.name'),
+            'oidc_groups' => __('admin.oidc.groups'),
+            'oidc_group_choices' => __('admin.oidc.managed_by'),
+            'icon' => __('common.icon'),
+            'currency' => __('admin.menus.currency'),
+            'products' => __('admin.menus.products'),
+            'products.*.name' => __('admin.menus.product'),
+            'products.*.price' => __('common.price'),
+            'products.*.size' => __('admin.menus.size'),
+            'products.*.price2' => __('admin.menus.price2'),
+            'products.*.size2' => __('admin.menus.size2'),
         ]);
 
         $menu = $this->editingId ? Menu::manageableBy($this->user())->findOrFail($this->editingId) : new Menu;
@@ -133,7 +133,7 @@ new #[Title('Getränkekarten')] class extends Component {
         ])->save();
 
         Flux::modal('menu-form')->close();
-        Flux::toast(text: __('„:name“ gespeichert.', ['name' => $menu->name]), variant: 'success');
+        Flux::toast(text: __('common.saved_name', ['name' => $menu->name]), variant: 'success');
         $this->resetForm();
     }
 
@@ -143,7 +143,7 @@ new #[Title('Getränkekarten')] class extends Component {
         $menu->delete();
 
         Flux::modal('delete-menu-'.$id)->close();
-        Flux::toast(text: __('„:name“ gelöscht.', ['name' => $menu->name]));
+        Flux::toast(text: __('common.deleted_name', ['name' => $menu->name]));
     }
 
     private function resetForm(): void
@@ -160,21 +160,21 @@ new #[Title('Getränkekarten')] class extends Component {
 
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Getränkekarten') }}</flux:heading>
-            <flux:subheading>{{ __('Karten werden in den Bar-Einstellungen eines Termins ausgewählt. Monitore mit dem Inhalt „Getränkekarten“ zeigen sie, solange der Termin läuft.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('common.drinks_menus') }}</flux:heading>
+            <flux:subheading>{{ __('admin.menus.intro') }}</flux:subheading>
         </div>
 
         @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
-            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Karte') }}</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.menus.create') }}</flux:button>
         @endif
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <flux:table.column class="w-16">{{ __('Icon') }}</flux:table.column>
-            <flux:table.column>{{ __('Karte') }}</flux:table.column>
-            <flux:table.column>{{ __('Produkte') }}</flux:table.column>
-            <flux:table.column>{{ __('Kommende Termine') }}</flux:table.column>
+            <flux:table.column class="w-16">{{ __('common.icon') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.menus.menu') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.menus.products') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.menus.upcoming_events') }}</flux:table.column>
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
@@ -190,17 +190,17 @@ new #[Title('Getränkekarten')] class extends Component {
                     <flux:table.cell>
                         {{ count($menu->visibleProducts()) }}
                         @if (($hidden = count($menu->products) - count($menu->visibleProducts())) > 0)
-                            <span class="text-zinc-500">· {{ trans_choice(':count ausgeblendet|:count ausgeblendet', $hidden) }}</span>
+                            <span class="text-zinc-500">· {{ trans_choice('admin.menus.hidden', $hidden) }}</span>
                         @endif
                     </flux:table.cell>
                     <flux:table.cell>{{ $menu->upcoming_events_count }}</flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $menu->name])" />
+                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $menu->name])" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $menu->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" wire:click="edit({{ $menu->id }})">{{ __('common.edit') }}</flux:menu.item>
                                 <flux:modal.trigger :name="'delete-menu-'.$menu->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                 </flux:modal.trigger>
                             </flux:menu>
                         </flux:dropdown>
@@ -208,12 +208,12 @@ new #[Title('Getränkekarten')] class extends Component {
                         <flux:modal :name="'delete-menu-'.$menu->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('„:name“ löschen?', ['name' => $menu->name]) }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('Die Karte wird auch bei allen Terminen entfernt.') }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.menus.delete_heading', ['name' => $menu->name]) }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.menus.delete_text') }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $menu->id }})">{{ __('Löschen') }}</flux:button>
+                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $menu->id }})">{{ __('common.delete') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -222,7 +222,7 @@ new #[Title('Getränkekarten')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="5" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Getränkekarten angelegt.') }}</flux:text>
+                        <flux:text>{{ __('admin.menus.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -231,29 +231,29 @@ new #[Title('Getränkekarten')] class extends Component {
 
     <flux:modal name="menu-form" class="w-full md:w-[48rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Karte bearbeiten') : __('Neue Karte') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.menus.edit') : __('admin.menus.create') }}</flux:heading>
 
-            <flux:input wire:model="name" :label="__('Name')" :placeholder="__('z. B. Cocktails')" required />
+            <flux:input wire:model="name" :label="__('common.name')" :placeholder="__('common.example_cocktails')" required />
 
             <div class="grid items-start gap-4 sm:grid-cols-[1fr_8rem]">
                 <div>
                     <div class="flex items-end gap-4">
-                        <flux:input wire:model.live.debounce.300ms="icon" :label="__('Icon')" placeholder="martini-glass-citrus" class="flex-1" />
+                        <flux:input wire:model.live.debounce.300ms="icon" :label="__('common.icon')" placeholder="martini-glass-citrus" class="flex-1" />
                         <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-xl dark:border-zinc-600">
                             <i class="fa-solid fa-{{ preg_match('/^[a-z0-9-]+$/', $icon) ? $icon : 'table-list' }}" aria-hidden="true"></i>
                         </div>
                     </div>
                     <flux:text size="sm" class="mt-2">
-                        {{ __('Name eines kostenlosen „Solid“-Icons von Font Awesome.') }}
-                        <flux:link href="https://fontawesome.com/search?ic=free&s=solid" target="_blank" rel="noopener">{{ __('Icons durchsuchen') }}</flux:link>
+                        {{ __('common.icon_hint') }}
+                        <flux:link href="https://fontawesome.com/search?ic=free&s=solid" target="_blank" rel="noopener">{{ __('common.browse_icons') }}</flux:link>
                     </flux:text>
                 </div>
-                <flux:input wire:model="currency" :label="__('Währung')" maxlength="5" required />
+                <flux:input wire:model="currency" :label="__('admin.menus.currency')" maxlength="5" required />
             </div>
 
             @include('partials.admin.oidc-groups')
 
-            <flux:separator :text="__('Produkte')" />
+            <flux:separator :text="__('admin.menus.products')" />
 
             <flux:error name="products" />
 
@@ -261,29 +261,29 @@ new #[Title('Getränkekarten')] class extends Component {
                 @foreach ($products as $index => $product)
                     <div wire:key="product-{{ $index }}" @class(['space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-600', 'opacity-60' => $product['disabled'] ?? false])>
                         <div class="flex items-end gap-2">
-                            <flux:input wire:model="products.{{ $index }}.name" :label="__('Produkt')" :placeholder="__('z. B. Mojito')" class="flex-1" required />
-                            <flux:button size="sm" variant="ghost" icon="arrow-up" wire:click="moveProduct({{ $index }}, -1)" :disabled="$loop->first" :aria-label="__('Nach oben')" class="mb-1" />
-                            <flux:button size="sm" variant="ghost" icon="arrow-down" wire:click="moveProduct({{ $index }}, 1)" :disabled="$loop->last" :aria-label="__('Nach unten')" class="mb-1" />
-                            <flux:button size="sm" variant="ghost" icon="trash" wire:click="removeProduct({{ $index }})" :aria-label="__('Entfernen')" class="mb-1" />
+                            <flux:input wire:model="products.{{ $index }}.name" :label="__('admin.menus.product')" :placeholder="__('admin.menus.product_example')" class="flex-1" required />
+                            <flux:button size="sm" variant="ghost" icon="arrow-up" wire:click="moveProduct({{ $index }}, -1)" :disabled="$loop->first" :aria-label="__('common.move_up')" class="mb-1" />
+                            <flux:button size="sm" variant="ghost" icon="arrow-down" wire:click="moveProduct({{ $index }}, 1)" :disabled="$loop->last" :aria-label="__('common.move_down')" class="mb-1" />
+                            <flux:button size="sm" variant="ghost" icon="trash" wire:click="removeProduct({{ $index }})" :aria-label="__('common.remove')" class="mb-1" />
                         </div>
                         <div class="grid items-start gap-3 grid-cols-2 sm:grid-cols-4">
-                            <flux:input wire:model="products.{{ $index }}.size" :label="__('Größe')" :placeholder="__('z. B. 0,3 l')" maxlength="20" />
-                            <flux:input wire:model="products.{{ $index }}.price" :label="__('Preis')" :placeholder="__('z. B. 6,50')" maxlength="20" required />
-                            <flux:input wire:model="products.{{ $index }}.size2" :label="__('Zweite Größe')" :placeholder="__('z. B. 0,5 l')" maxlength="20" />
-                            <flux:input wire:model="products.{{ $index }}.price2" :label="__('Zweiter Preis')" maxlength="20" />
+                            <flux:input wire:model="products.{{ $index }}.size" :label="__('admin.menus.size')" :placeholder="__('admin.menus.size_example')" maxlength="20" />
+                            <flux:input wire:model="products.{{ $index }}.price" :label="__('common.price')" :placeholder="__('admin.menus.price_example')" maxlength="20" required />
+                            <flux:input wire:model="products.{{ $index }}.size2" :label="__('admin.menus.size2')" :placeholder="__('admin.menus.size2_example')" maxlength="20" />
+                            <flux:input wire:model="products.{{ $index }}.price2" :label="__('admin.menus.price2')" maxlength="20" />
                         </div>
                         <div class="flex flex-wrap gap-6">
-                            <flux:checkbox wire:model="products.{{ $index }}.special" :label="__('Hervorheben')" />
-                            <flux:checkbox wire:model.live="products.{{ $index }}.disabled" :label="__('Ausblenden')" />
+                            <flux:checkbox wire:model="products.{{ $index }}.special" :label="__('admin.menus.highlight')" />
+                            <flux:checkbox wire:model.live="products.{{ $index }}.disabled" :label="__('admin.menus.hide')" />
                         </div>
                     </div>
                 @endforeach
             </div>
 
             <div class="flex gap-2">
-                <flux:button variant="filled" icon="plus" wire:click="addProduct">{{ __('Produkt hinzufügen') }}</flux:button>
+                <flux:button variant="filled" icon="plus" wire:click="addProduct">{{ __('admin.menus.add_product') }}</flux:button>
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

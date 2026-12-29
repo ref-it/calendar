@@ -13,7 +13,7 @@ class NewsletterConfirmation extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Newsletter bestätigen / Confirm newsletter');
+        return new Envelope(subject: __('newsletter.mail.confirm', locale: 'de').' / '.__('newsletter.mail.confirm', locale: 'en'));
     }
 
     public function content(): Content

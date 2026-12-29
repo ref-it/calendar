@@ -4,7 +4,7 @@
     @if ($color)
         <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $color }}"></span>
     @endif
-    <span class="sr-only">{{ __('Filter entfernen:') }}</span>
+    <span class="sr-only">{{ __('calendar.filter.remove') }}</span>
     <span class="min-w-0 [overflow-wrap:anywhere]">{{ $name }}</span>
     <flux:icon.x class="size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
 </button>

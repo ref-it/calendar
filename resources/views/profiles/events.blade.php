@@ -7,11 +7,11 @@
         <li>
             <a href="{{ $event->pageUrl() }}" wire:navigate class="flex items-center gap-4 p-3 transition-colors hover:bg-zinc-800/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:hover:bg-white/10">
                 @include('partials.event-date')
-                <div class="min-w-0 [overflow-wrap:anywhere] hyphens-auto">
+                <div class="min-w-0 [overflow-wrap:anywhere] hyphens-auto" lang="{{ \App\Support\Locale::DEFAULT }}">
                     <div class="flex flex-wrap items-center gap-x-2 font-semibold text-zinc-900 dark:text-white">
                         <span @class(['line-through decoration-1' => $event->isCancelled()])>{{ $event->title }}</span>
                         @if ($event->isCancelled())
-                            <flux:badge color="red" size="sm">{{ __('Abgesagt') }}</flux:badge>
+                            <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
                         @endif
                     </div>
                     <div class="text-sm text-zinc-600 dark:text-zinc-300">

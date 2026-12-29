@@ -3,7 +3,7 @@
 
     foreach ($issue->days() as $day => $events) {
         $date = \Illuminate\Support\Carbon::parse($day);
-        $lines[] = '===== '.$date->copy()->locale('de')->isoFormat('dddd, D. MMMM').' | '.$date->copy()->locale('en')->isoFormat('dddd, D MMMM').' =====';
+        $lines[] = '===== '.$date->copy()->locale('de')->isoFormat(__('formats.weekday_long', locale: 'de')).' | '.$date->copy()->locale('en')->isoFormat(__('formats.weekday_long', locale: 'en')).' =====';
         $lines[] = '';
 
         foreach ($events as $event) {
@@ -22,9 +22,9 @@
 {!! implode("\n", $lines) !!}
 ......................................
 
-Alle Veranstaltungen findest du auch in unserem Veranstaltungskalender <{!! config('app.url') !!}>.
+{!! __('newsletter.mail.more', locale: 'de') !!} {!! __('newsletter.mail.calendar', locale: 'de') !!} <{!! config('app.url') !!}>.
 
-You can also find all events in our event calendar <{!! config('app.url') !!}>.
+{!! __('newsletter.mail.more', locale: 'en') !!} {!! __('newsletter.mail.calendar', locale: 'en') !!} <{!! config('app.url') !!}>.
 
 ......................................
 
@@ -32,5 +32,5 @@ You can also find all events in our event calendar <{!! config('app.url') !!}>.
 {!! config('calendar.newsletter.website') ?: config('app.url') !!}
 @if ($unsubscribeUrl)
 
-Abmelden / Unsubscribe: {!! $unsubscribeUrl !!}
+{!! __('newsletter.unsubscribe', locale: 'de') !!} / {!! __('newsletter.unsubscribe', locale: 'en') !!}: {!! $unsubscribeUrl !!}
 @endif

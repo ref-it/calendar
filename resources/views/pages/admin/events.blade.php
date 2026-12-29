@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Event;
 use App\Models\HappyHour;
@@ -14,12 +15,11 @@ use Illuminate\Support\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Termine')] class extends Component {
+new #[TranslatedTitle('common.events')] class extends Component {
     use SortsTable;
     use WithPagination;
 
@@ -166,11 +166,11 @@ new #[Title('Termine')] class extends Component {
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
         ], [], [
-            'drink' => 'Getränk',
-            'price' => 'Preis',
-            'info' => 'Hinweis',
-            'starts_at' => 'Beginn',
-            'ends_at' => 'Ende',
+            'drink' => __('admin.events.drink'),
+            'price' => __('common.price'),
+            'info' => __('admin.events.note'),
+            'starts_at' => __('admin.events.start'),
+            'ends_at' => __('admin.events.end'),
         ]);
 
         $attributes = [
@@ -187,7 +187,7 @@ new #[Title('Termine')] class extends Component {
             $event->happyHours()->create($attributes);
         }
 
-        Flux::toast(text: __('Happy Hour gespeichert.'), variant: 'success');
+        Flux::toast(text: __('admin.events.happy_hour_saved'), variant: 'success');
         unset($this->happyHourEvent);
         $this->newHappyHour();
     }
@@ -202,7 +202,7 @@ new #[Title('Termine')] class extends Component {
 
         ($this->happyHourEvent?->happyHours->find($id) ?? abort(404))->delete();
 
-        Flux::toast(text: __('Happy Hour gelöscht.'));
+        Flux::toast(text: __('admin.events.happy_hour_deleted'));
         unset($this->happyHourEvent);
         $this->newHappyHour();
     }
@@ -284,36 +284,36 @@ new #[Title('Termine')] class extends Component {
 
 <div class="space-y-6">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Termine') }}</flux:heading>
-        <flux:subheading>{{ __('Aus den Nextcloud-Kalendern übernommene Termine. Änderungen bitte direkt in Nextcloud vornehmen.') }}</flux:subheading>
+        <flux:heading size="xl" level="1">{{ __('common.events') }}</flux:heading>
+        <flux:subheading>{{ __('admin.events.intro') }}</flux:subheading>
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('Suchen …')" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('admin.events.search')" clearable />
 
         <flux:select wire:model.live="period">
-            <flux:select.option value="upcoming">{{ __('Anstehend') }}</flux:select.option>
-            <flux:select.option value="past">{{ __('Vergangen') }}</flux:select.option>
-            <flux:select.option value="all">{{ __('Alle') }}</flux:select.option>
+            <flux:select.option value="upcoming">{{ __('admin.events.upcoming') }}</flux:select.option>
+            <flux:select.option value="past">{{ __('admin.events.past') }}</flux:select.option>
+            <flux:select.option value="all">{{ __('admin.events.all') }}</flux:select.option>
         </flux:select>
 
         <flux:select wire:model.live="group">
-            <flux:select.option value="">{{ __('Alle Gruppen') }}</flux:select.option>
+            <flux:select.option value="">{{ __('admin.events.all_groups') }}</flux:select.option>
             @foreach ($this->groups as $option)
                 <flux:select.option :value="$option->id">{{ $option->name }}</flux:select.option>
             @endforeach
         </flux:select>
 
         <flux:select wire:model.live="location">
-            <flux:select.option value="">{{ __('Alle Orte') }}</flux:select.option>
-            <flux:select.option value="none">{{ __('– ohne Zuordnung –') }}</flux:select.option>
+            <flux:select.option value="">{{ __('common.all_locations') }}</flux:select.option>
+            <flux:select.option value="none">{{ __('admin.events.without_location') }}</flux:select.option>
             @foreach ($this->locations as $option)
                 <flux:select.option :value="$option->id">{{ $option->name }}</flux:select.option>
             @endforeach
         </flux:select>
 
         <flux:select wire:model.live="tag">
-            <flux:select.option value="">{{ __('Alle Tags') }}</flux:select.option>
+            <flux:select.option value="">{{ __('common.all_tags') }}</flux:select.option>
             @foreach ($this->tags as $option)
                 <flux:select.option :value="$option->id">{{ $option->name }}</flux:select.option>
             @endforeach
@@ -322,28 +322,28 @@ new #[Title('Termine')] class extends Component {
 
     <flux:table :paginate="$this->events">
         <flux:table.columns>
-            <x-sort-column column="date" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Datum') }}</x-sort-column>
-            <x-sort-column column="title" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Titel') }}</x-sort-column>
-            <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Gruppe') }}</x-sort-column>
-            <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Ort') }}</x-sort-column>
-            <flux:table.column>{{ __('Tags') }}</flux:table.column>
-            <flux:table.column>{{ __('Bar') }}</flux:table.column>
+            <x-sort-column column="date" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.date') }}</x-sort-column>
+            <x-sort-column column="title" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.event_title') }}</x-sort-column>
+            <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
+            <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
+            <flux:table.column>{{ __('common.tags') }}</flux:table.column>
+            <flux:table.column>{{ __('common.bar') }}</flux:table.column>
         </flux:table.columns>
 
         <flux:table.rows>
             @forelse ($this->events as $event)
                 <flux:table.row :key="$event->id">
                     <flux:table.cell class="tabular-nums">
-                        {{ $event->starts_at->isoFormat('dd, DD.MM.YYYY') }}
+                        {{ $event->starts_at->isoFormat(__('formats.weekday_numeric')) }}
                         <div class="text-xs text-zinc-500">
-                            {{ $event->all_day ? __('ganztägig') : $event->starts_at->format('H:i').($event->ends_at ? '–'.$event->ends_at->format('H:i') : '') }}
+                            {{ $event->all_day ? __('common.all_day') : $event->starts_at->format('H:i').($event->ends_at ? '–'.$event->ends_at->format('H:i') : '') }}
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
                         <div class="flex items-center gap-2">
                             <div @class(['max-w-80 truncate font-medium text-zinc-800 dark:text-white', 'line-through' => $event->isCancelled()]) title="{{ $event->title }}">{{ $event->title }}</div>
                             @if ($event->isCancelled())
-                                <flux:badge color="red" size="sm">{{ __('Abgesagt') }}</flux:badge>
+                                <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
                             @endif
                         </div>
                     </flux:table.cell>
@@ -360,7 +360,7 @@ new #[Title('Termine')] class extends Component {
                                 {{ $event->location->name }}
                             </div>
                         @elseif ($event->location_raw)
-                            <div class="flex max-w-64 items-center gap-1 text-zinc-500" title="{{ __('Keinem Ort zugeordnet') }}">
+                            <div class="flex max-w-64 items-center gap-1 text-zinc-500" title="{{ __('admin.events.unmatched') }}">
                                 <flux:icon.circle-question-mark variant="micro" class="shrink-0 text-amber-500" />
                                 <span class="truncate">{{ $event->location_raw }}</span>
                             </div>
@@ -371,22 +371,22 @@ new #[Title('Termine')] class extends Component {
                     <flux:table.cell>
                         <div class="flex flex-wrap gap-1">
                             @foreach ($event->tags as $tag)
-                                <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('im Filter ausgeblendet')">{{ $tag->name }}</flux:badge>
+                                <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('admin.events.hidden_tag')">{{ $tag->name }}</flux:badge>
                             @endforeach
                         </div>
                     </flux:table.cell>
                     <flux:table.cell>
                         <flux:button size="sm" :variant="$event->happy_hours_count || $event->menus_count || $event->last_round || $event->closing ? 'filled' : 'ghost'" icon="beer" wire:click="manageHappyHours({{ $event->id }})"
-                            :aria-label="__('Bar-Einstellungen für :title', ['title' => $event->title])">
+                            :aria-label="__('admin.events.bar_settings', ['title' => $event->title])">
                             {{ $event->happy_hours_count ?: '' }}
                             @if ($event->menus_count)
-                                <flux:icon.martini variant="micro" :title="trans_choice(':count Getränkekarte|:count Getränkekarten', $event->menus_count)" />
+                                <flux:icon.martini variant="micro" :title="trans_choice('admin.events.menu_count', $event->menus_count)" />
                             @endif
                             @if ($event->last_round)
-                                <flux:icon.bell variant="micro" :title="__('Letzte Runde')" />
+                                <flux:icon.bell variant="micro" :title="__('admin.events.last_round')" />
                             @endif
                             @if ($event->closing)
-                                <flux:icon.door-closed variant="micro" :title="__('Schließung')" />
+                                <flux:icon.door-closed variant="micro" :title="__('admin.events.closing')" />
                             @endif
                         </flux:button>
                     </flux:table.cell>
@@ -394,7 +394,7 @@ new #[Title('Termine')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="6" class="py-8 text-center">
-                        <flux:text>{{ __('Keine Termine gefunden.') }}</flux:text>
+                        <flux:text>{{ __('admin.events.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -405,25 +405,25 @@ new #[Title('Termine')] class extends Component {
         @if ($event = $this->happyHourEvent)
             <div class="space-y-6">
                 <div>
-                    <flux:heading size="lg">{{ __('Bar') }}</flux:heading>
-                    <flux:text class="mt-1">{{ $event->title }}, {{ $event->starts_at->isoFormat($event->all_day ? 'dd, DD.MM.YYYY' : 'dd, DD.MM.YYYY, HH:mm [Uhr]') }}</flux:text>
+                    <flux:heading size="lg">{{ __('common.bar') }}</flux:heading>
+                    <flux:text class="mt-1">{{ $event->title }}, {{ $event->starts_at->isoFormat(__('formats.weekday_numeric')) }}{{ $event->all_day ? '' : ', '.__('formats.time', ['time' => $event->starts_at->format('H:i')]) }}</flux:text>
                 </div>
 
-                <flux:switch wire:model.live="lastRound" :label="__('Letzte Runde ankündigen')" :disabled="! $event->hasEndTime()"
+                <flux:switch wire:model.live="lastRound" :label="__('admin.events.announce_last_round')" :disabled="! $event->hasEndTime()"
                     :description="$event->hasEndTime()
-                        ? __('Monitore zeigen von :from bis :to Uhr einen Countdown bis zum Bestellschluss.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->format('H:i'), 'to' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i')])
-                        : __('Nur für Termine mit Endzeit möglich.')" />
+                        ? __('admin.events.last_round_hint', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ROUND)->format('H:i'), 'to' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i')])
+                        : __('admin.events.needs_end')" />
 
-                <flux:switch wire:model.live="closing" :label="__('Schließung ankündigen')" :disabled="! $event->hasEndTime()"
+                <flux:switch wire:model.live="closing" :label="__('admin.events.announce_closing')" :disabled="! $event->hasEndTime()"
                     :description="$event->hasEndTime()
-                        ? __('Monitore zeigen ab :from Uhr „Wir schließen in Kürze“ und bis :to Uhr „Wir haben geschlossen“.', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i'), 'to' => $event->ends_at?->copy()->addMinutes(Event::CLOSED_FOR)->format('H:i')])
-                        : __('Nur für Termine mit Endzeit möglich.')" />
+                        ? __('admin.events.closing_hint', ['from' => $event->ends_at?->copy()->subMinutes(Event::LAST_ORDERS)->format('H:i'), 'to' => $event->ends_at?->copy()->addMinutes(Event::CLOSED_FOR)->format('H:i')])
+                        : __('admin.events.needs_end')" />
 
-                <flux:separator :text="__('Getränkekarten')" />
+                <flux:separator :text="__('common.drinks_menus')" />
 
                 @php($menus = Menu::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name']))
                 @if ($menus->isNotEmpty())
-                    <flux:checkbox.group wire:model.live="menuIds" :description="$event->hasEndTime() ? __('Monitore zeigen die ausgewählten Karten, solange der Termin läuft.') : __('Nur für Termine mit Endzeit möglich.')">
+                    <flux:checkbox.group wire:model.live="menuIds" :description="$event->hasEndTime() ? __('admin.events.menus_hint') : __('admin.events.needs_end')">
                         <div class="grid gap-2 sm:grid-cols-2">
                             @foreach ($menus as $menu)
                                 <flux:checkbox :value="(string) $menu->id" :label="$menu->name" :disabled="! $event->hasEndTime()" />
@@ -432,12 +432,12 @@ new #[Title('Termine')] class extends Component {
                     </flux:checkbox.group>
                 @else
                     <flux:text>
-                        {{ __('Noch keine Getränkekarten angelegt.') }}
-                        <flux:link :href="route('admin.menus')" wire:navigate>{{ __('Karten verwalten') }}</flux:link>
+                        {{ __('admin.menus.empty') }}
+                        <flux:link :href="route('admin.menus')" wire:navigate>{{ __('admin.events.manage_menus') }}</flux:link>
                     </flux:text>
                 @endif
 
-                <flux:separator :text="__('Happy Hours')" />
+                <flux:separator :text="__('admin.events.happy_hours')" />
 
                 @if ($event->happyHours->isNotEmpty())
                     <div class="divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-600">
@@ -446,39 +446,39 @@ new #[Title('Termine')] class extends Component {
                                 <div class="min-w-0 flex-1">
                                     <div class="truncate font-medium text-zinc-800 dark:text-white">{{ $happyHour->drink }} · {{ $happyHour->price }}</div>
                                     <div class="truncate text-sm text-zinc-500">
-                                        {{ $happyHour->starts_at->isoFormat('dd, DD.MM., HH:mm') }}–{{ $happyHour->ends_at->isoFormat($happyHour->ends_at->isSameDay($happyHour->starts_at) ? 'HH:mm' : 'dd, DD.MM., HH:mm') }} {{ __('Uhr') }}{{ $happyHour->info ? ' · '.$happyHour->info : '' }}
+                                        {{ __('formats.time', ['time' => $happyHour->starts_at->isoFormat(__('formats.weekday_numeric_time')).'–'.$happyHour->ends_at->isoFormat($happyHour->ends_at->isSameDay($happyHour->starts_at) ? 'HH:mm' : __('formats.weekday_numeric_time'))]) }}{{ $happyHour->info ? ' · '.$happyHour->info : '' }}
                                     </div>
                                 </div>
-                                <flux:button size="sm" variant="ghost" icon="pencil" wire:click="editHappyHour({{ $happyHour->id }})" :aria-label="__('Bearbeiten')" />
+                                <flux:button size="sm" variant="ghost" icon="pencil" wire:click="editHappyHour({{ $happyHour->id }})" :aria-label="__('common.edit')" />
                                 @if ($deletingHappyHourId === $happyHour->id)
-                                    <flux:button size="sm" variant="danger" icon="trash" wire:click="deleteHappyHour({{ $happyHour->id }})">{{ __('Wirklich löschen') }}</flux:button>
+                                    <flux:button size="sm" variant="danger" icon="trash" wire:click="deleteHappyHour({{ $happyHour->id }})">{{ __('admin.events.confirm_delete') }}</flux:button>
                                 @else
-                                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="deleteHappyHour({{ $happyHour->id }})" :aria-label="__('Löschen')" />
+                                    <flux:button size="sm" variant="ghost" icon="trash" wire:click="deleteHappyHour({{ $happyHour->id }})" :aria-label="__('common.delete')" />
                                 @endif
                             </div>
                         @endforeach
                     </div>
                 @else
-                    <flux:text>{{ __('Für diesen Termin gibt es noch keine Happy Hour.') }}</flux:text>
+                    <flux:text>{{ __('admin.events.no_happy_hours') }}</flux:text>
                 @endif
 
                 <form wire:submit="saveHappyHour" class="space-y-4">
-                    <flux:separator :text="$happyHourId ? __('Happy Hour bearbeiten') : __('Neue Happy Hour')" />
+                    <flux:separator :text="$happyHourId ? __('admin.events.edit_happy_hour') : __('admin.events.create_happy_hour')" />
 
                     <div class="grid items-start gap-4 sm:grid-cols-2">
-                        <flux:input wire:model="drink" :label="__('Getränk')" :placeholder="__('z. B. Cocktails')" maxlength="40" required />
-                        <flux:input wire:model="price" :label="__('Preis')" :placeholder="__('z. B. 3 €')" maxlength="20" required />
-                        <flux:input wire:model="starts_at" type="datetime-local" :label="__('Beginn')" required />
-                        <flux:input wire:model="ends_at" type="datetime-local" :label="__('Ende')" required />
+                        <flux:input wire:model="drink" :label="__('admin.events.drink')" :placeholder="__('common.example_cocktails')" maxlength="40" required />
+                        <flux:input wire:model="price" :label="__('common.price')" :placeholder="__('admin.events.price_example')" maxlength="20" required />
+                        <flux:input wire:model="starts_at" type="datetime-local" :label="__('admin.events.start')" required />
+                        <flux:input wire:model="ends_at" type="datetime-local" :label="__('admin.events.end')" required />
                     </div>
-                    <flux:input wire:model="info" :label="__('Hinweis')" :placeholder="__('z. B. nur an der Bar im Keller')" maxlength="80" />
+                    <flux:input wire:model="info" :label="__('admin.events.note')" :placeholder="__('admin.events.note_example')" maxlength="80" />
 
                     <div class="flex gap-2">
                         <flux:spacer />
                         @if ($happyHourId)
-                            <flux:button variant="ghost" wire:click="newHappyHour">{{ __('Abbrechen') }}</flux:button>
+                            <flux:button variant="ghost" wire:click="newHappyHour">{{ __('common.cancel') }}</flux:button>
                         @endif
-                        <flux:button type="submit" variant="primary" :icon="$happyHourId ? 'save' : 'plus'">{{ $happyHourId ? __('Speichern') : __('Hinzufügen') }}</flux:button>
+                        <flux:button type="submit" variant="primary" :icon="$happyHourId ? 'save' : 'plus'">{{ $happyHourId ? __('common.save') : __('common.add') }}</flux:button>
                     </div>
                 </form>
             </div>

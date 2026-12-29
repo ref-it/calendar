@@ -35,7 +35,7 @@ test('the group page shows its profile and upcoming events', function () {
     $this->get('/groups/chor')
         ->assertOk()
         ->assertSee(['Chor', 'Wir singen jeden Montag.', 'https://chor.example.org', 'https://mastodon.social/@chor', 'Mastodon'])
-        ->assertSeeInOrder(['Nächster Termin', 'März 2027', 'Probe', 'Mo, 19:30 bis 21:30 Uhr', 'Gemeindesaal', 'Offen'])
+        ->assertSeeInOrder(['Nächste Veranstaltung', 'März 2027', 'Probe', 'Mo, 19:30 bis 21:30 Uhr', 'Gemeindesaal', 'Offen'])
         ->assertSee($this->chor->events()->where('title', 'Probe')->first()->pageUrl(), false)
         ->assertSee(route('groups.ical', 'chor'), false)
         ->assertSee(route('home').'?groups[0]=chor', false)
@@ -57,8 +57,8 @@ test('pages of non-public groups and unknown entries are not found', function (s
 })->with(['/groups/vorstand', '/groups/gibts-nicht', '/locations/gibts-nicht']);
 
 test('the overviews list public groups and all locations', function () {
-    $this->get('/groups')->assertOk()->assertSee(['Chor', '1 anstehender Termin'])->assertDontSee('Vorstand');
-    $this->get('/locations')->assertOk()->assertSee(['Gemeindesaal', 'Kirchplatz 1', '1 anstehender Termin']);
+    $this->get('/groups')->assertOk()->assertSee(['Chor', '1 anstehende Veranstaltung'])->assertDontSee('Vorstand');
+    $this->get('/locations')->assertOk()->assertSee(['Gemeindesaal', 'Kirchplatz 1', '1 anstehende Veranstaltung']);
 });
 
 test('the location overview shows locations with coordinates on a map', function () {
@@ -66,7 +66,7 @@ test('the location overview shows locations with coordinates on a map', function
 
     $points = Js::encode([[
         'name' => 'Gemeindesaal', 'address' => 'Kirchplatz 1', 'page' => route('locations.show', 'saal'),
-        'lat' => 52.5, 'lng' => 13.4, 'upcoming' => '1 anstehender Termin',
+        'lat' => 52.5, 'lng' => 13.4, 'upcoming' => '1 anstehende Veranstaltung',
     ]]);
 
     $this->get('/locations')->assertOk()->assertSee("locationsMap({$points})");
@@ -99,7 +99,7 @@ test('cancelled events are marked on profile pages and not counted', function ()
     ]);
 
     $this->get('/groups/chor')->assertSeeInOrder(['Konzert', 'Abgesagt']);
-    $this->get('/groups')->assertSee('1 anstehender Termin');
+    $this->get('/groups')->assertSee('1 anstehende Veranstaltung');
 });
 
 test('uploaded logos are served by the app when the web server does not serve them', function () {

@@ -10,18 +10,18 @@
         @endif
     </div>
     <div class="min-w-0 flex-1 space-y-3">
-        <flux:input type="file" wire:model="logo" :label="__('Logo')" accept="image/png,image/jpeg,image/webp,image/gif"
-            :description:trailing="__('PNG, JPG, WebP oder GIF, höchstens 2 MB.')" />
+        <flux:input type="file" wire:model="logo" :label="__('admin.profile.logo')" accept="image/png,image/jpeg,image/webp,image/gif"
+            :description:trailing="__('admin.profile.logo_hint')" />
         @if ($currentLogo && ! $logo)
-            <flux:checkbox wire:model.live="removeLogo" :label="__('Logo entfernen')" />
+            <flux:checkbox wire:model.live="removeLogo" :label="__('admin.profile.remove_logo')" />
         @endif
     </div>
 </div>
 
 <div class="space-y-3">
     <div>
-        <flux:heading size="sm">{{ __('Social Media') }}</flux:heading>
-        <flux:text size="sm">{{ __('Adresse des Profils oder nur der Name; bei Mastodon, Pixelfed und PeerTube auch das Handle (@name@instanz). Nur ausgefüllte Felder erscheinen auf der Seite.') }}</flux:text>
+        <flux:heading size="sm">{{ __('admin.profile.social') }}</flux:heading>
+        <flux:text size="sm">{{ __('admin.profile.social_hint') }}</flux:text>
     </div>
     <div class="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2">
         @foreach (\App\Support\SocialPlatform::cases() as $platform)

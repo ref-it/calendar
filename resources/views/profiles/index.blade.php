@@ -1,6 +1,6 @@
 {{-- Übersicht der Gruppen oder Orte; $items: Collection<Group|Location> mit upcoming_count --}}
 @php
-    $upcoming = fn (int $count) => trans_choice('{0} Keine anstehenden Termine|{1} 1 anstehender Termin|[2,*] :count anstehende Termine', $count);
+    $upcoming = fn (int $count) => trans_choice('profiles.upcoming', $count);
     $mapPoints = $items
         ->filter(fn ($item) => $item instanceof \App\Models\Location && $item->latitude !== null && $item->longitude !== null)
         ->map(fn ($item) => [
@@ -27,7 +27,7 @@
         @endif
 
         @if ($items->isEmpty())
-            <flux:text>{{ __('Noch keine Einträge.') }}</flux:text>
+            <flux:text>{{ __('profiles.empty') }}</flux:text>
         @else
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach ($items as $item)

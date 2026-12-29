@@ -33,8 +33,6 @@ class Slide extends Model
 {
     use HasOidcGroups;
 
-    public const TYPES = ['image' => 'Bild', 'video' => 'Video'];
-
     public const DISK = 'public';
 
     protected $fillable = [

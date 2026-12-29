@@ -20,7 +20,7 @@ class IcalController extends Controller
     {
         abort_unless($event->group->is_public, 404);
 
-        return $this->respond(IcalFeed::from($event->title, [$event]), "termin-{$event->id}.ics", 'attachment');
+        return $this->respond(IcalFeed::from($event->title, [$event]), "veranstaltung-{$event->id}.ics", 'attachment');
     }
 
     public function group(Group $group): Response

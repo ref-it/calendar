@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\SyncsGroups;
 use App\Models\Event;
 use App\Models\Group;
@@ -7,10 +8,9 @@ use App\Models\Location;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Übersicht')] class extends Component {
+new #[TranslatedTitle('admin.dashboard.title')] class extends Component {
     use SyncsGroups;
 
     /**
@@ -60,23 +60,23 @@ new #[Title('Übersicht')] class extends Component {
 <div class="space-y-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Übersicht') }}</flux:heading>
-            <flux:subheading>{{ __('Stand der Kalender und anstehende Termine') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('admin.dashboard.title') }}</flux:heading>
+            <flux:subheading>{{ __('admin.dashboard.intro') }}</flux:subheading>
         </div>
 
         @can('admin')
             <flux:button wire:click="syncAll" icon="refresh-cw" wire:loading.attr="disabled" wire:target="syncAll">
-                {{ __('Alle synchronisieren') }}
+                {{ __('admin.sync.all') }}
             </flux:button>
         @endcan
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach (array_filter([
-            ['label' => __('Gruppen'), 'value' => $this->stats['groups'], 'icon' => 'user-group', 'href' => route('admin.groups'), 'admin' => true],
-            ['label' => __('Orte'), 'value' => $this->stats['locations'], 'icon' => 'map-pin', 'href' => route('admin.locations'), 'admin' => true],
-            ['label' => __('Anstehende Termine'), 'value' => $this->stats['upcoming'], 'icon' => 'calendar-days', 'href' => route('admin.events'), 'admin' => false],
-            ['label' => __('Unbekannte Orte'), 'hint' => __('Ortsangaben ohne Zuordnung'), 'value' => $this->stats['unmatched'], 'icon' => 'question-mark-circle', 'href' => route('admin.locations'), 'admin' => true],
+            ['label' => __('common.groups'), 'value' => $this->stats['groups'], 'icon' => 'user-group', 'href' => route('admin.groups'), 'admin' => true],
+            ['label' => __('common.locations'), 'value' => $this->stats['locations'], 'icon' => 'map-pin', 'href' => route('admin.locations'), 'admin' => true],
+            ['label' => __('admin.dashboard.upcoming'), 'value' => $this->stats['upcoming'], 'icon' => 'calendar-days', 'href' => route('admin.events'), 'admin' => false],
+            ['label' => __('admin.dashboard.unknown_locations'), 'hint' => __('admin.locations.unmatched'), 'value' => $this->stats['unmatched'], 'icon' => 'question-mark-circle', 'href' => route('admin.locations'), 'admin' => true],
         ], fn (array $card) => ! $card['admin'] || auth()->user()->isAdmin()) as $card)
             <a href="{{ $card['href'] }}" wire:navigate class="block h-full" @isset($card['hint']) title="{{ $card['hint'] }}" @endisset>
                 <flux:card class="flex h-full items-center gap-4 transition hover:bg-zinc-50 dark:hover:bg-zinc-700/50">
@@ -94,7 +94,7 @@ new #[Title('Übersicht')] class extends Component {
 
     <div class="grid gap-8 xl:grid-cols-2">
         <flux:card class="space-y-4">
-            <flux:heading size="lg">{{ __('Synchronisation') }}</flux:heading>
+            <flux:heading size="lg">{{ __('admin.dashboard.sync') }}</flux:heading>
 
             @forelse ($this->groups as $group)
                 <div class="flex items-center justify-between gap-4" wire:key="group-{{ $group->id }}">
@@ -104,36 +104,36 @@ new #[Title('Übersicht')] class extends Component {
                             <div class="truncate font-medium">{{ $group->name }}</div>
                             <flux:text size="sm">
                                 @if (! $group->hasCalendar())
-                                    {{ __('Kein Kalender verknüpft') }}
+                                    {{ __('admin.dashboard.no_calendar') }}
                                 @elseif ($group->last_sync_error)
                                     <span class="text-red-600 dark:text-red-400">{{ Str::limit($group->last_sync_error, 80) }}</span>
                                 @elseif ($group->last_synced_at)
-                                    {{ __(':count anstehende Termine · zuletzt :time', ['count' => $group->upcoming_count, 'time' => $group->last_synced_at->diffForHumans()]) }}
+                                    {{ __('admin.dashboard.sync_status', ['count' => $group->upcoming_count, 'time' => $group->last_synced_at->diffForHumans()]) }}
                                 @else
-                                    {{ __('Noch nicht synchronisiert') }}
+                                    {{ __('admin.dashboard.never_synced') }}
                                 @endif
                             </flux:text>
                         </div>
                     </div>
 
                     @if ($group->hasCalendar())
-                        <flux:button size="sm" variant="ghost" icon="refresh-cw" wire:click="syncGroup({{ $group->id }})" wire:loading.attr="disabled" :tooltip="__('Jetzt synchronisieren')" />
+                        <flux:button size="sm" variant="ghost" icon="refresh-cw" wire:click="syncGroup({{ $group->id }})" wire:loading.attr="disabled" :tooltip="__('admin.dashboard.sync_now')" />
                     @endif
                 </div>
             @empty
                 @can('admin')
                     <flux:text>
-                        {{ __('Noch keine Gruppen angelegt.') }}
-                        <flux:link :href="route('admin.groups')" wire:navigate>{{ __('Gruppe anlegen') }}</flux:link>
+                        {{ __('admin.groups.empty') }}
+                        <flux:link :href="route('admin.groups')" wire:navigate>{{ __('admin.dashboard.create_group') }}</flux:link>
                     </flux:text>
                 @else
-                    <flux:text>{{ __('Mit keiner Ihrer Gruppen beim Identity Provider ist eine Gruppe verknüpft.') }}</flux:text>
+                    <flux:text>{{ __('admin.dashboard.no_linked_group') }}</flux:text>
                 @endcan
             @endforelse
         </flux:card>
 
         <flux:card class="space-y-4">
-            <flux:heading size="lg">{{ __('Nächste Termine') }}</flux:heading>
+            <flux:heading size="lg">{{ __('common.next_events') }}</flux:heading>
 
             @forelse ($this->nextEvents as $event)
                 <div class="flex items-start gap-3" wire:key="event-{{ $event->id }}">
@@ -141,7 +141,7 @@ new #[Title('Übersicht')] class extends Component {
                     <div class="min-w-0">
                         <div class="truncate font-medium">{{ $event->title }}</div>
                         <flux:text size="sm">
-                            {{ $event->all_day ? $event->starts_at->isoFormat('dd, D. MMM') : $event->starts_at->isoFormat('dd, D. MMM, HH:mm') }}
+                            {{ $event->starts_at->isoFormat(__('formats.weekday_short_date')).($event->all_day ? '' : $event->starts_at->format(', H:i')) }}
                             · {{ $event->group->name }}
                             @if ($event->location || $event->location_raw)
                                 · {{ $event->location?->name ?? $event->location_raw }}
@@ -150,7 +150,7 @@ new #[Title('Übersicht')] class extends Component {
                     </div>
                 </div>
             @empty
-                <flux:text>{{ __('Keine anstehenden Termine.') }}</flux:text>
+                <flux:text>{{ __('admin.dashboard.no_events') }}</flux:text>
             @endforelse
         </flux:card>
     </div>

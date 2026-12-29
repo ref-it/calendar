@@ -1,11 +1,11 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Models\LegalText;
 use Flux\Flux;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Rechtliches')] class extends Component {
+new #[TranslatedTitle('admin.legal.title')] class extends Component {
     /** @var array<string, string> Typ => Markdown */
     public array $texts = [];
 
@@ -37,25 +37,25 @@ new #[Title('Rechtliches')] class extends Component {
             LegalText::updateOrCreate(['type' => $type], ['content' => $content !== '' ? $content : null]);
         }
 
-        Flux::toast(text: __('Gespeichert.'), variant: 'success');
+        Flux::toast(text: __('admin.legal.saved'), variant: 'success');
     }
 }; ?>
 
 <div class="space-y-8">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Rechtliches') }}</flux:heading>
+        <flux:heading size="xl" level="1">{{ __('admin.legal.title') }}</flux:heading>
         <flux:subheading>
-            {{ __('Texte für das Info-Menü. Formatierung mit Markdown, z. B. „## Überschrift“, „**fett**“ oder „[Text](https://…)“. Leere Texte erscheinen nicht im Menü.') }}
+            {{ __('admin.legal.intro') }}
         </flux:subheading>
     </div>
 
     <form wire:submit="save" class="space-y-6">
-        @foreach (LegalText::TYPES as $type => [$label, $slug])
+        @foreach (LegalText::TYPES as $type => $slug)
             <flux:field>
                 <div class="flex items-baseline justify-between gap-4">
-                    <flux:label>{{ $label }}</flux:label>
+                    <flux:label>{{ LegalText::title($type) }}</flux:label>
                     @if (filled($texts[$type] ?? ''))
-                        <flux:link :href="route('legal', $slug)" target="_blank" class="text-sm">{{ __('Ansehen') }}</flux:link>
+                        <flux:link :href="route('legal', $slug)" target="_blank" class="text-sm">{{ __('admin.legal.view') }}</flux:link>
                     @endif
                 </div>
                 <flux:textarea wire:model="texts.{{ $type }}" rows="8" class="font-mono text-sm" />
@@ -63,6 +63,6 @@ new #[Title('Rechtliches')] class extends Component {
             </flux:field>
         @endforeach
 
-        <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+        <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
     </form>
 </div>

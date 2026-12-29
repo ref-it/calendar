@@ -191,7 +191,7 @@ test('the sync command synchronises all linked groups', function () {
     fakeCalDav();
 
     $this->artisan('calendar:sync')
-        ->expectsOutputToContain('6 Termine synchronisiert')
+        ->expectsOutputToContain('6 Veranstaltungen synchronisiert')
         ->assertSuccessful();
 });
 

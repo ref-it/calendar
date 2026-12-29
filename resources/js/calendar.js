@@ -3,6 +3,7 @@ import dayGridPlugin from 'fullcalendar/daygrid';
 import timeGridPlugin from 'fullcalendar/timegrid';
 import listPlugin from 'fullcalendar/list';
 import deLocale from 'fullcalendar/locales/de';
+import enLocale from 'fullcalendar/locales/en-gb';
 import calendarTheme from './calendar-theme';
 import { svgIcon } from './icons';
 // MapLibre wird erst geladen, wenn eine Karte angezeigt wird.
@@ -17,17 +18,25 @@ const UPCOMING_STEP = 14;
 const AGENDA_DAYS = 14;
 const AGENDA_NEXT = 5;
 
-const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
+// Sprache der Seite; Texte aus lang/…/calendar.php (partials/calendar-texts)
+// Titel und Beschreibungen sind deutsch, auch auf englischen Seiten (Silbentrennung, Vorlesen)
+const CONTENT_LANG = 'de';
+const german = document.documentElement.lang !== 'en';
+const intl = german ? 'de-DE' : 'en-GB';
+const texts = JSON.parse(document.getElementById('calendar-texts')?.textContent ?? '{}');
+const text = (key, values = {}) => (texts[key] ?? key).replace(/:(\w+)/g, (match, name) => values[name] ?? match);
+
+const dateFormat = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+const dateTimeFormat = new Intl.DateTimeFormat(intl, {
     weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
-const longDateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const longDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
-const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const longDateFormat = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long', year: 'numeric' });
+const monthFormat = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric' });
+const longDayFormat = new Intl.DateTimeFormat(intl, { weekday: 'long', day: 'numeric', month: 'long' });
+const weekdayFormat = new Intl.DateTimeFormat(intl, { weekday: 'short' });
+const dayFormat = new Intl.DateTimeFormat(intl, { weekday: 'short', day: '2-digit', month: '2-digit' });
 const clockTime = ({ array: [, , , hour, minute] }) => [hour, minute].map((part) => String(part).padStart(2, '0')).join(':');
-const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat(intl, { hour: '2-digit', minute: '2-digit' });
 
 /**
  * Zeitraum eines Termins in lesbarer Form, z. B.
@@ -96,9 +105,9 @@ function listEventContent(event, config, expanded) {
 
     const meta = [];
     const where = props.location ? anchor(props.location.page, props.location.name) : props.locationRaw;
-    if (where) meta.push(['Wo', 'mapPin', [where]]);
-    if (props.group) meta.push(['Wer', 'users', [anchor(props.group.page, props.group.name)]]);
-    if (props.tags?.length) meta.push(['Was', 'tags', props.tags.map((tag) => anchor(filtered('tags', tag.slug), tag.name))]);
+    if (where) meta.push([text('where'), 'mapPin', [where]]);
+    if (props.group) meta.push([text('who'), 'users', [anchor(props.group.page, props.group.name)]]);
+    if (props.tags?.length) meta.push([text('what'), 'tags', props.tags.map((tag) => anchor(filtered('tags', tag.slug), tag.name))]);
 
     const line = node('div', { class: 'flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-zinc-600 dark:text-zinc-300' });
     meta.forEach(([label, icon, values]) => {
@@ -106,9 +115,9 @@ function listEventContent(event, config, expanded) {
             svgIcon(icon),
             node('span', { class: 'sr-only' }, `${label}: `),
         );
-        const text = node('span');
-        values.forEach((value, i) => text.append(...(i > 0 ? [', ', value] : [value])));
-        item.append(text);
+        const target = node('span');
+        values.forEach((value, i) => target.append(...(i > 0 ? [', ', value] : [value])));
+        item.append(target);
         line.append(item);
     });
 
@@ -159,7 +168,7 @@ function weekEventContent({ event, timeText }) {
 }
 
 /** Kennzeichnung abgesagter Termine (Text, nicht nur Durchstreichen) */
-const cancelledBadge = () => node('span', { class: 'inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/20 dark:text-red-300' }, 'Abgesagt');
+const cancelledBadge = () => node('span', { class: 'inline-flex items-center rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/20 dark:text-red-300' }, text('cancelled'));
 
 /**
  * Aufgeklappte Details eines Termins in der Einbettung: Zeitraum, Adresse und
@@ -347,7 +356,7 @@ component('calendarView', (config) => withEventDetails(config, {
                 number: date.getDate(),
                 today: dayKey(date) === today,
                 dots: Array.from({ length: Math.min(count, 3) }, (_, dot) => dot),
-                label: `${longDayFormat.format(date)}, ${count === 1 ? '1 Termin' : `${count} Termine`}`,
+                label: `${longDayFormat.format(date)}, ${count === 1 ? text('one_event') : text('events', { count })}`,
             };
         });
     },
@@ -372,7 +381,7 @@ component('calendarView', (config) => withEventDetails(config, {
         const date = feedDate(this.day);
 
         return this.isToday
-            ? `Heute, ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`
+            ? text('today', { date: date.toLocaleDateString(intl, { day: 'numeric', month: 'long' }) })
             : longDayFormat.format(date);
     },
 
@@ -453,7 +462,7 @@ component('calendarView', (config) => withEventDetails(config, {
         this.rangeStart = currentStart;
         this.isCurrent = currentStart <= now && now < currentEnd;
         this.title = week ? longDateFormat.formatRange(currentStart, addDays(currentEnd, -1)) : view.title;
-        this.weekNumber = week ? `KW ${isoWeek(currentStart)}` : '';
+        this.weekNumber = week ? text('week', { week: isoWeek(currentStart) }) : '';
 
         if (!this.day || feedDate(this.day) < currentStart || feedDate(this.day) >= currentEnd) {
             this.day = dayKey(this.isCurrent ? now : currentStart);
@@ -491,14 +500,14 @@ component('calendarView', (config) => withEventDetails(config, {
 
         this.calendar = new Calendar(this.$refs.calendar, {
             plugins: [calendarTheme, dayGridPlugin, timeGridPlugin, listPlugin],
-            locale: deLocale,
+            locale: german ? deLocale : enLocale,
             initialView: view || 'dayGridMonth',
             headerToolbar: config.livewire || config.header === false || upcoming ? false : {
                 start: 'prev,next today',
                 center: 'title',
                 end: mobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listMonth',
             },
-            buttons: { listMonth: { text: 'Liste', hint: 'Listenansicht' } },
+            buttons: { listMonth: { text: text('list'), hint: text('list_view') } },
             datesSet: ({ view }) => {
                 if (config.livewire) {
                     this.rangeChanged(view);
@@ -524,7 +533,7 @@ component('calendarView', (config) => withEventDetails(config, {
                     type: 'list',
                     listItemEventTimeClass: 'w-18',
                     visibleRange: () => this.upcomingRange(),
-                    noEventsText: 'Keine anstehenden Termine',
+                    noEventsText: text('none_upcoming'),
                     displayEventEnd: false,
                 },
                 list: {
@@ -552,7 +561,7 @@ component('calendarView', (config) => withEventDetails(config, {
             weekNumbers: true,
             weekNumberFormat: { week: 'short' },
             eventTimeFormat: ({ start, end }) => [start, end].filter(Boolean).map(clockTime).join('–'),
-            noEventsText: 'Keine Termine in diesem Zeitraum',
+            noEventsText: text('none'),
             events: (info, success, failure) => this.fetchEvents(info).then(success, failure),
             eventDataTransform: ({ backgroundColor, ...event }) => ({ ...event, color: backgroundColor }),
             loading: (state) => (this.loading = state),
@@ -563,8 +572,9 @@ component('calendarView', (config) => withEventDetails(config, {
             },
             eventDidMount: (info) => {
                 const location = info.event.extendedProps.location?.name ?? info.event.extendedProps.locationRaw;
-                const cancelled = info.event.extendedProps.cancelled ? 'Abgesagt: ' : '';
+                const cancelled = info.event.extendedProps.cancelled ? `${text('cancelled')}: ` : '';
                 info.el.style.setProperty('--event-color', info.event.color);
+                info.el.lang = CONTENT_LANG;
                 info.el.setAttribute('title', cancelled + [info.event.title, location].filter(Boolean).join(' – '));
             },
         });
@@ -759,14 +769,14 @@ component('calendarView', (config) => withEventDetails(config, {
                         onclick: () => this.open(this.calendar.getEventById(event.id) ?? toCalendarEvent(event)),
                     },
                     el('span', { class: muted }, dayFormat.format(start)),
-                    el('span', { class: muted }, event.allDay ? 'ganztägig' : timeFormat.format(start)),
+                    el('span', { class: muted }, event.allDay ? text('all_day') : timeFormat.format(start)),
                     el('span', { class: 'flex min-w-0 items-baseline gap-2 font-medium text-zinc-800 dark:text-zinc-100' },
                         el('span', {
                             class: 'size-2 shrink-0 translate-y-[-1px] rounded-full',
                             style: `background-color: ${event.backgroundColor}`,
                             'aria-hidden': 'true',
                         }),
-                        el('span', { class: 'hyphens-auto [overflow-wrap:anywhere]' }, event.title),
+                        el('span', { lang: CONTENT_LANG, class: 'hyphens-auto [overflow-wrap:anywhere]' }, event.title),
                     ),
                 ));
             });
@@ -775,7 +785,7 @@ component('calendarView', (config) => withEventDetails(config, {
                 popupHeader(location, { newTab: config.embed }),
                 el('ul', { class: 'grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 border-t border-zinc-200 p-2 dark:border-white/10' }, items),
                 events.length > 8
-                    ? el('div', { class: 'px-4 pb-3 text-zinc-500 dark:text-zinc-400' }, `… und ${events.length - 8} weitere`)
+                    ? el('div', { class: 'px-4 pb-3 text-zinc-500 dark:text-zinc-400' }, text('more', { count: events.length - 8 }))
                     : null,
             );
 
@@ -814,7 +824,7 @@ function toCalendarEvent(raw) {
 function agendaItem(raw) {
     const start = feedDate(raw.start);
     const { group, location, locationRaw, cancelled } = raw.extendedProps;
-    const time = raw.allDay ? 'ganztägig' : `${timeFormat.format(start)} Uhr`;
+    const time = raw.allDay ? text('all_day') : text('time', { time: timeFormat.format(start) });
     const place = location?.name ?? locationRaw;
 
     return {

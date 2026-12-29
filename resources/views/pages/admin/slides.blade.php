@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Models\Monitor;
 use App\Models\Slide;
@@ -8,15 +9,12 @@ use Flux\Flux;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-new #[Title('Bilder und Videos')] class extends Component {
+new #[TranslatedTitle('admin.slides.title')] class extends Component {
     use AssignsOidcGroups;
     use WithFileUploads;
-
-    public const WEEKDAYS = [1 => 'Mo', 2 => 'Di', 3 => 'Mi', 4 => 'Do', 5 => 'Fr', 6 => 'Sa', 7 => 'So'];
 
     public ?int $editingId = null;
 
@@ -106,17 +104,17 @@ new #[Title('Bilder und Videos')] class extends Component {
     protected function validationAttributes(): array
     {
         return [
-            'name' => 'Name',
-            'oidc_groups' => 'OIDC-Gruppen',
-            'oidc_group_choices' => 'Verwaltet von',
-            'duration' => 'Anzeigedauer',
-            'background' => 'Hintergrundfarbe',
-            'starts_on' => 'Erster Tag',
-            'ends_on' => 'Letzter Tag',
-            'start_time' => 'Von',
-            'end_time' => 'Bis',
-            'files' => 'Dateien',
-            'files.*' => 'Datei',
+            'name' => __('common.name'),
+            'oidc_groups' => __('admin.oidc.groups'),
+            'oidc_group_choices' => __('admin.oidc.managed_by'),
+            'duration' => __('admin.slides.duration_label'),
+            'background' => __('admin.slides.background_color'),
+            'starts_on' => __('admin.slides.starts_on'),
+            'ends_on' => __('admin.slides.ends_on'),
+            'start_time' => __('admin.slides.start_time'),
+            'end_time' => __('admin.slides.end_time'),
+            'files' => __('admin.slides.files'),
+            'files.*' => __('admin.slides.file'),
         ];
     }
 
@@ -129,7 +127,7 @@ new #[Title('Bilder und Videos')] class extends Component {
         $type = $types->first() ?? $slide->type;
 
         if ($types->count() > 1 || ($slide->exists && $types->isNotEmpty() && $type !== $slide->type)) {
-            $this->addError('files', __('Eine Folie enthält entweder Bilder oder Videos, nicht beides.'));
+            $this->addError('files', __('admin.slides.mixed'));
 
             return;
         }
@@ -167,7 +165,7 @@ new #[Title('Bilder und Videos')] class extends Component {
         Monitor::query()->whereIn('id', $previous->merge($selected)->unique())->get()->each->notify();
 
         Flux::modal('slide-form')->close();
-        Flux::toast(text: __('„:name“ gespeichert.', ['name' => $slide->name]), variant: 'success');
+        Flux::toast(text: __('common.saved_name', ['name' => $slide->name]), variant: 'success');
         $this->resetForm();
     }
 
@@ -176,7 +174,7 @@ new #[Title('Bilder und Videos')] class extends Component {
         $source = SlideSource::query()->where('slide_id', $this->editing?->id ?? abort(404))->findOrFail($id);
 
         if ($source->slide->sources()->count() <= 1) {
-            $this->addError('files', __('Die letzte Datei kann nicht entfernt werden. Bitte zuerst eine andere hochladen oder die Folie löschen.'));
+            $this->addError('files', __('admin.slides.last_file'));
 
             return;
         }
@@ -199,7 +197,7 @@ new #[Title('Bilder und Videos')] class extends Component {
         $slide->delete();
 
         Flux::modal('delete-slide-'.$id)->close();
-        Flux::toast(text: __('„:name“ gelöscht.', ['name' => $slide->name]));
+        Flux::toast(text: __('common.deleted_name', ['name' => $slide->name]));
     }
 
     public static function schedule(Slide $slide): string
@@ -207,18 +205,18 @@ new #[Title('Bilder und Videos')] class extends Component {
         $parts = [];
 
         if ($slide->starts_on || $slide->ends_on) {
-            $parts[] = trim(($slide->starts_on?->isoFormat('D.M.YYYY') ?? '').' – '.($slide->ends_on?->isoFormat('D.M.YYYY') ?? ''));
+            $parts[] = trim(($slide->starts_on?->isoFormat(__('formats.numeric')) ?? '').' – '.($slide->ends_on?->isoFormat(__('formats.numeric')) ?? ''));
         }
 
         if ($slide->weekdays) {
-            $parts[] = collect($slide->weekdays)->sort()->map(fn (int $day) => self::WEEKDAYS[$day])->implode(', ');
+            $parts[] = collect($slide->weekdays)->sort()->map(fn (int $day) => __("formats.weekdays.{$day}"))->implode(', ');
         }
 
         if ($slide->start_time || $slide->end_time) {
-            $parts[] = substr((string) $slide->start_time, 0, 5).'–'.substr((string) $slide->end_time, 0, 5).' Uhr';
+            $parts[] = __('formats.time', ['time' => substr((string) $slide->start_time, 0, 5).'–'.substr((string) $slide->end_time, 0, 5)]);
         }
 
-        return $parts === [] ? __('immer') : implode(' · ', $parts);
+        return $parts === [] ? __('admin.slides.always') : implode(' · ', $parts);
     }
 
     private function resetForm(): void
@@ -231,21 +229,21 @@ new #[Title('Bilder und Videos')] class extends Component {
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Bilder und Videos') }}</flux:heading>
-            <flux:subheading>{{ __('Folien mit eigenen Bildern oder Videos für die Monitore, auf Wunsch nur zu bestimmten Zeiten.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('admin.slides.title') }}</flux:heading>
+            <flux:subheading>{{ __('admin.slides.intro') }}</flux:subheading>
         </div>
 
         @if (auth()->user()->isAdmin() || auth()->user()->oidcGroups() !== [])
-            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Folie') }}</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.slides.create') }}</flux:button>
         @endif
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <flux:table.column>{{ __('Folie') }}</flux:table.column>
-            <flux:table.column>{{ __('Zeitplan') }}</flux:table.column>
-            <flux:table.column>{{ __('Monitore') }}</flux:table.column>
-            <flux:table.column>{{ __('Aktiv') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.slides.slide') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.slides.schedule') }}</flux:table.column>
+            <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.slides.active') }}</flux:table.column>
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
@@ -266,9 +264,9 @@ new #[Title('Bilder und Videos')] class extends Component {
                                 <div class="font-medium text-zinc-800 dark:text-white">{{ $slide->name }}</div>
                                 <div class="text-xs text-zinc-500">
                                     {{ collect([
-                                        $slide->type === 'video' ? __('Video') : __('Bild'),
-                                        trans_choice(':count Datei|:count Dateien', $slide->sources->count()),
-                                        $slide->type === 'image' ? trans_choice(':count Sekunde|:count Sekunden', $slide->duration ?? 12) : null,
+                                        $slide->type === 'video' ? __('admin.slides.type_video') : __('admin.slides.type_image'),
+                                        trans_choice('admin.slides.file_count', $slide->sources->count()),
+                                        $slide->type === 'image' ? trans_choice('admin.slides.seconds', $slide->duration ?? 12) : null,
                                     ])->filter()->implode(', ') }}
                                 </div>
                             </div>
@@ -277,15 +275,15 @@ new #[Title('Bilder und Videos')] class extends Component {
                     <flux:table.cell>{{ $this->schedule($slide) }}</flux:table.cell>
                     <flux:table.cell>{{ $slide->monitors_count }}</flux:table.cell>
                     <flux:table.cell>
-                        <flux:switch :checked="$slide->is_enabled" wire:click="toggle({{ $slide->id }})" :aria-label="__('„:name“ anzeigen', ['name' => $slide->name])" />
+                        <flux:switch :checked="$slide->is_enabled" wire:click="toggle({{ $slide->id }})" :aria-label="__('admin.slides.show', ['name' => $slide->name])" />
                     </flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $slide->name])" />
+                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $slide->name])" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $slide->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" wire:click="edit({{ $slide->id }})">{{ __('common.edit') }}</flux:menu.item>
                                 <flux:modal.trigger :name="'delete-slide-'.$slide->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                 </flux:modal.trigger>
                             </flux:menu>
                         </flux:dropdown>
@@ -293,12 +291,12 @@ new #[Title('Bilder und Videos')] class extends Component {
                         <flux:modal :name="'delete-slide-'.$slide->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('Folie löschen?') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('„:name“ wird mitsamt den hochgeladenen Dateien gelöscht.', ['name' => $slide->name]) }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.slides.delete_heading') }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.slides.delete_text', ['name' => $slide->name]) }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $slide->id }})">{{ __('Löschen') }}</flux:button>
+                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $slide->id }})">{{ __('common.delete') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -307,7 +305,7 @@ new #[Title('Bilder und Videos')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="5" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Bilder oder Videos hochgeladen.') }}</flux:text>
+                        <flux:text>{{ __('admin.slides.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -316,20 +314,20 @@ new #[Title('Bilder und Videos')] class extends Component {
 
     <flux:modal name="slide-form" class="w-full md:w-[44rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Folie bearbeiten') : __('Neue Folie') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.slides.edit') : __('admin.slides.create') }}</flux:heading>
 
             <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
-                <flux:input wire:model="name" :label="__('Name')" required />
+                <flux:input wire:model="name" :label="__('common.name')" required />
                 <flux:field>
-                    <flux:label>{{ __('Hintergrund') }}</flux:label>
+                    <flux:label>{{ __('admin.slides.background') }}</flux:label>
                     <input type="color" wire:model="background" class="h-10 w-16 cursor-pointer rounded-lg border border-zinc-200 bg-white p-1 dark:border-zinc-600 dark:bg-zinc-700" />
                     <flux:error name="background" />
                 </flux:field>
             </div>
 
             <flux:field>
-                <flux:label>{{ __('Dateien') }}</flux:label>
-                <flux:description>{{ __('Bilder (JPEG, PNG, WebP, GIF, AVIF) oder Videos (MP4, WebM). Mehrere Dateien in verschiedenen Seitenverhältnissen sind möglich, der Monitor wählt die passendste.') }}</flux:description>
+                <flux:label>{{ __('admin.slides.files') }}</flux:label>
+                <flux:description>{{ __('admin.slides.files_hint') }}</flux:description>
 
                 @if ($this->editing && $this->editing->sources->isNotEmpty())
                     <div class="flex flex-wrap gap-3">
@@ -343,7 +341,7 @@ new #[Title('Bilder und Videos')] class extends Component {
                                 <span class="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 text-xs text-white">
                                     {{ $source->width && $source->height ? $source->width.' × '.$source->height : strtoupper(Str::after($source->mime_type, '/')) }}
                                 </span>
-                                <flux:button size="xs" variant="danger" icon="trash" class="absolute! top-1 right-1" wire:click="removeSource({{ $source->id }})" :aria-label="__('Datei entfernen')" />
+                                <flux:button size="xs" variant="danger" icon="trash" class="absolute! top-1 right-1" wire:click="removeSource({{ $source->id }})" :aria-label="__('admin.slides.remove_file')" />
                             </div>
                         @endforeach
                     </div>
@@ -351,11 +349,11 @@ new #[Title('Bilder und Videos')] class extends Component {
 
                 <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-zinc-300 px-4 py-3 hover:bg-zinc-50 dark:border-zinc-600 dark:hover:bg-zinc-700">
                     <flux:icon name="upload" class="size-5 text-zinc-500" />
-                    <span class="text-sm">{{ $editingId ? __('Weitere Dateien hinzufügen') : __('Dateien auswählen') }}</span>
+                    <span class="text-sm">{{ $editingId ? __('admin.slides.add_files') : __('admin.slides.select_files') }}</span>
                     <input type="file" wire:model="files" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm" class="sr-only" />
                 </label>
                 <div wire:loading wire:target="files" class="flex items-center gap-2 text-sm text-zinc-500">
-                    <flux:icon.loading class="size-4" /> {{ __('Wird hochgeladen …') }}
+                    <flux:icon.loading class="size-4" /> {{ __('admin.slides.uploading') }}
                 </div>
                 @if ($files !== [])
                     <ul class="space-y-1 text-sm">
@@ -368,38 +366,38 @@ new #[Title('Bilder und Videos')] class extends Component {
                 <flux:error name="files.*" />
             </flux:field>
 
-            <flux:input wire:model="duration" type="number" min="3" max="600" :label="__('Anzeigedauer (Sekunden)')" :description:trailing="__('Gilt für Bilder; Videos laufen bis zum Ende.')" />
-            <flux:switch wire:model="is_enabled" :label="__('Auf den Monitoren anzeigen')" align="left" />
+            <flux:input wire:model="duration" type="number" min="3" max="600" :label="__('admin.slides.duration')" :description:trailing="__('admin.slides.duration_hint')" />
+            <flux:switch wire:model="is_enabled" :label="__('admin.slides.is_active')" align="left" />
 
-            <flux:separator :text="__('Zeitplan')" />
+            <flux:separator :text="__('admin.slides.schedule')" />
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="starts_on" type="date" :label="__('Erster Tag')" />
-                <flux:input wire:model="ends_on" type="date" :label="__('Letzter Tag')" />
+                <flux:input wire:model="starts_on" type="date" :label="__('admin.slides.starts_on')" />
+                <flux:input wire:model="ends_on" type="date" :label="__('admin.slides.ends_on')" />
             </div>
 
-            <flux:checkbox.group wire:model="weekdays" :label="__('Wochentage')" :description="__('Ohne Auswahl an allen Tagen.')">
+            <flux:checkbox.group wire:model="weekdays" :label="__('admin.slides.weekdays')" :description="__('admin.slides.weekdays_hint')">
                 <div class="flex flex-wrap gap-4">
-                    @foreach (self::WEEKDAYS as $day => $label)
+                    @foreach (__('formats.weekdays') as $day => $label)
                         <flux:checkbox :value="(string) $day" :label="$label" />
                     @endforeach
                 </div>
             </flux:checkbox.group>
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="start_time" type="time" :label="__('Von')" />
-                <flux:input wire:model="end_time" type="time" :label="__('Bis')" />
+                <flux:input wire:model="start_time" type="time" :label="__('admin.slides.start_time')" />
+                <flux:input wire:model="end_time" type="time" :label="__('admin.slides.end_time')" />
             </div>
 
             @include('partials.admin.oidc-groups')
 
-            <flux:separator :text="__('Monitore')" />
+            <flux:separator :text="__('common.monitors')" />
 
             @php($monitors = Monitor::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name']))
             @if ($monitors->isEmpty())
-                <flux:text size="sm">{{ __('Noch keine Monitore angelegt.') }}</flux:text>
+                <flux:text size="sm">{{ __('admin.monitors.empty') }}</flux:text>
             @else
-                <flux:checkbox.group wire:model="monitor_ids" :description="__('Auf dem Monitor muss außerdem der Inhalt „Bilder und Videos“ aktiviert sein.')">
+                <flux:checkbox.group wire:model="monitor_ids" :description="__('admin.slides.active_hint')">
                     <div class="grid gap-2 sm:grid-cols-2">
                         @foreach ($monitors as $monitor)
                             <flux:checkbox :value="(string) $monitor->id" :label="$monitor->name" />
@@ -410,7 +408,7 @@ new #[Title('Bilder und Videos')] class extends Component {
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save" wire:loading.attr="disabled" wire:target="files,save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save" wire:loading.attr="disabled" wire:target="files,save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

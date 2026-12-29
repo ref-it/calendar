@@ -1,5 +1,6 @@
-Bitte bestätige, dass du unseren Newsletter bekommen möchtest. Wenn du dich nicht angemeldet hast, ignoriere diese E-Mail einfach.
+@foreach (['de', 'en'] as $locale)
+{!! __('newsletter.mail.confirm_text', locale: $locale) !!} {!! $url !!}
 
-Please confirm that you would like to receive our newsletter. If you did not sign up, simply ignore this email.
+{!! __('newsletter.mail.ignore', locale: $locale) !!}
 
-{!! $url !!}
+@endforeach

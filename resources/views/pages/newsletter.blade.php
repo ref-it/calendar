@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Mail\NewsletterConfirmation;
 use App\Models\LegalText;
 use App\Models\NewsletterSubscriber;
@@ -9,11 +10,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
-new #[Layout('components.layouts.public'), Title('Newsletter')] class extends Component {
+new #[Layout('components.layouts.public'), TranslatedTitle('common.newsletter')] class extends Component {
     public string $email = '';
 
     public string $captcha = '';
@@ -23,18 +23,18 @@ new #[Layout('components.layouts.public'), Title('Newsletter')] class extends Co
     public function subscribe(): void
     {
         $this->email = Str::lower(trim($this->email));
-        $this->validate(['email' => NewsletterSubscriber::EMAIL_RULES], [], ['email' => 'E-Mail-Adresse']);
+        $this->validate(['email' => NewsletterSubscriber::EMAIL_RULES], [], ['email' => __('newsletter.email')]);
 
         $solution = $this->captcha;
         $this->reset('captcha');
         $this->dispatch('captcha-reset');
 
         if (! app(Captcha::class)->verify($solution)) {
-            throw ValidationException::withMessages(['captcha' => __('Bitte bestätige, dass du kein Roboter bist.')]);
+            throw ValidationException::withMessages(['captcha' => __('newsletter.captcha_missing')]);
         }
 
         if (! RateLimiter::attempt('newsletter-ip:'.request()->ip(), 5, fn () => true, 600)) {
-            throw ValidationException::withMessages(['email' => __('Zu viele Anmeldungen. Bitte versuche es später noch einmal.')]);
+            throw ValidationException::withMessages(['email' => __('newsletter.throttled')]);
         }
 
         $addressKey = 'newsletter-address:'.sha1($this->email);
@@ -48,7 +48,7 @@ new #[Layout('components.layouts.public'), Title('Newsletter')] class extends Co
             } catch (TransportExceptionInterface $e) {
                 report($e);
 
-                throw ValidationException::withMessages(['email' => __('Die E-Mail konnte nicht verschickt werden. Bitte versuche es später noch einmal.')]);
+                throw ValidationException::withMessages(['email' => __('newsletter.mail_failed')]);
             }
 
             RateLimiter::hit($addressKey, 600);
@@ -59,7 +59,7 @@ new #[Layout('components.layouts.public'), Title('Newsletter')] class extends Co
 
     public function privacyUrl(): ?string
     {
-        $path = LegalText::TYPES['privacy'][1];
+        $path = LegalText::TYPES['privacy'];
 
         return collect(LegalText::menu())->firstWhere('url', route('legal', $path))['url'] ?? null;
     }
@@ -67,38 +67,38 @@ new #[Layout('components.layouts.public'), Title('Newsletter')] class extends Co
 
 <div class="mx-auto max-w-7xl space-y-6">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Newsletter') }}</flux:heading>
-        <flux:subheading>{{ __('Erhalte die Veranstaltungen der nächsten Woche jeden Sonntag per E-Mail.') }}</flux:subheading>
+        <flux:heading size="xl" level="1">{{ __('common.newsletter') }}</flux:heading>
+        <flux:subheading>{{ __('newsletter.intro') }}</flux:subheading>
     </div>
 
     @if ($sent)
         <flux:text role="status">
-            {{ __('Wir haben eine E-Mail an :email geschickt. Öffne den Link darin, um die Anmeldung zu bestätigen.', ['email' => $email]) }}
+            {{ __('newsletter.sent', ['email' => $email]) }}
         </flux:text>
     @else
         <form wire:submit="subscribe" class="space-y-6">
-            <flux:input wire:model="email" type="email" :label="__('E-Mail-Adresse')" autocomplete="email" required />
+            <flux:input wire:model="email" type="email" :label="__('newsletter.email')" autocomplete="email" required />
             <div x-data="captcha" x-on:captcha-reset.window="reset" class="space-y-2">
                 <div wire:ignore>
                     <altcha-widget
                         x-ref="widget"
                         x-on:statechange="update"
                         challenge="{{ route('newsletter.captcha') }}"
-                        language="de"
+                        language="{{ app()->getLocale() }}"
                         auto="onfocus"
                         configuration="{{ json_encode(['hideFooter' => true, 'hideLogo' => true, 'humanInteractionSignature' => false]) }}"
                     ></altcha-widget>
-                    <flux:text x-show="failed" x-cloak class="text-red-600 dark:text-red-400">{{ __('Das Captcha konnte nicht geladen werden. Bitte lade die Seite neu.') }}</flux:text>
+                    <flux:text x-show="failed" x-cloak class="text-red-600 dark:text-red-400">{{ __('newsletter.captcha_failed') }}</flux:text>
                 </div>
                 <flux:error name="captcha" />
             </div>
             <flux:text size="sm">
-                {{ __('Die Adresse wird nur für den Newsletter gespeichert und beim Abmelden gelöscht. Abmelden kannst du dich jederzeit über den Link in jeder Ausgabe.') }}
+                {{ __('newsletter.privacy_note') }}
                 @if ($this->privacyUrl())
-                    <flux:link :href="$this->privacyUrl()">{{ __('Datenschutzerklärung') }}</flux:link>
+                    <flux:link :href="$this->privacyUrl()">{{ __('legal.privacy') }}</flux:link>
                 @endif
             </flux:text>
-            <flux:button type="submit" variant="primary" icon="mail">{{ __('Anmelden') }}</flux:button>
+            <flux:button type="submit" variant="primary" icon="mail">{{ __('newsletter.subscribe') }}</flux:button>
         </form>
     @endif
 </div>

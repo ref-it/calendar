@@ -164,25 +164,30 @@ class Event extends Model
      */
     public function timeLabel(bool $withDate = false): string
     {
-        $day = 'dd';
-        $first = $withDate ? 'dd, D. MMMM' : $day;
+        $format = fn (string $key, Carbon $date) => $date->isoFormat(__("formats.{$key}"));
         $start = $this->starts_at;
         // ganztägige Termine enden am Folgetag um 0 Uhr
         $end = $this->all_day ? $this->ends_at?->copy()->subDay() : $this->ends_at;
+        $first = $format($withDate ? 'weekday_date' : 'weekday', $start);
 
         if ($this->all_day) {
             return $end === null || $end->isSameDay($start) || $end->lessThan($start)
-                ? $start->isoFormat($first).', '.__('ganztägig')
-                : $start->isoFormat($start->isSameMonth($end) ? "{$day}, D." : "{$day}, D. MMMM").' '.__('bis').' '.$end->isoFormat("{$day}, D. MMMM");
+                ? $first.', '.__('common.all_day')
+                : __('formats.range', [
+                    'from' => $format($start->isSameMonth($end) ? 'weekday_day' : 'weekday_date', $start),
+                    'to' => $format('weekday_date', $end),
+                ]);
         }
 
-        $from = $start->isoFormat("{$first}, HH:mm");
+        $from = "{$first}, {$start->format('H:i')}";
 
         return match (true) {
-            $end === null || $end->lessThanOrEqualTo($start) => "{$from} ".__('Uhr'),
-            $end->isSameDay($start) => "{$from} ".__('bis')." {$end->format('H:i')} ".__('Uhr'),
-            $end->lessThanOrEqualTo($start->copy()->addDay()->setTime(6, 0)) => "{$from} ".__('bis')." {$end->format('H:i')} ".__('Uhr'),
-            default => "{$from} ".__('Uhr').' '.__('bis').' '.$end->isoFormat("{$day}, D. MMMM, HH:mm").' '.__('Uhr'),
+            $end === null || $end->lessThanOrEqualTo($start) => __('formats.time', ['time' => $from]),
+            $end->lessThanOrEqualTo($start->copy()->addDay()->setTime(6, 0)) => __('formats.time_range', ['from' => $from, 'to' => $end->format('H:i')]),
+            default => __('formats.range', [
+                'from' => __('formats.time', ['time' => $from]),
+                'to' => __('formats.time', ['time' => $format('weekday_date', $end).', '.$end->format('H:i')]),
+            ]),
         };
     }
 

@@ -49,7 +49,7 @@ class CalDavClient
     public function fetch(Group $group, DateTimeInterface $from, DateTimeInterface $to): array
     {
         if (! $group->hasCalendar()) {
-            throw new CalDavException('Für diese Gruppe ist kein Kalender hinterlegt.');
+            throw new CalDavException(__('admin.sync.no_calendar'));
         }
 
         $url = static::normalizeUrl((string) $group->caldav_url);
@@ -65,13 +65,13 @@ class CalDavClient
             }
 
             if (in_array($response->status(), [401, 403], true)) {
-                throw new CalDavException('Zugriff verweigert ('.$response->status().'). Bitte Benutzername und App-Passwort prüfen.');
+                throw new CalDavException(__('admin.sync.denied', ['status' => $response->status()]));
             }
 
             // Rückfall: einfacher iCalendar-Export (z. B. ?export oder .ics-Datei)
             $response = $this->request($group)->get($url);
         } catch (ConnectionException $e) {
-            throw new CalDavException('Server nicht erreichbar: '.$e->getMessage(), previous: $e);
+            throw new CalDavException(__('admin.sync.unreachable', ['message' => $e->getMessage()]), previous: $e);
         }
 
         return $this->parseIcsResponse($response);
@@ -86,7 +86,7 @@ class CalDavClient
     {
         $objects = $this->fetch($group, now()->subDays(config('calendar.sync_past_days')), now()->addDays(config('calendar.sync_future_days')));
 
-        return trans_choice('{0} Verbindung erfolgreich – keine Termine im Zeitraum gefunden.|{1} Verbindung erfolgreich – 1 Kalendereintrag gefunden.|[2,*] Verbindung erfolgreich – :count Kalendereinträge gefunden.', count($objects));
+        return trans_choice('admin.sync.connected', count($objects));
     }
 
     private function request(Group $group): PendingRequest
@@ -134,7 +134,7 @@ class CalDavClient
         $dom = new DOMDocument;
 
         if (! @$dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT)) {
-            throw new CalDavException('Die Antwort des CalDAV-Servers konnte nicht gelesen werden.');
+            throw new CalDavException(__('admin.sync.unreadable'));
         }
 
         $objects = [];
@@ -156,11 +156,11 @@ class CalDavClient
     private function parseIcsResponse(Response $response): array
     {
         if (in_array($response->status(), [401, 403], true)) {
-            throw new CalDavException('Zugriff verweigert ('.$response->status().'). Bitte Benutzername und App-Passwort prüfen.');
+            throw new CalDavException(__('admin.sync.denied', ['status' => $response->status()]));
         }
 
         if ($response->status() === 404) {
-            throw new CalDavException('Kalender nicht gefunden (404). Bitte die Adresse prüfen.');
+            throw new CalDavException(__('admin.sync.not_found'));
         }
 
         if (! $response->successful()) {
@@ -170,7 +170,7 @@ class CalDavClient
         $body = ltrim($response->body(), "\xEF\xBB\xBF \t\r\n");
 
         if (! str_starts_with($body, 'BEGIN:VCALENDAR')) {
-            throw new CalDavException('Unter der Adresse wurde kein Kalender gefunden. Bitte die CalDAV-Adresse des Kalenders angeben.');
+            throw new CalDavException(__('admin.sync.no_calendar_found'));
         }
 
         return [$body];

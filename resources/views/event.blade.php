@@ -7,7 +7,7 @@
 <x-layouts.public :title="$event->title">
     <div class="mx-auto max-w-7xl space-y-8">
         <flux:breadcrumbs>
-            <flux:breadcrumbs.item :href="route('home')" wire:navigate>{{ __('Kalender') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item :href="route('home')" wire:navigate>{{ __('common.calendar') }}</flux:breadcrumbs.item>
             <flux:breadcrumbs.item>{{ $event->title }}</flux:breadcrumbs.item>
         </flux:breadcrumbs>
 
@@ -16,19 +16,19 @@
                 @include('partials.event-date', ['large' => true])
                 <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h1 @class(['min-w-0 text-2xl font-semibold text-zinc-900 [overflow-wrap:anywhere] hyphens-auto sm:text-3xl dark:text-white', 'line-through decoration-2' => $event->isCancelled()])>{{ $event->title }}</h1>
+                        <h1 lang="{{ \App\Support\Locale::DEFAULT }}" @class(['min-w-0 text-2xl font-semibold text-zinc-900 [overflow-wrap:anywhere] hyphens-auto sm:text-3xl dark:text-white', 'line-through decoration-2' => $event->isCancelled()])>{{ $event->title }}</h1>
                         @if ($event->isCancelled())
-                            <flux:badge color="red">{{ __('Abgesagt') }}</flux:badge>
+                            <flux:badge color="red">{{ __('common.cancelled') }}</flux:badge>
                         @endif
                     </div>
                     <p class="text-zinc-600 dark:text-zinc-300">{{ $event->timeLabel() }}</p>
                 </div>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2" x-data="copyText">
-                <flux:button variant="primary" icon="calendar-plus" :href="route('events.ical', $event)">{{ __('In meinen Kalender') }}</flux:button>
+                <flux:button variant="primary" icon="calendar-plus" :href="route('events.ical', $event)">{{ __('calendar.event.download') }}</flux:button>
                 <flux:button icon="link" x-on:click="copy()">
-                    <span x-show="!copied">{{ __('Link kopieren') }}</span>
-                    <span x-show="copied" x-cloak>{{ __('Link kopiert') }}</span>
+                    <span x-show="!copied">{{ __('calendar.event.copy_link') }}</span>
+                    <span x-show="copied" x-cloak>{{ __('calendar.event.link_copied') }}</span>
                 </flux:button>
                 <span x-ref="source" class="hidden">{{ $event->pageUrl() }}</span>
             </div>
@@ -41,7 +41,7 @@
                         <div class="flex gap-3">
                             <flux:icon.map-pin variant="mini" class="mt-0.5 text-zinc-400 dark:text-zinc-500" />
                             <div class="min-w-0">
-                                <span class="sr-only">{{ __('Ort') }}:</span>
+                                <span class="sr-only">{{ __('common.location') }}:</span>
                                 @if ($location)
                                     <flux:link :href="$location->pageUrl()" wire:navigate>{{ $location->name }}</flux:link>
                                     @if ($location->address)
@@ -55,13 +55,13 @@
                     @endif
                     <div class="flex gap-3">
                         <flux:icon.users variant="mini" class="mt-0.5 text-zinc-400 dark:text-zinc-500" />
-                        <div><span class="sr-only">{{ __('Gruppe') }}:</span> <flux:link :href="$event->group->pageUrl()" wire:navigate>{{ $event->group->name }}</flux:link></div>
+                        <div><span class="sr-only">{{ __('common.group') }}:</span> <flux:link :href="$event->group->pageUrl()" wire:navigate>{{ $event->group->name }}</flux:link></div>
                     </div>
                 </div>
 
                 @if ($event->description)
                     <section class="space-y-2">
-                        <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('Beschreibung') }}</h2>
+                        <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('common.description') }}</h2>
                         <div class="whitespace-pre-line text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">{{ $event->description }}</div>
                     </section>
                 @endif
@@ -76,7 +76,7 @@
                 @endif
 
                 @if ($event->link())
-                    <flux:button size="sm" icon:trailing="external-link" :href="$event->link()" target="_blank" rel="noopener">{{ __('Weitere Informationen') }}</flux:button>
+                    <flux:button size="sm" icon:trailing="external-link" :href="$event->link()" target="_blank" rel="noopener">{{ __('calendar.event.more_information') }}</flux:button>
                 @endif
             </div>
 
@@ -96,7 +96,7 @@
 
         @if ($more->isNotEmpty())
             <section class="space-y-3">
-                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('Weitere Termine: :group', ['group' => $event->group->name]) }}</h2>
+                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('calendar.event.more_of_group', ['group' => $event->group->name]) }}</h2>
                 @include('profiles.events', ['events' => $more, 'hide' => 'group'])
             </section>
         @endif

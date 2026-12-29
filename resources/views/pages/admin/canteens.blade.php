@@ -1,14 +1,14 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Models\Canteen;
 use App\Services\Monitors\CanteenMenu;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Mensen')] class extends Component {
+new #[TranslatedTitle('admin.canteens.title')] class extends Component {
     public ?int $editingId = null;
 
     public string $name = '';
@@ -61,7 +61,7 @@ new #[Title('Mensen')] class extends Component {
      */
     protected function validationAttributes(): array
     {
-        return ['name' => 'Name', 'external_id' => 'Mensa-Nummer', 'english_external_id' => 'Englische Mensa-Nummer'];
+        return ['name' => __('common.name'), 'external_id' => __('admin.canteens.number'), 'english_external_id' => __('admin.canteens.english_number')];
     }
 
     public function save(): void
@@ -83,7 +83,7 @@ new #[Title('Mensen')] class extends Component {
         $canteen->monitors->each->notify();
 
         Flux::modal('canteen-form')->close();
-        Flux::toast(text: __('„:name“ gespeichert.', ['name' => $canteen->name]), variant: 'success');
+        Flux::toast(text: __('common.saved_name', ['name' => $canteen->name]), variant: 'success');
         $this->reset();
     }
 
@@ -95,12 +95,12 @@ new #[Title('Mensen')] class extends Component {
             $canteen->refreshMenu($menus);
         } catch (Throwable $e) {
             report($e);
-            Flux::toast(text: __('Der Speiseplan von „:name“ konnte nicht abgerufen werden.', ['name' => $canteen->name]), variant: 'danger');
+            Flux::toast(text: __('admin.canteens.fetch_failed', ['name' => $canteen->name]), variant: 'danger');
 
             return;
         }
 
-        Flux::toast(text: trans_choice('{0} Heute gibt es in „:name“ keine Essen.|{1} 1 Essen in „:name“ abgerufen.|[2,*] :count Essen in „:name“ abgerufen.', $canteen->mealCount(), ['name' => $canteen->name]), variant: 'success');
+        Flux::toast(text: trans_choice('admin.canteens.fetched', $canteen->mealCount(), ['name' => $canteen->name]), variant: 'success');
     }
 
     public function delete(int $id): void
@@ -111,27 +111,27 @@ new #[Title('Mensen')] class extends Component {
         $monitors->each->notify();
 
         Flux::modal('delete-canteen-'.$id)->close();
-        Flux::toast(text: __('„:name“ gelöscht.', ['name' => $canteen->name]));
+        Flux::toast(text: __('common.deleted_name', ['name' => $canteen->name]));
     }
 }; ?>
 
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Mensen') }}</flux:heading>
-            <flux:subheading>{{ __('Speisepläne des Studierendenwerks Thüringen, die auf den Monitoren angezeigt werden können. Sie werden alle 30 Minuten automatisch abgerufen.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('admin.canteens.title') }}</flux:heading>
+            <flux:subheading>{{ __('admin.canteens.intro') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Mensa') }}</flux:button>
+        <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.canteens.create') }}</flux:button>
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <flux:table.column>{{ __('Mensa') }}</flux:table.column>
-            <flux:table.column>{{ __('Nummer') }}</flux:table.column>
-            <flux:table.column>{{ __('Englische Nummer') }}</flux:table.column>
-            <flux:table.column>{{ __('Heute') }}</flux:table.column>
-            <flux:table.column>{{ __('Monitore') }}</flux:table.column>
+            <flux:table.column>{{ __('common.canteen') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.canteens.number_short') }}</flux:table.column>
+            <flux:table.column>{{ __('admin.canteens.english_number_short') }}</flux:table.column>
+            <flux:table.column>{{ __('common.today') }}</flux:table.column>
+            <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
@@ -144,21 +144,21 @@ new #[Title('Mensen')] class extends Component {
                     <flux:table.cell class="tabular-nums">{{ $canteen->english_external_id ?? '–' }}</flux:table.cell>
                     <flux:table.cell>
                         @if ($menu === null)
-                            <flux:text size="sm">{{ __('noch nicht abgerufen') }}</flux:text>
+                            <flux:text size="sm">{{ __('admin.canteens.never_fetched') }}</flux:text>
                         @else
-                            {{ trans_choice('{0} keine Essen|{1} 1 Essen|[2,*] :count Essen', $canteen->mealCount()) }}
-                            <flux:text size="sm">{{ __('Stand :time Uhr', ['time' => $canteen->fetched_at?->format('H:i')]) }}</flux:text>
+                            {{ trans_choice('admin.canteens.meals', $canteen->mealCount()) }}
+                            <flux:text size="sm">{{ __('admin.canteens.fetched_at', ['time' => $canteen->fetched_at?->format('H:i')]) }}</flux:text>
                         @endif
                     </flux:table.cell>
                     <flux:table.cell>{{ $canteen->monitors_count }}</flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $canteen->name])" />
+                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $canteen->name])" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $canteen->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
-                                <flux:menu.item icon="refresh-cw" wire:click="fetch({{ $canteen->id }})">{{ __('Speiseplan jetzt abrufen') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" wire:click="edit({{ $canteen->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                <flux:menu.item icon="refresh-cw" wire:click="fetch({{ $canteen->id }})">{{ __('admin.canteens.fetch') }}</flux:menu.item>
                                 <flux:modal.trigger :name="'delete-canteen-'.$canteen->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                 </flux:modal.trigger>
                             </flux:menu>
                         </flux:dropdown>
@@ -166,12 +166,12 @@ new #[Title('Mensen')] class extends Component {
                         <flux:modal :name="'delete-canteen-'.$canteen->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('Mensa löschen?') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('„:name“ wird von allen Monitoren entfernt.', ['name' => $canteen->name]) }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.canteens.delete_heading') }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.canteens.delete_text', ['name' => $canteen->name]) }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $canteen->id }})">{{ __('Löschen') }}</flux:button>
+                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $canteen->id }})">{{ __('common.delete') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -180,7 +180,7 @@ new #[Title('Mensen')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="6" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Mensa angelegt.') }}</flux:text>
+                        <flux:text>{{ __('admin.canteens.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -189,15 +189,15 @@ new #[Title('Mensen')] class extends Component {
 
     <flux:modal name="canteen-form" class="w-full md:w-[32rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Mensa bearbeiten') : __('Neue Mensa') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.canteens.edit') : __('admin.canteens.create') }}</flux:heading>
 
-            <flux:input wire:model="name" :label="__('Name')" :placeholder="__('Mensa Ehrenberg')" required />
-            <flux:input wire:model="external_id" type="number" min="1" :label="__('Mensa-Nummer')" :description:trailing="__('Die Nummer aus der Speiseplan-Seite des Studierendenwerks, z. B. 46 für die Mensa Ehrenberg in Ilmenau.')" required />
-            <flux:input wire:model="english_external_id" type="number" min="1" :label="__('Englische Mensa-Nummer')" :description:trailing="__('Die Nummer aus der englischen Speiseplan-Seite, z. B. 597 für die Mensa Ehrenberg. Englische Monitore zeigen dann den englischen Speiseplan, sonst den deutschen.')" />
+            <flux:input wire:model="name" :label="__('common.name')" :placeholder="__('admin.canteens.name_example')" required />
+            <flux:input wire:model="external_id" type="number" min="1" :label="__('admin.canteens.number')" :description:trailing="__('admin.canteens.number_hint')" required />
+            <flux:input wire:model="english_external_id" type="number" min="1" :label="__('admin.canteens.english_number')" :description:trailing="__('admin.canteens.english_number_hint')" />
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

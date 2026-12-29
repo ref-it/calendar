@@ -3,15 +3,16 @@
 Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCalendar.
 
 - **Gruppen** lassen sich jeweils mit einem CalDAV-Kalender aus Nextcloud verknüpfen: privat per App-Passwort oder über einen öffentlichen Freigabe-Link.
-- **Orte** haben Aliasse und Koordinaten. Termine werden anhand ihrer Ortsangabe automatisch zugeordnet.
-- **Tags** werden aus den Kategorien der Termine (`CATEGORIES`) übernommen.
+- **Orte** haben Aliasse und Koordinaten. Veranstaltungen werden anhand ihrer Ortsangabe automatisch zugeordnet.
+- **Tags** werden aus den Kategorien der Veranstaltungen (`CATEGORIES`) übernommen.
 - **Frontend**: Kalender und Karte mit Filtern nach Gruppen, Orten, Tags und Volltext.
-- **Termine teilen**: eigene Seite für jeden Termin mit Kalenderdatei (`.ics`), Gruppen und Orte lassen sich als Kalender abonnieren.
-- **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Links und den nächsten Terminen.
+- **Veranstaltungen teilen**: eigene Seite für jede Veranstaltung mit Kalenderdatei (`.ics`), Gruppen und Orte lassen sich als Kalender abonnieren.
+- **Seiten für Gruppen und Orte** mit Logo, Beschreibung, Links und den nächsten Veranstaltungen.
 - **Impressum, Datenschutzerklärung und Erklärung zur Barrierefreiheit** werden im Backend in Markdown gepflegt.
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend.
 - **Newsletter** mit den Veranstaltungen der nächsten Woche, Anmeldung mit Bestätigung per E-Mail.
-- **Monitore**: Bildschirme mit wechselnden Folien für Termine, Wetter, Mensa-Speisepläne, Bilder und Videos sowie amtliche Warnungen.
+- **Monitore**: Bildschirme mit wechselnden Folien für Veranstaltungen, Wetter, Mensa-Speisepläne, Bilder und Videos sowie amtliche Warnungen.
+- **Deutsch und Englisch**: Die Sprache richtet sich nach dem Browser und lässt sich umschalten. Die Texte stehen in `lang/`.
 - **Admin-Backend** mit Anmeldung ausschließlich per OpenID Connect.
 
 ## Einrichtung
@@ -63,7 +64,7 @@ OIDC_GROUPS_CLAIM=groups
 OIDC_CREATE_USERS=true                              # unbekannte Benutzer beim ersten Login anlegen
 ```
 
-Sind `OIDC_ADMIN_GROUPS` gesetzt, verwalten nur deren Mitglieder Gruppen, Orte, Tags, Mensen, Termin-Icons, Newsletter und rechtliche Texte. Alle anderen sehen nur Monitore, Bilder und Videos, Getränkekarten und Termine, die mit einer ihrer Gruppen beim Identity Provider verknüpft sind (Feld „OIDC-Gruppen“ bzw. „Verwaltet von“). Bei Terminen dürfen sie die Bar-Einstellungen ändern. Die Gruppen werden bei jeder Anmeldung übernommen.
+Sind `OIDC_ADMIN_GROUPS` gesetzt, verwalten nur deren Mitglieder Gruppen, Orte, Tags, Mensen, Veranstaltungs-Icons, Newsletter und rechtliche Texte. Alle anderen sehen nur Monitore, Bilder und Videos, Getränkekarten und Veranstaltungen, die mit einer ihrer Gruppen beim Identity Provider verknüpft sind (Feld „OIDC-Gruppen“ bzw. „Verwaltet von“). Bei Veranstaltungen dürfen sie die Bar-Einstellungen ändern. Die Gruppen werden bei jeder Anmeldung übernommen.
 
 Außerdem beim Client eintragen:
 
@@ -72,9 +73,9 @@ Außerdem beim Client eintragen:
 
 ### Synchronisation
 
-Manuell: `php artisan calendar:sync [gruppe]`. Wiederkehrende Termine werden von `CALENDAR_SYNC_PAST_DAYS` Tagen zurück bis `CALENDAR_SYNC_FUTURE_DAYS` Tage voraus übernommen (Standard: 90 und 365).
+Manuell: `php artisan calendar:sync [gruppe]`. Wiederkehrende Veranstaltungen werden von `CALENDAR_SYNC_PAST_DAYS` Tagen zurück bis `CALENDAR_SYNC_FUTURE_DAYS` Tage voraus übernommen (Standard: 90 und 365).
 
-Private Termine (`CLASS:PRIVATE`) werden nicht übernommen, vertrauliche (`CLASS:CONFIDENTIAL`) erscheinen nur als „Belegt“.
+Private Veranstaltungen (`CLASS:PRIVATE`) werden nicht übernommen, vertrauliche (`CLASS:CONFIDENTIAL`) erscheinen nur als „Belegt“.
 
 ### Karten
 
@@ -151,12 +152,12 @@ Nach Änderungen an `composer.lock` oder `package-lock.json` die Hashes mit `nix
 
 Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine geheime Adresse (`/display/…`), die im Vollbild-Browser des Bildschirms geöffnet wird. Er zeigt eine Auswahl dieser Folien:
 
-- **Termine** einzeln mit QR-Code, wahlweise gefiltert nach Gruppen, Orten und Tags. Das große Icon bestimmen Stichwörter in Titel oder Tags (**Termin-Icons**), sonst das Gruppenlogo.
+- **Veranstaltungen** einzeln mit QR-Code, wahlweise gefiltert nach Gruppen, Orten und Tags. Das große Icon bestimmen Stichwörter in Titel oder Tags (**Veranstaltungs-Icons**), sonst das Gruppenlogo.
 - **Wetter** der nächsten Stunden und Tage einer Station des Deutschen Wetterdienstes.
 - **Mensa**: Tagesspeiseplan von Mensen des Studierendenwerks Thüringen.
-- **Happy Hours**: Unter **Termine** lassen sich zu jedem Termin beliebig viele Happy Hours mit Getränk, Preis, Hinweis und Zeitraum anlegen. Laufende Happy Hours erscheinen mit Countdown am Anfang jeder Runde, wahlweise nur für bestimmte Gruppen und Orte.
-- **Letzte Runde**: Ebenfalls unter **Termine** lässt sie sich für Termine mit Endzeit ankündigen. Die Folie erscheint 30 bis 15 Minuten vor Ende mit Countdown bis zum Bestellschluss. Für Happy Hours, letzte Runde und Schließung gilt dieselbe Auswahl an Gruppen und Orten.
-- **Schließung**: Für Termine mit Endzeit lässt sich unter **Termine** auch die Schließung ankündigen. In den letzten 15 Minuten erscheint „Wir schließen in Kürze“ mit Countdown, danach 30 Minuten lang „Wir haben geschlossen“ mit einem zufälligen Spruch, die am Monitor hinterlegt werden.
+- **Happy Hours**: Unter **Veranstaltungen** lassen sich zu jeder Veranstaltung beliebig viele Happy Hours mit Getränk, Preis, Hinweis und Zeitraum anlegen. Laufende Happy Hours erscheinen mit Countdown am Anfang jeder Runde, wahlweise nur für bestimmte Gruppen und Orte.
+- **Letzte Runde**: Ebenfalls unter **Veranstaltungen** lässt sie sich für Veranstaltungen mit Endzeit ankündigen. Die Folie erscheint 30 bis 15 Minuten vor Ende mit Countdown bis zum Bestellschluss. Für Happy Hours, letzte Runde und Schließung gilt dieselbe Auswahl an Gruppen und Orten.
+- **Schließung**: Für Veranstaltungen mit Endzeit lässt sich unter **Veranstaltungen** auch die Schließung ankündigen. In den letzten 15 Minuten erscheint „Wir schließen in Kürze“ mit Countdown, danach 30 Minuten lang „Wir haben geschlossen“ mit einem zufälligen Spruch, die am Monitor hinterlegt werden.
 - **Bilder und Videos**, auf Wunsch nur in einem Zeitraum, an bestimmten Wochentagen oder zu bestimmten Uhrzeiten. Für verschiedene Bildschirmformate lassen sich mehrere Dateien hochladen.
 - **Warnungen** aus der Warn-App NINA für einen Landkreis (zwölfstelliger Regionalschlüssel, z. B. `160700000000` für den Ilm-Kreis). Sie erscheinen als eigene Folie und als Banner auf allen anderen.
 
@@ -185,10 +186,11 @@ Den Code erzeugt das Backend unter **Einbetten**. Die Parameter von `/embed`:
 | Parameter | Bedeutung |
 |---|---|
 | `groups[]`, `locations[]`, `tags[]` | Kurznamen zur Vorauswahl, z. B. `tags[0]=intern&tags[1]=konzert` |
-| `view` | `listUpcoming` (Standard: Termine ab heute), `dayGridMonth`, `timeGridWeek`, `timeGridDay`, `listWeek`, `listMonth`, `listYear` |
+| `view` | `listUpcoming` (Standard: Veranstaltungen ab heute), `dayGridMonth`, `timeGridWeek`, `timeGridDay`, `listWeek`, `listMonth`, `listYear` |
 | `filter=1` | Filter für Besucher anzeigen |
 | `header=0` | Navigation ausblenden |
 | `theme` | `light`, `dark` oder `auto` |
+| `lang` | `de` (Standard) oder `en` |
 
 Der JSON-Feed `/events.json?start=…&end=…` (gleiche Filter, zusätzlich `q`) ist öffentlich und CORS-fähig.
 
@@ -213,13 +215,13 @@ vendor/bin/pint     # Code-Style
 
 Der Kalender steht unter der [EUPL 1.2](LICENSE).
 
-Die Monitor-Funktionen (Folien, Wetter, Mensa, NINA-Warnungen und Termin-Icons) beruhen auf [ads-slider](https://github.com/bedo2991/ads-slider) von Francesco Bedini, ebenfalls unter der EUPL 1.2.
+Die Monitor-Funktionen (Folien, Wetter, Mensa, NINA-Warnungen und Veranstaltungs-Icons) beruhen auf [ads-slider](https://github.com/bedo2991/ads-slider) von Francesco Bedini, ebenfalls unter der EUPL 1.2.
 
 Weitere Bestandteile:
 
 - Captcha: [ALTCHA](https://github.com/altcha-org/altcha) von Daniel Regeci und BAU Software s.r.o., MIT
 - Wetter-Icons: [Meteocons](https://github.com/basmilius/weather-icons) von Bas Milius, MIT
-- Termin-Icons: [Font Awesome Free](https://fontawesome.com/license/free), Icons unter CC BY 4.0, Schriften unter SIL OFL 1.1, Code unter MIT
+- Veranstaltungs-Icons: [Font Awesome Free](https://fontawesome.com/license/free), Icons unter CC BY 4.0, Schriften unter SIL OFL 1.1, Code unter MIT
 - Übrige Icons: [Lucide](https://lucide.dev), ISC
 - Schriften: [Adwaita Sans](https://gitlab.gnome.org/GNOME/adwaita-fonts) und [Inria Sans](https://github.com/BlackFoundryCom/InriaFonts), SIL OFL 1.1
 

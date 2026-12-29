@@ -23,7 +23,7 @@ class OidcController extends Controller
     public function redirect(): SymfonyRedirect|Response
     {
         if (blank(config('services.openidconnect.base_url')) || blank(config('services.openidconnect.client_id'))) {
-            return $this->fail('OpenID Connect ist nicht eingerichtet. Bitte OIDC_BASE_URL, OIDC_CLIENT_ID und OIDC_CLIENT_SECRET in der .env setzen.', retry: false);
+            return $this->fail(__('login.not_configured'), retry: false);
         }
 
         try {
@@ -31,7 +31,7 @@ class OidcController extends Controller
         } catch (Throwable $e) {
             Log::error('OIDC-Weiterleitung fehlgeschlagen: '.$e->getMessage());
 
-            return $this->fail('Der Identity Provider ist derzeit nicht erreichbar.');
+            return $this->fail(__('login.unreachable'));
         }
     }
 
@@ -46,17 +46,17 @@ class OidcController extends Controller
         } catch (Throwable $e) {
             Log::warning('OIDC-Anmeldung fehlgeschlagen: '.$e->getMessage());
 
-            return $this->fail('Die Anmeldung konnte nicht abgeschlossen werden.');
+            return $this->fail(__('login.incomplete'));
         }
 
         if (! $this->isAllowed($identity)) {
-            return $this->fail('Ihr Konto ist nicht für das Admin-Backend freigeschaltet.');
+            return $this->fail(__('login.not_allowed'));
         }
 
         $user = $this->resolveUser($identity);
 
         if ($user === null) {
-            return $this->fail('Für Ihr Konto ist kein Zugang eingerichtet.');
+            return $this->fail(__('login.no_account'));
         }
 
         // Ohne „Angemeldet bleiben“: Die nächste Anmeldung läuft über das Single

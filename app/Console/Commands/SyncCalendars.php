@@ -12,7 +12,7 @@ class SyncCalendars extends Command
 {
     protected $signature = 'calendar:sync {group? : Slug oder ID einer Gruppe (Standard: alle)}';
 
-    protected $description = 'Termine aus den verknüpften CalDAV-Kalendern abrufen';
+    protected $description = 'Veranstaltungen aus den verknüpften CalDAV-Kalendern abrufen';
 
     public function handle(CalendarSync $sync): int
     {
@@ -36,7 +36,7 @@ class SyncCalendars extends Command
         foreach ($groups as $group) {
             try {
                 $count = $sync->sync($group);
-                $this->info("{$group->name}: {$count} Termine synchronisiert.");
+                $this->info("{$group->name}: {$count} Veranstaltungen synchronisiert.");
             } catch (CalDavException $e) {
                 $failed = true;
                 $this->error("{$group->name}: {$e->getMessage()}");

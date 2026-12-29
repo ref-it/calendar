@@ -7,58 +7,58 @@
     </flux:sidebar.header>
 
     <flux:sidebar.nav class="grow overflow-y-auto border-r border-zinc-200 px-6 py-4 dark:border-zinc-700">
-        <div class="mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Kalender') }}</div>
+        <div class="mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('common.calendar') }}</div>
         <flux:sidebar.item icon="house" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-            {{ __('Übersicht') }}
+            {{ __('admin.dashboard.title') }}
         </flux:sidebar.item>
         <flux:sidebar.item icon="calendar-days" :href="route('admin.events')" :current="request()->routeIs('admin.events')" wire:navigate>
-            {{ __('Termine') }}
+            {{ __('common.events') }}
         </flux:sidebar.item>
 
         @can('admin')
-            <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Verwaltung') }}</div>
+            <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('common.admin') }}</div>
             <flux:sidebar.item icon="users" :href="route('admin.groups')" :current="request()->routeIs('admin.groups')" wire:navigate>
-                {{ __('Gruppen') }}
+                {{ __('common.groups') }}
             </flux:sidebar.item>
             <flux:sidebar.item icon="map-pin" :href="route('admin.locations')" :current="request()->routeIs('admin.locations')" wire:navigate>
-                {{ __('Orte') }}
+                {{ __('common.locations') }}
             </flux:sidebar.item>
             <flux:sidebar.item icon="tags" :href="route('admin.tags')" :current="request()->routeIs('admin.tags')" wire:navigate>
-                {{ __('Tags') }}
+                {{ __('common.tags') }}
             </flux:sidebar.item>
         @endcan
 
-        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Monitore') }}</div>
+        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('common.monitors') }}</div>
         <flux:sidebar.item icon="monitor" :href="route('admin.monitors')" :current="request()->routeIs('admin.monitors')" wire:navigate>
-            {{ __('Monitore') }}
+            {{ __('common.monitors') }}
         </flux:sidebar.item>
         <flux:sidebar.item icon="images" :href="route('admin.slides')" :current="request()->routeIs('admin.slides')" wire:navigate>
-            {{ __('Bilder und Videos') }}
+            {{ __('admin.slides.title') }}
         </flux:sidebar.item>
         @can('admin')
             <flux:sidebar.item icon="utensils" :href="route('admin.canteens')" :current="request()->routeIs('admin.canteens')" wire:navigate>
-                {{ __('Mensen') }}
+                {{ __('admin.canteens.title') }}
             </flux:sidebar.item>
         @endcan
         <flux:sidebar.item icon="martini" :href="route('admin.menus')" :current="request()->routeIs('admin.menus')" wire:navigate>
-            {{ __('Getränkekarten') }}
+            {{ __('common.drinks_menus') }}
         </flux:sidebar.item>
         @can('admin')
             <flux:sidebar.item icon="shapes" :href="route('admin.monitor-icons')" :current="request()->routeIs('admin.monitor-icons')" wire:navigate>
-                {{ __('Termin-Icons') }}
+                {{ __('admin.icons.title') }}
             </flux:sidebar.item>
         @endcan
 
-        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('Veröffentlichung') }}</div>
+        <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('admin.publishing') }}</div>
         <flux:sidebar.item icon="code-xml" :href="route('admin.embed')" :current="request()->routeIs('admin.embed')" wire:navigate>
-            {{ __('Einbetten') }}
+            {{ __('admin.embed.title') }}
         </flux:sidebar.item>
         @can('admin')
             <flux:sidebar.item icon="mail" :href="route('admin.newsletter')" :current="request()->routeIs('admin.newsletter')" wire:navigate>
-                {{ __('Newsletter') }}
+                {{ __('common.newsletter') }}
             </flux:sidebar.item>
             <flux:sidebar.item icon="scale" :href="route('admin.legal')" :current="request()->routeIs('admin.legal')" wire:navigate>
-                {{ __('Rechtliches') }}
+                {{ __('admin.legal.title') }}
             </flux:sidebar.item>
         @endcan
     </flux:sidebar.nav>

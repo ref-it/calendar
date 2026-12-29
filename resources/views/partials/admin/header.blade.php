@@ -3,7 +3,7 @@
 
     <div class="hidden md:inline">
         <flux:breadcrumbs class="breadcrumbs">
-            <flux:breadcrumbs.item :href="route('dashboard')" :title="__('Übersicht')" wire:navigate>
+            <flux:breadcrumbs.item :href="route('dashboard')" :title="__('admin.dashboard.title')" wire:navigate>
                 <flux:icon.house variant="mini" class="text-zinc-600! dark:text-white!" />
             </flux:breadcrumbs.item>
             @if (filled($title ?? null) && ! request()->routeIs('dashboard'))
@@ -13,10 +13,12 @@
     </div>
 
     <div class="ms-auto flex items-center gap-x-4">
+        @include('partials.locale-menu')
+
         {{-- Info-Menü mit den rechtlichen Seiten, wie im öffentlichen Bereich --}}
         @if (\App\Models\LegalText::menu())
             <flux:dropdown position="bottom" align="end">
-                <flux:button icon="info" variant="ghost" :tooltip="__('Info')" :aria-label="__('Info')" />
+                <flux:button icon="info" variant="ghost" :tooltip="__('common.info')" :aria-label="__('common.info')" />
                 <flux:navmenu class="w-64">
                     @include('partials.info-menu')
                 </flux:navmenu>
@@ -36,7 +38,7 @@
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <flux:navmenu.item as="button" type="submit" icon="log-out" class="w-full">{{ __('Abmelden') }}</flux:navmenu.item>
+                    <flux:navmenu.item as="button" type="submit" icon="log-out" class="w-full">{{ __('common.log_out') }}</flux:navmenu.item>
                 </form>
             </flux:navmenu>
         </flux:dropdown>

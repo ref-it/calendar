@@ -9,7 +9,7 @@
     <div class="mx-auto max-w-7xl space-y-8">
         <flux:breadcrumbs>
             <flux:breadcrumbs.item :href="$isLocation ? route('locations.index') : route('groups.index')" wire:navigate>
-                {{ $isLocation ? __('Orte') : __('Gruppen') }}
+                {{ $isLocation ? __('common.locations') : __('common.groups') }}
             </flux:breadcrumbs.item>
             <flux:breadcrumbs.item>{{ $profile->name }}</flux:breadcrumbs.item>
         </flux:breadcrumbs>
@@ -39,7 +39,7 @@
                     <div class="flex flex-wrap gap-2">
                         @include('partials.subscribe', ['url' => $icalUrl])
                         @if ($profile->url)
-                            <flux:button size="sm" icon="globe" :href="$profile->url" target="_blank" rel="noopener">{{ __('Website') }}</flux:button>
+                            <flux:button size="sm" icon="globe" :href="$profile->url" target="_blank" rel="noopener">{{ __('common.website') }}</flux:button>
                         @endif
                         @foreach ($profile->socialLinks() as $link)
                             <flux:button size="sm" :icon="$link->platform->icon()" :href="$link->url" target="_blank" rel="noopener me">{{ $link->label() }}</flux:button>
@@ -50,7 +50,7 @@
 
             @if ($next)
                 <a href="{{ $next->pageUrl() }}" wire:navigate class="block rounded-lg bg-white p-4 transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-accent dark:bg-zinc-900/50 dark:hover:bg-zinc-900/70">
-                    <span class="event-ink block text-sm font-medium">{{ __('Nächster Termin') }}</span>
+                    <span class="event-ink block text-sm font-medium">{{ __('profiles.next_event') }}</span>
                     <span class="mt-0.5 block text-lg font-semibold text-zinc-900 [overflow-wrap:anywhere] dark:text-white">{{ $next->title }}</span>
                     <span class="block text-sm text-zinc-600 dark:text-zinc-300">{{ $next->timeLabel(withDate: true) }}</span>
                     @if ($place = $next->location->name ?? $next->location_raw)
@@ -66,15 +66,15 @@
                         <div x-ref="map" class="size-full"></div>
                         <x-map-consent />
                     </div>
-                    <flux:button size="sm" icon="map" :href="$profile->mapUrl()" target="_blank" rel="noopener">{{ __('In OpenStreetMap öffnen') }}</flux:button>
+                    <flux:button size="sm" icon="map" :href="$profile->mapUrl()" target="_blank" rel="noopener">{{ __('calendar.event.open_map') }}</flux:button>
                 </section>
             @endif
         </div>
 
         <section class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-xl font-semibold text-zinc-900 dark:text-white">{{ __('Nächste Termine') }}</h2>
-                <flux:button size="sm" icon="calendar-days" :href="$calendarUrl">{{ __('Alle Termine im Kalender') }}</flux:button>
+                <h2 class="text-xl font-semibold text-zinc-900 dark:text-white">{{ __('common.next_events') }}</h2>
+                <flux:button size="sm" icon="calendar-days" :href="$calendarUrl">{{ __('profiles.all_events') }}</flux:button>
             </div>
 
             @forelse ($events->groupBy(fn ($event) => $event->starts_at->isoFormat('MMMM YYYY')) as $month => $monthEvents)
@@ -83,7 +83,7 @@
                     @include('profiles.events', ['events' => $monthEvents, 'hide' => $isLocation ? 'location' : 'group'])
                 </div>
             @empty
-                <flux:text>{{ __('Zurzeit sind keine Termine geplant.') }}</flux:text>
+                <flux:text>{{ __('profiles.no_events') }}</flux:text>
             @endforelse
         </section>
     </div>

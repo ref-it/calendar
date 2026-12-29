@@ -1,14 +1,14 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Tag;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Tags')] class extends Component {
+new #[TranslatedTitle('common.tags')] class extends Component {
     use SortsTable;
 
     /**
@@ -37,26 +37,26 @@ new #[Title('Tags')] class extends Component {
     public function deleteUnused(): void
     {
         $count = Tag::doesntHave('events')->delete();
-        Flux::toast(text: trans_choice('{0} Keine ungenutzten Tags.|{1} 1 ungenutzter Tag gelöscht.|[2,*] :count ungenutzte Tags gelöscht.', $count));
+        Flux::toast(text: trans_choice('admin.tags.pruned', $count));
     }
 }; ?>
 
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Tags') }}</flux:heading>
-            <flux:subheading>{{ __('Tags werden aus den Kategorien der Nextcloud-Termine übernommen. Hier legen Sie fest, welche im Kalender als Filter angeboten werden.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('common.tags') }}</flux:heading>
+            <flux:subheading>{{ __('admin.tags.intro') }}</flux:subheading>
         </div>
 
-        <flux:button wire:click="deleteUnused" icon="trash">{{ __('Ungenutzte entfernen') }}</flux:button>
+        <flux:button wire:click="deleteUnused" icon="trash">{{ __('admin.tags.prune') }}</flux:button>
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Tag') }}</x-sort-column>
-            <x-sort-column column="slug" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Kurzname') }}</x-sort-column>
-            <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Termine') }}</x-sort-column>
-            <x-sort-column column="visible" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Im Filter anzeigen') }}</x-sort-column>
+            <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.tag') }}</x-sort-column>
+            <x-sort-column column="slug" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.slug') }}</x-sort-column>
+            <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
+            <x-sort-column column="visible" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.visible') }}</x-sort-column>
         </flux:table.columns>
 
         <flux:table.rows>
@@ -72,7 +72,7 @@ new #[Title('Tags')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="4" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Tags vorhanden. Tags entstehen automatisch aus den Kategorien der Termine in Nextcloud.') }}</flux:text>
+                        <flux:text>{{ __('admin.tags.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse

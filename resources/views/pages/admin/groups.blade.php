@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\AssignsOidcGroups;
 use App\Livewire\Concerns\EditsProfile;
 use App\Livewire\Concerns\ReordersRecords;
@@ -13,10 +14,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Gruppen')] class extends Component {
+new #[TranslatedTitle('common.groups')] class extends Component {
     use AssignsOidcGroups;
     use EditsProfile;
     use ReordersRecords;
@@ -115,14 +115,14 @@ new #[Title('Gruppen')] class extends Component {
     protected function validationAttributes(): array
     {
         return [
-            'name' => 'Name',
-            'slug' => 'Kurzname',
-            'color' => 'Farbe',
-            'caldav_url' => 'Kalender-Adresse',
-            'caldav_username' => 'Benutzername',
-            'caldav_password' => 'App-Passwort',
-            'url' => 'Website',
-            'oidc_groups' => 'OIDC-Gruppen',
+            'name' => __('common.name'),
+            'slug' => __('common.slug'),
+            'color' => __('admin.groups.color'),
+            'caldav_url' => __('admin.groups.caldav_url'),
+            'caldav_username' => __('admin.groups.caldav_username'),
+            'caldav_password' => __('admin.groups.caldav_password'),
+            'url' => __('common.website'),
+            'oidc_groups' => __('admin.oidc.groups'),
             ...$this->profileAttributes(),
         ];
     }
@@ -156,7 +156,7 @@ new #[Title('Gruppen')] class extends Component {
         $urlChanged = $group->wasChanged('caldav_url');
 
         Flux::modal('group-form')->close();
-        Flux::toast(text: __('Gruppe „:name“ gespeichert.', ['name' => $group->name]), variant: 'success');
+        Flux::toast(text: __('admin.groups.saved', ['name' => $group->name]), variant: 'success');
 
         if ($group->hasCalendar() && ($isNew || $urlChanged)) {
             $this->syncGroup($group->id);
@@ -193,7 +193,7 @@ new #[Title('Gruppen')] class extends Component {
         $group->delete();
 
         Flux::modal('delete-group-'.$id)->close();
-        Flux::toast(text: __('Gruppe „:name“ und ihre Termine wurden gelöscht.', ['name' => $group->name]));
+        Flux::toast(text: __('admin.groups.deleted', ['name' => $group->name]));
     }
 
     private function resetForm(): void
@@ -207,23 +207,23 @@ new #[Title('Gruppen')] class extends Component {
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Gruppen') }}</flux:heading>
-            <flux:subheading>{{ __('Jede Gruppe kann mit einem CalDAV-Kalender aus Nextcloud verknüpft werden. Die Reihenfolge hier gilt auch für Filter und Übersichten; ändern lässt sie sich per Ziehen.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('common.groups') }}</flux:heading>
+            <flux:subheading>{{ __('admin.groups.intro') }}</flux:subheading>
         </div>
 
         <div class="flex gap-2">
-            <flux:button wire:click="syncAll" icon="refresh-cw" wire:loading.attr="disabled" wire:target="syncAll">{{ __('Alle synchronisieren') }}</flux:button>
-            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neue Gruppe') }}</flux:button>
+            <flux:button wire:click="syncAll" icon="refresh-cw" wire:loading.attr="disabled" wire:target="syncAll">{{ __('admin.sync.all') }}</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.groups.create') }}</flux:button>
         </div>
     </div>
 
     <flux:table>
         <flux:table.columns>
-            <flux:table.column class="w-8"><span class="sr-only">{{ __('Reihenfolge') }}</span></flux:table.column>
-            <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Gruppe') }}</x-sort-column>
-            <flux:table.column>{{ __('Kalender') }}</flux:table.column>
-            <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Termine') }}</x-sort-column>
-            <x-sort-column column="synced" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Letzte Synchronisation') }}</x-sort-column>
+            <flux:table.column class="w-8"><span class="sr-only">{{ __('common.order') }}</span></flux:table.column>
+            <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
+            <flux:table.column>{{ __('common.calendar') }}</flux:table.column>
+            <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
+            <x-sort-column column="synced" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.groups.last_sync') }}</x-sort-column>
             <flux:table.column></flux:table.column>
         </flux:table.columns>
 
@@ -232,7 +232,7 @@ new #[Title('Gruppen')] class extends Component {
                 <flux:table.row :key="$group->id" wire:sort:item="{{ $group->id }}">
                     <flux:table.cell>
                         @if ($sortBy === '')
-                            <span wire:sort:handle class="flex cursor-grab items-center text-zinc-400 hover:text-zinc-600 active:cursor-grabbing dark:hover:text-zinc-200" title="{{ __('Ziehen zum Verschieben') }}">
+                            <span wire:sort:handle class="flex cursor-grab items-center text-zinc-400 hover:text-zinc-600 active:cursor-grabbing dark:hover:text-zinc-200" title="{{ __('common.drag') }}">
                                 <flux:icon name="grip-vertical" class="size-5" />
                             </span>
                         @endif
@@ -245,7 +245,7 @@ new #[Title('Gruppen')] class extends Component {
                                 <div class="text-xs text-zinc-500">{{ $group->slug }}</div>
                             </div>
                             @unless ($group->is_public)
-                                <flux:badge size="sm" color="zinc" icon="eye-off">{{ __('nicht öffentlich') }}</flux:badge>
+                                <flux:badge size="sm" color="zinc" icon="eye-off">{{ __('admin.groups.private') }}</flux:badge>
                             @endunless
                         </div>
                     </flux:table.cell>
@@ -257,12 +257,12 @@ new #[Title('Gruppen')] class extends Component {
                         @endif
                     </flux:table.cell>
                     <flux:table.cell>
-                        <span title="{{ __('anstehend / gesamt') }}">{{ $group->upcoming_count }} / {{ $group->events_count }}</span>
+                        <span title="{{ __('admin.groups.event_counts') }}">{{ $group->upcoming_count }} / {{ $group->events_count }}</span>
                     </flux:table.cell>
                     <flux:table.cell>
                         @if ($group->last_sync_error)
                             <flux:tooltip :content="$group->last_sync_error">
-                                <flux:badge size="sm" color="red" icon="triangle-exclamation-point">{{ __('Fehler') }}</flux:badge>
+                                <flux:badge size="sm" color="red" icon="triangle-exclamation-point">{{ __('admin.groups.error') }}</flux:badge>
                             </flux:tooltip>
                         @elseif ($group->last_synced_at)
                             <span title="{{ $group->last_synced_at->isoFormat('LLL') }}">{{ $group->last_synced_at->diffForHumans() }}</span>
@@ -272,22 +272,22 @@ new #[Title('Gruppen')] class extends Component {
                     </flux:table.cell>
                     <flux:table.cell align="end">
                         <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $group->name])" />
+                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $group->name])" />
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $group->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" wire:click="edit({{ $group->id }})">{{ __('common.edit') }}</flux:menu.item>
                                 @if ($sortBy === '')
                                     @unless ($loop->first)
-                                        <flux:menu.item icon="arrow-up" wire:click="move({{ $group->id }}, -1)">{{ __('Nach oben') }}</flux:menu.item>
+                                        <flux:menu.item icon="arrow-up" wire:click="move({{ $group->id }}, -1)">{{ __('common.move_up') }}</flux:menu.item>
                                     @endunless
                                     @unless ($loop->last)
-                                        <flux:menu.item icon="arrow-down" wire:click="move({{ $group->id }}, 1)">{{ __('Nach unten') }}</flux:menu.item>
+                                        <flux:menu.item icon="arrow-down" wire:click="move({{ $group->id }}, 1)">{{ __('common.move_down') }}</flux:menu.item>
                                     @endunless
                                 @endif
                                 @if ($group->hasCalendar())
-                                    <flux:menu.item icon="refresh-cw" wire:click="syncGroup({{ $group->id }})">{{ __('Synchronisieren') }}</flux:menu.item>
+                                    <flux:menu.item icon="refresh-cw" wire:click="syncGroup({{ $group->id }})">{{ __('admin.groups.sync') }}</flux:menu.item>
                                 @endif
                                 <flux:modal.trigger :name="'delete-group-'.$group->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                 </flux:modal.trigger>
                             </flux:menu>
                         </flux:dropdown>
@@ -295,12 +295,12 @@ new #[Title('Gruppen')] class extends Component {
                         <flux:modal :name="'delete-group-'.$group->id" class="min-w-[22rem] whitespace-normal">
                             <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('Gruppe löschen?') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('„:name“ wird mitsamt allen :count Terminen gelöscht. Der Nextcloud-Kalender bleibt unverändert.', ['name' => $group->name, 'count' => $group->events_count]) }}</flux:text>
+                                    <flux:heading size="lg">{{ __('admin.groups.delete_heading') }}</flux:heading>
+                                    <flux:text class="mt-2">{{ __('admin.groups.delete_text', ['name' => $group->name, 'count' => $group->events_count]) }}</flux:text>
                                 </div>
                                 <div class="flex gap-2">
                                     <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $group->id }})">{{ __('Löschen') }}</flux:button>
+                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $group->id }})">{{ __('common.delete') }}</flux:button>
                                 </div>
                             </div>
                         </flux:modal>
@@ -309,7 +309,7 @@ new #[Title('Gruppen')] class extends Component {
             @empty
                 <flux:table.row>
                     <flux:table.cell colspan="6" class="py-8 text-center">
-                        <flux:text>{{ __('Noch keine Gruppen angelegt.') }}</flux:text>
+                        <flux:text>{{ __('admin.groups.empty') }}</flux:text>
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse
@@ -318,46 +318,46 @@ new #[Title('Gruppen')] class extends Component {
 
     <flux:modal name="group-form" class="w-full md:w-[40rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Gruppe bearbeiten') : __('Neue Gruppe') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.groups.edit') : __('admin.groups.create') }}</flux:heading>
 
             <div class="grid gap-4 sm:grid-cols-[1fr_auto]">
-                <flux:input wire:model="name" :label="__('Name')" required />
+                <flux:input wire:model="name" :label="__('common.name')" required />
                 <flux:field>
-                    <flux:label>{{ __('Farbe') }}</flux:label>
+                    <flux:label>{{ __('admin.groups.color') }}</flux:label>
                     <input type="color" wire:model="color" class="h-10 w-16 cursor-pointer rounded-lg border border-zinc-200 bg-white p-1 dark:border-zinc-600 dark:bg-zinc-700" />
                     <flux:error name="color" />
                 </flux:field>
             </div>
 
-            <flux:input wire:model="slug" :label="__('Kurzname (URL)')" :placeholder="__('automatisch')" :description:trailing="__('Wird in Filter- und Einbettungs-Links verwendet.')" />
+            <flux:input wire:model="slug" :label="__('common.slug_url')" :placeholder="__('common.automatic')" :description:trailing="__('admin.groups.slug_hint')" />
 
-            <flux:switch wire:model="is_public" :label="__('Im öffentlichen Kalender anzeigen')" align="left" />
+            <flux:switch wire:model="is_public" :label="__('admin.groups.show_public')" align="left" />
 
-            @include('partials.admin.oidc-groups', ['description' => __('Kommagetrennt. Mitglieder dieser Gruppen beim Identity Provider dürfen die Bar-Einstellungen der Termine verwalten und den Kalender synchronisieren.')])
+            @include('partials.admin.oidc-groups', ['description' => __('admin.groups.oidc_hint')])
 
-            <flux:separator :text="__('Öffentliche Seite')" />
+            <flux:separator :text="__('admin.profile.public_page')" />
 
-            <flux:textarea wire:model="description" :label="__('Beschreibung')" rows="4" />
-            <flux:input wire:model="url" type="url" :label="__('Website')" placeholder="https://" />
+            <flux:textarea wire:model="description" :label="__('common.description')" rows="4" />
+            <flux:input wire:model="url" type="url" :label="__('common.website')" placeholder="https://" />
             @include('partials.admin.profile-fields')
 
-            <flux:separator :text="__('Nextcloud-Kalender')" />
+            <flux:separator :text="__('admin.groups.nextcloud')" />
 
-            <flux:input wire:model="caldav_url" type="url" :label="__('Kalender-Adresse')" placeholder="https://cloud.example.org/remote.php/dav/calendars/benutzer/kalender/">
+            <flux:input wire:model="caldav_url" type="url" :label="__('admin.groups.caldav_url')" placeholder="https://cloud.example.org/remote.php/dav/calendars/benutzer/kalender/">
                 <x-slot name="description">
-                    {{ __('CalDAV-Adresse aus Nextcloud (Kalender → „…“ → „Interne Adresse kopieren“) oder ein öffentlicher Freigabe-Link (…/apps/calendar/p/…).') }}
+                    {{ __('admin.groups.caldav_url_hint') }}
                 </x-slot>
             </flux:input>
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="caldav_username" :label="__('Benutzername')" autocomplete="off" />
-                <flux:input wire:model="caldav_password" type="password" :label="__('App-Passwort')" autocomplete="new-password" viewable
-                    :placeholder="$editingId ? __('unverändert') : ''" />
+                <flux:input wire:model="caldav_username" :label="__('admin.groups.caldav_username')" autocomplete="off" />
+                <flux:input wire:model="caldav_password" type="password" :label="__('admin.groups.caldav_password')" autocomplete="new-password" viewable
+                    :placeholder="$editingId ? __('admin.groups.unchanged') : ''" />
             </div>
-            <flux:text size="sm">{{ __('Für öffentlich geteilte Kalender bleiben Benutzername und Passwort leer. Für private Kalender bitte in Nextcloud ein App-Passwort erstellen (Einstellungen → Sicherheit).') }}</flux:text>
+            <flux:text size="sm">{{ __('admin.groups.caldav_hint') }}</flux:text>
 
             <div class="flex flex-wrap items-center gap-3">
-                <flux:button size="sm" icon="plug-zap" wire:click="testConnection" wire:loading.attr="disabled" wire:target="testConnection">{{ __('Verbindung testen') }}</flux:button>
+                <flux:button size="sm" icon="plug-zap" wire:click="testConnection" wire:loading.attr="disabled" wire:target="testConnection">{{ __('admin.groups.test') }}</flux:button>
                 <flux:icon.loading class="size-4" wire:loading wire:target="testConnection" />
             </div>
 
@@ -367,7 +367,7 @@ new #[Title('Gruppen')] class extends Component {
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>

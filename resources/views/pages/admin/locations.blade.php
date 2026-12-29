@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\EditsProfile;
 use App\Livewire\Concerns\SortsTable;
 use App\Models\Event;
@@ -10,11 +11,10 @@ use Flux\Flux;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Orte')] class extends Component {
+new #[TranslatedTitle('common.locations')] class extends Component {
     use EditsProfile;
     use SortsTable;
 
@@ -154,12 +154,12 @@ new #[Title('Orte')] class extends Component {
     protected function validationAttributes(): array
     {
         return [
-            'name' => 'Name',
-            'slug' => 'Kurzname',
-            'address' => 'Adresse',
-            'url' => 'Website',
-            'latitude' => 'Breitengrad',
-            'longitude' => 'Längengrad',
+            'name' => __('common.name'),
+            'slug' => __('common.slug'),
+            'address' => __('common.address'),
+            'url' => __('common.website'),
+            'latitude' => __('admin.locations.latitude'),
+            'longitude' => __('admin.locations.longitude'),
             ...$this->profileAttributes(),
         ];
     }
@@ -183,8 +183,8 @@ new #[Title('Orte')] class extends Component {
 
         Flux::modal('location-form')->close();
         Flux::toast(
-            text: trans_choice('{0} Noch keine Termine zugeordnet.|{1} 1 Termin zugeordnet.|[2,*] :count Termine zugeordnet.', $location->events()->count()),
-            heading: __('Ort „:name“ gespeichert', ['name' => $location->name]),
+            text: trans_choice('admin.locations.assigned', $location->events()->count()),
+            heading: __('admin.locations.saved', ['name' => $location->name]),
             variant: 'success',
         );
 
@@ -196,7 +196,7 @@ new #[Title('Orte')] class extends Component {
         $query = $this->address ?: $this->name;
 
         if (blank($query)) {
-            $this->addError('address', __('Bitte zuerst eine Adresse eingeben.'));
+            $this->addError('address', __('admin.locations.address_missing'));
 
             return;
         }
@@ -204,7 +204,7 @@ new #[Title('Orte')] class extends Component {
         $result = $geocoder->lookup($query);
 
         if ($result === null) {
-            $this->addError('address', __('Zu dieser Adresse wurden keine Koordinaten gefunden. Der Punkt kann auch direkt auf der Karte gesetzt werden.'));
+            $this->addError('address', __('admin.locations.not_found'));
 
             return;
         }
@@ -223,21 +223,21 @@ new #[Title('Orte')] class extends Component {
 
     public function assign(): void
     {
-        $this->validate(['assignLocationId' => ['required', 'exists:locations,id']], [], ['assignLocationId' => 'Ort']);
+        $this->validate(['assignLocationId' => ['required', 'exists:locations,id']], [], ['assignLocationId' => __('common.location')]);
 
         $location = Location::findOrFail($this->assignLocationId);
         $location->aliases = [...($location->aliases ?? []), $this->assignRaw];
         $location->save();
 
         Flux::modal('assign-alias')->close();
-        Flux::toast(text: __('„:raw“ wird jetzt „:name“ zugeordnet.', ['raw' => $this->assignRaw, 'name' => $location->name]), variant: 'success');
+        Flux::toast(text: __('admin.locations.alias_added', ['raw' => $this->assignRaw, 'name' => $location->name]), variant: 'success');
         $this->reset(['assignRaw', 'assignLocationId']);
     }
 
     public function rematch(LocationMatcher $matcher): void
     {
         $count = $matcher->rematchAll();
-        Flux::toast(text: trans_choice('{0} Keine Änderungen.|{1} 1 Termin neu zugeordnet.|[2,*] :count Termine neu zugeordnet.', $count), variant: 'success');
+        Flux::toast(text: trans_choice('admin.locations.reassigned', $count), variant: 'success');
     }
 
     public function delete(int $id): void
@@ -246,7 +246,7 @@ new #[Title('Orte')] class extends Component {
         $location->delete();
 
         Flux::modal('delete-location-'.$id)->close();
-        Flux::toast(text: __('Ort „:name“ gelöscht.', ['name' => $location->name]));
+        Flux::toast(text: __('admin.locations.deleted', ['name' => $location->name]));
     }
 
     private function resetForm(): void
@@ -260,13 +260,13 @@ new #[Title('Orte')] class extends Component {
 <div class="space-y-8">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Orte') }}</flux:heading>
-            <flux:subheading>{{ __('Termine werden anhand von Name und Aliassen automatisch einem Ort zugeordnet.') }}</flux:subheading>
+            <flux:heading size="xl" level="1">{{ __('common.locations') }}</flux:heading>
+            <flux:subheading>{{ __('admin.locations.intro') }}</flux:subheading>
         </div>
 
         <div class="flex gap-2">
-            <flux:button wire:click="rematch" icon="arrow-left-right" :tooltip="__('Alle Termine neu zuordnen')">{{ __('Neu zuordnen') }}</flux:button>
-            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('Neuer Ort') }}</flux:button>
+            <flux:button wire:click="rematch" icon="arrow-left-right" :tooltip="__('admin.locations.reassign_all')">{{ __('admin.locations.reassign') }}</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.locations.create') }}</flux:button>
         </div>
     </div>
 
@@ -280,14 +280,14 @@ new #[Title('Orte')] class extends Component {
     @endif
 
     <div class="space-y-4">
-        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('Orte durchsuchen …')" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('admin.locations.search')" clearable />
 
         <flux:table>
             <flux:table.columns>
-                <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Ort') }}</x-sort-column>
-                <flux:table.column>{{ __('Erkannt an') }}</flux:table.column>
-                <x-sort-column column="map" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Karte') }}</x-sort-column>
-                <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('Termine') }}</x-sort-column>
+                <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
+                <flux:table.column>{{ __('admin.locations.matched_by') }}</flux:table.column>
+                <x-sort-column column="map" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.map') }}</x-sort-column>
+                <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
                 <flux:table.column></flux:table.column>
             </flux:table.columns>
 
@@ -314,17 +314,17 @@ new #[Title('Orte')] class extends Component {
                                     {{ number_format($location->latitude, 5, ',', '') }}, {{ number_format($location->longitude, 5, ',', '') }}
                                 </flux:link>
                             @else
-                                <flux:badge size="sm" color="amber" icon="map-pin">{{ __('fehlt') }}</flux:badge>
+                                <flux:badge size="sm" color="amber" icon="map-pin">{{ __('admin.locations.missing') }}</flux:badge>
                             @endif
                         </flux:table.cell>
                         <flux:table.cell>{{ $location->upcoming_count }} / {{ $location->events_count }}</flux:table.cell>
                         <flux:table.cell align="end">
                             <flux:dropdown>
-                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $location->name])" />
+                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $location->name])" />
                                 <flux:menu>
-                                    <flux:menu.item icon="pencil" wire:click="edit({{ $location->id }})">{{ __('Bearbeiten') }}</flux:menu.item>
+                                    <flux:menu.item icon="pencil" wire:click="edit({{ $location->id }})">{{ __('common.edit') }}</flux:menu.item>
                                     <flux:modal.trigger :name="'delete-location-'.$location->id">
-                                        <flux:menu.item icon="trash" variant="danger">{{ __('Löschen') }}</flux:menu.item>
+                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
                                     </flux:modal.trigger>
                                 </flux:menu>
                             </flux:dropdown>
@@ -332,12 +332,12 @@ new #[Title('Orte')] class extends Component {
                             <flux:modal :name="'delete-location-'.$location->id" class="min-w-[22rem] whitespace-normal">
                                 <div class="space-y-6 text-start">
                                     <div>
-                                        <flux:heading size="lg">{{ __('Ort löschen?') }}</flux:heading>
-                                        <flux:text class="mt-2">{{ __('„:name“ wird gelöscht. Die Termine bleiben erhalten, verlieren aber die Zuordnung.', ['name' => $location->name]) }}</flux:text>
+                                        <flux:heading size="lg">{{ __('admin.locations.delete_heading') }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.locations.delete_text', ['name' => $location->name]) }}</flux:text>
                                     </div>
                                     <div class="flex gap-2">
                                         <flux:spacer />
-                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $location->id }})">{{ __('Löschen') }}</flux:button>
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $location->id }})">{{ __('common.delete') }}</flux:button>
                                     </div>
                                 </div>
                             </flux:modal>
@@ -346,7 +346,7 @@ new #[Title('Orte')] class extends Component {
                 @empty
                     <flux:table.row>
                         <flux:table.cell colspan="5" class="py-8 text-center">
-                            <flux:text>{{ $search ? __('Keine Orte gefunden.') : __('Noch keine Orte angelegt.') }}</flux:text>
+                            <flux:text>{{ $search ? __('admin.locations.none_found') : __('admin.locations.empty') }}</flux:text>
                         </flux:table.cell>
                     </flux:table.row>
                 @endforelse
@@ -357,14 +357,14 @@ new #[Title('Orte')] class extends Component {
     @if ($this->unmatched->isNotEmpty())
         <div class="space-y-4">
             <div>
-                <flux:heading size="lg">{{ __('Ortsangaben ohne Zuordnung') }}</flux:heading>
-                <flux:subheading>{{ __('Diese Ortsangaben aus Terminen passen zu keinem Ort. Legen Sie einen neuen Ort an oder ergänzen Sie einen bestehenden um einen Alias.') }}</flux:subheading>
+                <flux:heading size="lg">{{ __('admin.locations.unmatched') }}</flux:heading>
+                <flux:subheading>{{ __('admin.locations.unmatched_intro') }}</flux:subheading>
             </div>
 
             <flux:table>
                 <flux:table.columns>
-                    <flux:table.column>{{ __('Ortsangabe im Termin') }}</flux:table.column>
-                    <flux:table.column>{{ __('Termine') }}</flux:table.column>
+                    <flux:table.column>{{ __('admin.locations.raw') }}</flux:table.column>
+                    <flux:table.column>{{ __('common.events') }}</flux:table.column>
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
@@ -374,10 +374,10 @@ new #[Title('Orte')] class extends Component {
                             <flux:table.cell>{{ $row->total }}</flux:table.cell>
                             <flux:table.cell align="end">
                                 <flux:dropdown>
-                                    <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('Aktionen für :name', ['name' => $row->location_raw])" />
+                                    <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $row->location_raw])" />
                                     <flux:menu>
-                                        <flux:menu.item icon="plus" wire:click="create({{ \Illuminate\Support\Js::from($row->location_raw) }})">{{ __('Neuer Ort') }}</flux:menu.item>
-                                        <flux:menu.item icon="link" wire:click="startAssign({{ \Illuminate\Support\Js::from($row->location_raw) }})">{{ __('Zuordnen') }}</flux:menu.item>
+                                        <flux:menu.item icon="plus" wire:click="create({{ \Illuminate\Support\Js::from($row->location_raw) }})">{{ __('admin.locations.create') }}</flux:menu.item>
+                                        <flux:menu.item icon="link" wire:click="startAssign({{ \Illuminate\Support\Js::from($row->location_raw) }})">{{ __('admin.locations.assign') }}</flux:menu.item>
                                     </flux:menu>
                                 </flux:dropdown>
                             </flux:table.cell>
@@ -390,36 +390,36 @@ new #[Title('Orte')] class extends Component {
 
     <flux:modal name="location-form" class="w-full md:w-[48rem]">
         <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">{{ $editingId ? __('Ort bearbeiten') : __('Neuer Ort') }}</flux:heading>
+            <flux:heading size="lg">{{ $editingId ? __('admin.locations.edit') : __('admin.locations.create') }}</flux:heading>
 
             <div class="grid items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="name" :label="__('Name')" required />
-                <flux:input wire:model="slug" :label="__('Kurzname (URL)')" :placeholder="__('automatisch')" />
+                <flux:input wire:model="name" :label="__('common.name')" required />
+                <flux:input wire:model="slug" :label="__('common.slug_url')" :placeholder="__('common.automatic')" />
             </div>
 
-            <flux:textarea wire:model="aliases" :label="__('Aliasse')" rows="3"
-                :description="__('Weitere Schreibweisen, eine pro Zeile. Ein Termin wird zugeordnet, wenn seine Ortsangabe den Namen oder einen Alias als ganze Wörter enthält (Groß-/Kleinschreibung egal).')" />
+            <flux:textarea wire:model="aliases" :label="__('admin.locations.aliases')" rows="3"
+                :description="__('admin.locations.aliases_hint')" />
 
-            <flux:separator :text="__('Öffentliche Seite')" />
+            <flux:separator :text="__('admin.profile.public_page')" />
 
-            <flux:textarea wire:model="description" :label="__('Beschreibung')" rows="4" :description="__('Steht auf der Seite des Orts und bei seinen Terminen, z. B. Hinweise zur Anfahrt oder Barrierefreiheit.')" />
-            <flux:input wire:model="url" type="url" :label="__('Website')" placeholder="https://" />
+            <flux:textarea wire:model="description" :label="__('common.description')" rows="4" :description="__('admin.locations.description_hint')" />
+            <flux:input wire:model="url" type="url" :label="__('common.website')" placeholder="https://" />
             @include('partials.admin.profile-fields')
 
-            <flux:separator :text="__('Lage')" />
+            <flux:separator :text="__('admin.locations.position')" />
 
             <flux:field>
-                <flux:label>{{ __('Adresse') }}</flux:label>
+                <flux:label>{{ __('common.address') }}</flux:label>
                 <flux:input.group>
-                    <flux:input wire:model="address" wire:keydown.enter.prevent="geocode" :placeholder="__('Straße, PLZ Ort')" />
-                    <flux:button icon="search" wire:click="geocode" wire:loading.attr="disabled" wire:target="geocode">{{ __('Auf Karte finden') }}</flux:button>
+                    <flux:input wire:model="address" wire:keydown.enter.prevent="geocode" :placeholder="__('admin.locations.address_example')" />
+                    <flux:button icon="search" wire:click="geocode" wire:loading.attr="disabled" wire:target="geocode">{{ __('admin.locations.find') }}</flux:button>
                 </flux:input.group>
                 <flux:error name="address" />
                 {{-- Quellenhinweis, von der Nominatim-Nutzungsrichtlinie verlangt --}}
                 <flux:text size="sm">
-                    {{ __('Adresssuche über :service, Daten ©', ['service' => config('calendar.geocoder_name')]) }}
-                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-accent-content underline decoration-current/30 underline-offset-2 hover:decoration-current">{{ __('OpenStreetMap-Mitwirkende') }}</a>
-                    ({{ __('ODbL') }})
+                    {{ __('admin.locations.geocoding', ['service' => config('calendar.geocoder_name')]) }}
+                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-accent-content underline decoration-current/30 underline-offset-2 hover:decoration-current">{{ __('admin.locations.osm_contributors') }}</a>
+                    ({{ __('admin.locations.odbl') }})
                 </flux:text>
             </flux:field>
 
@@ -428,18 +428,18 @@ new #[Title('Orte')] class extends Component {
                     <div x-ref="map" class="size-full"></div>
                     <x-map-consent />
                 </div>
-                <flux:text size="sm">{{ __('Klicken Sie in die Karte, um den Ort zu markieren, oder verschieben Sie den Marker.') }}</flux:text>
+                <flux:text size="sm">{{ __('admin.locations.map_hint') }}</flux:text>
 
                 <div class="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
-                    <flux:input wire:model.live.blur="latitude" type="number" step="any" :label="__('Breitengrad')" placeholder="51.1657" />
-                    <flux:input wire:model.live.blur="longitude" type="number" step="any" :label="__('Längengrad')" placeholder="10.4515" />
-                    <flux:button variant="ghost" icon="x" x-on:click="clear()">{{ __('Entfernen') }}</flux:button>
+                    <flux:input wire:model.live.blur="latitude" type="number" step="any" :label="__('admin.locations.latitude')" placeholder="51.1657" />
+                    <flux:input wire:model.live.blur="longitude" type="number" step="any" :label="__('admin.locations.longitude')" placeholder="10.4515" />
+                    <flux:button variant="ghost" icon="x" x-on:click="clear()">{{ __('common.remove') }}</flux:button>
                 </div>
             </div>
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="save">{{ __('Speichern') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
             </div>
         </form>
     </flux:modal>
@@ -447,11 +447,11 @@ new #[Title('Orte')] class extends Component {
     <flux:modal name="assign-alias" class="w-full md:w-[32rem]">
         <form wire:submit="assign" class="space-y-6">
             <div>
-                <flux:heading size="lg">{{ __('Ortsangabe zuordnen') }}</flux:heading>
-                <flux:text class="mt-2">{{ __('„:raw“ wird dem gewählten Ort als Alias hinzugefügt.', ['raw' => $assignRaw]) }}</flux:text>
+                <flux:heading size="lg">{{ __('admin.locations.assign_heading') }}</flux:heading>
+                <flux:text class="mt-2">{{ __('admin.locations.assign_text', ['raw' => $assignRaw]) }}</flux:text>
             </div>
 
-            <flux:select wire:model="assignLocationId" :label="__('Ort')" :placeholder="__('Ort auswählen …')">
+            <flux:select wire:model="assignLocationId" :label="__('common.location')" :placeholder="__('admin.locations.select')">
                 @foreach (\App\Models\Location::orderBy('name')->get(['id', 'name']) as $option)
                     <flux:select.option :value="$option->id">{{ $option->name }}</flux:select.option>
                 @endforeach
@@ -459,7 +459,7 @@ new #[Title('Orte')] class extends Component {
 
             <div class="flex gap-2">
                 <flux:spacer />
-                <flux:button type="submit" variant="primary" icon="link">{{ __('Zuordnen') }}</flux:button>
+                <flux:button type="submit" variant="primary" icon="link">{{ __('admin.locations.assign') }}</flux:button>
             </div>
         </form>
     </flux:modal>

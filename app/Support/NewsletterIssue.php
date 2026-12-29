@@ -55,12 +55,11 @@ class NewsletterIssue
     public function title(string $locale): string
     {
         $sunday = $this->monday->copy()->addDays(6);
-        [$from, $to] = $locale === 'de' ? ['D. MMMM', 'D. MMMM YYYY'] : ['D MMMM', 'D MMMM YYYY'];
 
-        return __($locale === 'de' ? 'Veranstaltungen vom :from bis :to' : 'Events from :from to :to', [
-            'from' => $this->monday->copy()->settings(['locale' => $locale])->isoFormat($from),
-            'to' => $sunday->settings(['locale' => $locale])->isoFormat($to),
-        ]);
+        return __('newsletter.mail.title', [
+            'from' => $this->monday->copy()->settings(['locale' => $locale])->isoFormat(__('formats.day_month', locale: $locale)),
+            'to' => $sunday->settings(['locale' => $locale])->isoFormat(__('formats.day_month_year', locale: $locale)),
+        ], $locale);
     }
 
     public static function time(Event $event): string
@@ -70,7 +69,7 @@ class NewsletterIssue
 
             return $last !== null && $last->gt($event->starts_at)
                 ? $event->starts_at->format('d.m.').' – '.$last->format('d.m.')
-                : 'ganztägig / all day';
+                : __('common.all_day', locale: 'de').' / '.__('common.all_day', locale: 'en');
         }
 
         $end = $event->ends_at;

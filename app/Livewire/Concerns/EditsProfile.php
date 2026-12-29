@@ -43,8 +43,8 @@ trait EditsProfile
             $rules["social_links.{$platform->value}"] = ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail) use ($platform) {
                 if (is_string($value) && trim($value) !== '' && $platform->normalize($value) === null) {
                     $fail($platform->isDecentralised()
-                        ? __('Bitte die Adresse des Profils (https://…) oder das Handle (@name@instanz) angeben.')
-                        : __('Bitte die Adresse des Profils auf :platform oder nur den Namen angeben.', ['platform' => $platform->name]));
+                        ? __('admin.profile.invalid_handle')
+                        : __('admin.profile.invalid_name', ['platform' => $platform->name]));
                 }
             }];
         }

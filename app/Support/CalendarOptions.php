@@ -13,15 +13,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class CalendarOptions
 {
-    /** Erlaubte FullCalendar-Ansichten mit Beschriftung. */
+    /** Erlaubte FullCalendar-Ansichten, Beschriftung in lang/…/calendar.php (views) */
     public const VIEWS = [
-        'listUpcoming' => 'Liste ab heute',
-        'dayGridMonth' => 'Monat',
-        'timeGridWeek' => 'Woche',
-        'timeGridDay' => 'Tag',
-        'listWeek' => 'Liste (Woche)',
-        'listMonth' => 'Liste (Monat)',
-        'listYear' => 'Liste (Jahr)',
+        'listUpcoming', 'dayGridMonth', 'timeGridWeek', 'timeGridDay', 'listWeek', 'listMonth', 'listYear',
     ];
 
     /** Standardansicht der Einbettung: alle anstehenden Termine als Liste. */

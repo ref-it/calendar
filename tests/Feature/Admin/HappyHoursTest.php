@@ -130,7 +130,7 @@ test('the last round can be announced for events with an end time', function () 
 
     Livewire::test('pages::admin.events')
         ->call('manageHappyHours', $allDay->id)
-        ->assertSee('Nur für Termine mit Endzeit möglich.')
+        ->assertSee('Nur für Veranstaltungen mit Endzeit möglich.')
         ->set('lastRound', true)
         ->assertSet('lastRound', false);
 

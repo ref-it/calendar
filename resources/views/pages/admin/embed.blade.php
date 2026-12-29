@@ -1,16 +1,17 @@
 <?php
 
+use App\Livewire\Attributes\TranslatedTitle;
 use App\Livewire\Concerns\SelectsFilters;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Support\CalendarOptions;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Einbetten')] class extends Component {
+new #[TranslatedTitle('admin.embed.title')] class extends Component {
     use SelectsFilters;
 
     /** @var list<string> */
@@ -26,6 +27,7 @@ new #[Title('Einbetten')] class extends Component {
     public bool $filter = false;
     public bool $header = true;
     public string $theme = 'auto';
+    public string $lang = Locale::DEFAULT;
     public int $height = 500;
 
     /** @return Collection<int, Group> */
@@ -60,6 +62,7 @@ new #[Title('Einbetten')] class extends Component {
             'filter' => $this->filter ? '1' : null,
             'header' => $this->header ? null : '0',
             'theme' => $this->theme !== 'auto' ? $this->theme : null,
+            'lang' => Locale::isSupported($this->lang) && $this->lang !== Locale::DEFAULT ? $this->lang : null,
         ]);
     }
 
@@ -79,17 +82,17 @@ new #[Title('Einbetten')] class extends Component {
 
 <div class="space-y-6">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Einbetten') }}</flux:heading>
-        <flux:subheading>{{ __('Erzeugen Sie einen Code, um den Kalender auf einer anderen Website einzubinden.') }}</flux:subheading>
+        <flux:heading size="xl" level="1">{{ __('admin.embed.title') }}</flux:heading>
+        <flux:subheading>{{ __('admin.embed.intro') }}</flux:subheading>
     </div>
 
     <div class="grid gap-8 xl:grid-cols-[24rem_minmax(0,1fr)]">
         <div class="space-y-6">
             @php($active = collect($this->activeFilters())->groupBy(0))
             @foreach ([
-                ['groups', __('Gruppen'), __('Alle öffentlichen Gruppen'), __('Gruppen filtern'), $this->groupOptions],
-                ['locations', __('Orte'), __('Alle Orte'), __('Orte filtern'), $this->locationOptions],
-                ['tags', __('Tags'), __('Alle Tags'), __('Tags filtern'), $this->tagOptions],
+                ['groups', __('common.groups'), __('admin.embed.all_groups'), __('calendar.filter.search_groups'), $this->groupOptions],
+                ['locations', __('common.locations'), __('common.all_locations'), __('calendar.filter.search_locations'), $this->locationOptions],
+                ['tags', __('common.tags'), __('common.all_tags'), __('calendar.filter.search_tags'), $this->tagOptions],
             ] as [$key, $label, $all, $search, $options])
                 @if ($options->isNotEmpty())
                     <div class="flex flex-col gap-2" wire:key="field-{{ $key }}">
@@ -108,32 +111,38 @@ new #[Title('Einbetten')] class extends Component {
 
             <flux:separator />
 
-            <flux:select wire:model.live="view" :label="__('Ansicht')">
-                @foreach (CalendarOptions::VIEWS as $value => $label)
-                    <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+            <flux:select wire:model.live="view" :label="__('calendar.view')">
+                @foreach (CalendarOptions::VIEWS as $value)
+                    <flux:select.option :value="$value">{{ __("calendar.views.{$value}") }}</flux:select.option>
                 @endforeach
             </flux:select>
 
-            <flux:radio.group wire:model.live="theme" :label="__('Farbschema')" variant="segmented">
-                <flux:radio value="auto" :label="__('Automatisch')" />
-                <flux:radio value="light" :label="__('Hell')" />
-                <flux:radio value="dark" :label="__('Dunkel')" />
+            <flux:radio.group wire:model.live="theme" :label="__('common.color_scheme')" variant="segmented">
+                <flux:radio value="auto" :label="__('admin.embed.theme_auto')" />
+                <flux:radio value="light" :label="__('common.theme_light')" />
+                <flux:radio value="dark" :label="__('common.theme_dark')" />
             </flux:radio.group>
 
-            <flux:switch wire:model.live="header" :label="__('Navigation anzeigen')" align="left" />
-            <flux:switch wire:model.live="filter" :label="__('Filter für Besucher anzeigen')" align="left" />
+            <flux:radio.group wire:model.live="lang" :label="__('common.language')" variant="segmented">
+                @foreach (Locale::NAMES as $value => $name)
+                    <flux:radio :value="$value" :label="$name" />
+                @endforeach
+            </flux:radio.group>
 
-            <flux:input wire:model.live.debounce.500ms="height" type="number" min="300" max="3000" step="50" :label="__('Höhe in Pixeln')"
-                :description="__('Mit dem eingebundenen Skript passt sich die Höhe automatisch an.')" />
+            <flux:switch wire:model.live="header" :label="__('admin.embed.show_navigation')" align="left" />
+            <flux:switch wire:model.live="filter" :label="__('admin.embed.show_filter')" align="left" />
+
+            <flux:input wire:model.live.debounce.500ms="height" type="number" min="300" max="3000" step="50" :label="__('admin.embed.height')"
+                :description="__('admin.embed.height_hint')" />
         </div>
 
         <div class="min-w-0 space-y-6">
             <flux:field>
-                <flux:label>{{ __('Code zum Einbinden') }}</flux:label>
+                <flux:label>{{ __('admin.embed.code') }}</flux:label>
                 <div class="relative" x-data="copyText">
                     <pre class="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-zinc-900 p-4 pe-14 text-sm text-zinc-100"><code x-ref="source">{{ $this->snippet }}</code></pre>
                     <div class="absolute end-2 top-2">
-                        <flux:button size="sm" variant="subtle" class="!text-zinc-200" :tooltip="__('Kopieren')"
+                        <flux:button size="sm" variant="subtle" class="!text-zinc-200" :tooltip="__('common.copy')"
                             x-on:click="copy()">
                             <flux:icon.clipboard x-show="!copied" variant="mini" />
                             <flux:icon.check x-show="copied" x-cloak variant="mini" />
@@ -143,13 +152,13 @@ new #[Title('Einbetten')] class extends Component {
             </flux:field>
 
             <flux:field>
-                <flux:label>{{ __('Direkter Link') }}</flux:label>
+                <flux:label>{{ __('admin.embed.link') }}</flux:label>
                 <flux:input :value="$this->url" readonly copyable />
             </flux:field>
 
             <div class="space-y-2">
-                <flux:label>{{ __('Vorschau') }}</flux:label>
-                <iframe wire:key="{{ md5($this->url) }}" src="{{ $this->url }}" title="{{ __('Vorschau') }}"
+                <flux:label>{{ __('admin.embed.preview') }}</flux:label>
+                <iframe wire:key="{{ md5($this->url) }}" src="{{ $this->url }}" title="{{ __('admin.embed.preview') }}"
                     class="w-full rounded-xl border border-zinc-200 dark:border-zinc-700"
                     style="height: {{ max(300, min(3000, $height)) }}px"></iframe>
             </div>

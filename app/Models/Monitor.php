@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Events\MonitorUpdated;
 use App\Models\Concerns\HasOidcGroups;
+use App\Support\Locale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -40,29 +41,19 @@ class Monitor extends Model
 {
     use HasOidcGroups;
 
+    /** Inhalte, Beschriftung in lang/…/admin.php (monitors.slides) */
     public const SLIDES = [
-        'events' => 'Einzelne Termine',
-        'weather' => 'Wetter der nächsten Stunden',
-        'forecast' => 'Wetter der nächsten Tage',
-        'canteen' => 'Mensa',
-        'happy_hours' => 'Happy Hours',
-        'menus' => 'Getränkekarten',
-        'last_round' => 'Letzte Runde',
-        'closing' => 'Wir schließen in Kürze',
-        'closed' => 'Wir haben geschlossen',
-        'media' => 'Bilder und Videos',
+        'events', 'weather', 'forecast', 'canteen', 'happy_hours', 'menus', 'last_round', 'closing', 'closed', 'media',
     ];
 
-    public const THEMES = ['dark' => 'Dunkel', 'light' => 'Hell'];
-
-    public const LOCALES = ['de' => 'Deutsch', 'en' => 'English'];
+    public const THEMES = ['dark', 'light'];
 
     protected $fillable = [
         'name', 'slides', 'slide_duration', 'theme', 'locale', 'group_ids', 'location_ids', 'tag_ids',
         'bar_group_ids', 'bar_location_ids', 'closed_messages', 'event_days', 'event_limit', 'dwd_station_id', 'nina_ars',
     ];
 
-    protected $attributes = ['locale' => 'de'];
+    protected $attributes = ['locale' => Locale::DEFAULT];
 
     protected $hidden = ['token'];
 
@@ -136,7 +127,7 @@ class Monitor extends Model
 
     public static function supportedLocale(string $locale): string
     {
-        return array_key_exists($locale, self::LOCALES) ? $locale : 'de';
+        return array_key_exists($locale, Locale::NAMES) ? $locale : Locale::DEFAULT;
     }
 
     /**

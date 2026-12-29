@@ -13,6 +13,7 @@
                 }
             </script>
         @endif
+        @include('partials.calendar-texts')
         @vite(['resources/css/app.css', 'resources/js/calendar.js'])
         @livewireStyles
     </head>
@@ -35,7 +36,7 @@
                 @php($pill = 'flex max-w-full items-center gap-2 rounded-md bg-zinc-800/6 px-2 py-1 text-left text-sm leading-5 font-medium text-zinc-800 transition-colors hover:bg-zinc-800/10 focus-visible:outline-2 focus-visible:outline-accent data-checked:bg-accent data-checked:text-accent-foreground dark:bg-white/10 dark:text-white/70 dark:hover:bg-white/15 dark:hover:text-white dark:data-checked:bg-accent dark:data-checked:text-accent-foreground')
                 <div class="space-y-2 p-0.5">
                     @if ($groups->count() > 1)
-                        <div role="group" aria-label="{{ __('Gruppen') }}" class="flex gap-2.5">
+                        <div role="group" aria-label="{{ __('common.groups') }}" class="flex gap-2.5">
                             <flux:icon.users class="mt-1.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
                             <div class="flex min-w-0 flex-wrap gap-2">
                                 @foreach ($groups as $group)
@@ -50,7 +51,7 @@
                     @endif
 
                     @if ($tags->isNotEmpty())
-                        <div role="group" aria-label="{{ __('Tags') }}" class="flex gap-2.5">
+                        <div role="group" aria-label="{{ __('common.tags') }}" class="flex gap-2.5">
                             <flux:icon.tags class="mt-1.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
                             <div class="flex min-w-0 flex-wrap gap-2">
                                 @foreach ($tags as $tag)
@@ -68,10 +69,10 @@
             <div x-ref="calendar"></div>
 
             <div x-show="canLoadMore" x-cloak class="flex justify-center">
-                <flux:button size="sm" icon="chevron-down" loading x-on:click="loadMore()" x-bind:disabled="loading" x-bind:data-flux-loading="loading">{{ __('Weitere Termine') }}</flux:button>
+                <flux:button size="sm" icon="chevron-down" loading x-on:click="loadMore()" x-bind:disabled="loading" x-bind:data-flux-loading="loading">{{ __('calendar.load_more') }}</flux:button>
             </div>
 
-            <p x-show="failed" x-cloak class="text-sm text-red-600">{{ __('Termine konnten nicht geladen werden.') }}</p>
+            <p x-show="failed" x-cloak class="text-sm text-red-600">{{ __('calendar.failed') }}</p>
 
             @include('partials.event-details')
         </div>
