@@ -17,6 +17,7 @@
                 .line { border-color: #3f3f46 !important; }
                 .text, .text a { color: #ffffff !important; }
                 .muted { color: #d4d4d8 !important; }
+                .button { border-color: #52525b !important; }
             }
         </style>
     </head>

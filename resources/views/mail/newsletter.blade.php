@@ -3,6 +3,8 @@
 @php
     $cell = 'max-width: 800px; margin: 0 auto; text-align: left;';
     $icons = array_map(fn (string $icon) => $message->embed(resource_path("images/mail/{$icon}.png")), ['time' => 'clock', 'location' => 'map-pin', 'group' => 'users']);
+    $isCut = fn ($event) => mb_strlen((string) $event->description) > \App\Support\NewsletterIssue::DESCRIPTION_LIMIT;
+    $chevron = $issue->events->contains($isCut) ? $message->embed(resource_path('images/mail/chevron-right.png')) : null;
 @endphp
 
 @section('content')
@@ -10,9 +12,9 @@
         @php($date = \Illuminate\Support\Carbon::parse($day))
         <tr>
             <td class="bar line" style="padding: 12px 16px; background-color: #f4f4f5; border-bottom: 1px solid #e4e4e7;">
-                <h2 style="{{ $cell }} font-size: 18px; line-height: 1.4;">
+                <h2 style="{{ $cell }} font-size: 16px; line-height: 1.5;">
                     {{ $date->copy()->locale('de')->isoFormat(__('formats.weekday_long', locale: 'de')) }}
-                    <span lang="en" style="font-size: 14px; font-weight: normal;">| {{ $date->copy()->locale('en')->isoFormat(__('formats.weekday_long', locale: 'en')) }}</span>
+                    <span class="muted" lang="en" style="margin-left: 4px; font-size: 14px; font-weight: normal; color: #52525b;">{{ $date->copy()->locale('en')->isoFormat(__('formats.weekday_long', locale: 'en')) }}</span>
                 </h2>
             </td>
         </tr>
@@ -35,8 +37,10 @@
                         </div>
                         @if ($event->description)
                             <div style="margin-top: 8px;">{!! nl2br((string) \App\Support\LinkedText::html($event->description, 'class="text" style="color: #27272a;"', \App\Support\NewsletterIssue::DESCRIPTION_LIMIT)) !!}
-                                @if (mb_strlen($event->description) > \App\Support\NewsletterIssue::DESCRIPTION_LIMIT)
-                                    <a class="text" href="{{ route('events.show', $event) }}" style="color: #27272a; white-space: nowrap;">{{ __('calendar.event.show_more', locale: 'de') }} / {{ __('calendar.event.show_more', locale: 'en') }}</a>
+                                @if ($isCut($event))
+                                    <div style="margin-top: 12px;">
+                                        <a class="button" href="{{ route('events.show', $event) }}" style="display: inline-block; padding: 6px 8px 6px 12px; border: 1px solid #e4e4e7; border-radius: 6px; font-weight: 500; text-decoration: none; color: #27272a;">{{ __('calendar.event.show_more', locale: 'de') }} / {{ __('calendar.event.show_more', locale: 'en') }} <img src="{{ $chevron }}" alt="" width="16" height="16" style="width: 16px; height: 16px; vertical-align: -3px; border: 0;"></a>
+                                    </div>
                                 @endif
                             </div>
                         @endif

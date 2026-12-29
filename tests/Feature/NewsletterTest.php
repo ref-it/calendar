@@ -182,6 +182,7 @@ test('long descriptions are cut and link to the event', function () {
         ->assertSeeInHtml('Musik...')
         ->assertDontSeeInHtml('Ende')
         ->assertSeeInHtml('href="'.route('events.show', $long).'"', false)
+        ->assertSeeInHtml('Mehr anzeigen / Show more <img', false)
         ->assertSeeInText('Mehr anzeigen / Show more: '.route('events.show', $long))
         ->assertDontSeeInHtml(route('events.show', $short).'"', false);
 });
