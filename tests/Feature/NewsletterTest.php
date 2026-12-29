@@ -128,11 +128,12 @@ test('an issue contains the public events of the next week', function () {
 });
 
 test('the mail escapes html and offers one click unsubscribing', function () {
-    newsletterEvent('Tanz & <b>Musik</b>', '2027-01-05 19:00', null, ['location_raw' => 'Saal', 'description' => "Zeile 1\nZeile 2"]);
+    newsletterEvent('Tanz & <b>Musik</b>', '2027-01-05 19:00', null, ['location_raw' => 'Saal', 'description' => "Zeile 1\nhttps://example.org/tickets"]);
     $subscriber = subscriber();
 
     (new WeeklyNewsletter(NewsletterIssue::nextWeek(), $subscriber))
         ->assertSeeInHtml('Tanz &amp; &lt;b&gt;Musik&lt;/b&gt;', false)
+        ->assertSeeInHtml('<a href="https://example.org/tickets"', false)
         ->assertSeeInHtml($subscriber->url())
         ->assertSeeInText('===== Dienstag, 5. Januar | Tuesday, 5 January =====')
         ->assertSeeInText('*Tanz & <b>Musik</b>*')

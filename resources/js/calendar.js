@@ -182,7 +182,9 @@ function inlineDetails(event) {
     return node('div', { class: 'mt-3 cursor-auto space-y-3 max-sm:-ms-26.5 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-white/15 dark:text-zinc-300' },
         row('clock', formatRange(event.start, event.end, event.allDay)),
         props.location?.address ? row('mapPinHouse', props.location.address) : null,
-        props.description ? row('text', node('div', { class: 'whitespace-pre-line' }, props.description)) : null,
+        props.description ? row('text', node('div', { class: 'whitespace-pre-line' }, ...props.description.map((part) => (part.url
+            ? node('a', { href: part.url, target: '_blank', rel: 'noopener noreferrer', class: 'calendar-meta-link text-link' }, part.text)
+            : part.text)))) : null,
     );
 }
 
@@ -226,7 +228,7 @@ function endOf(event) {
  *  livewire    Filter aus den Livewire-Eigenschaften übernehmen
  *  embed       Höhe an die einbettende Seite melden
  */
-const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false, page: null };
+const EMPTY_DETAIL = { group: {}, tags: [], location: null, cancelled: false, page: null, description: null };
 
 const eventDetails = (config) => ({
     embedded: !!config.embed,

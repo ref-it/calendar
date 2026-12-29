@@ -112,8 +112,8 @@ test('a location can be deleted', function () {
 });
 
 test('locations can be searched by alias including umlauts', function () {
-    Location::factory()->create(['name' => 'Aula', 'aliases' => ['Großer Saal']]);
-    Location::factory()->create(['name' => 'Turnhalle', 'aliases' => []]);
+    Location::factory()->create(['name' => 'Aula', 'address' => 'Hauptstr. 1', 'aliases' => ['Großer Saal']]);
+    Location::factory()->create(['name' => 'Turnhalle', 'address' => 'Hauptstr. 2', 'aliases' => []]);
 
     expect(DB::table('locations')->where('name', 'Aula')->value('aliases'))->toBe('["Großer Saal"]');
 

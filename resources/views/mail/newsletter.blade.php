@@ -34,7 +34,7 @@
                             @endforeach
                         </div>
                         @if ($event->description)
-                            <div style="margin-top: 8px;">{!! nl2br(e(Str::limit($event->description, 500))) !!}</div>
+                            <div style="margin-top: 8px;">{!! nl2br((string) \App\Support\LinkedText::html($event->description, 'class="text" style="color: #27272a;"', 500)) !!}</div>
                         @endif
                     </div>
                 </td>

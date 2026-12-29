@@ -120,3 +120,14 @@ test('only web links of events are passed on', function () {
 test('the feed is rate limited', function () {
     feed()->assertOk()->assertHeader('X-RateLimit-Limit', '120');
 });
+
+test('the feed marks web addresses in descriptions', function () {
+    $this->probe->update(['description' => 'Tickets unter: https://example.org/tickets/']);
+
+    $probe = collect(feed()->json())->firstWhere('title', 'Chorprobe');
+
+    expect($probe['extendedProps']['description'])->toBe([
+        ['text' => 'Tickets unter: ', 'url' => null],
+        ['text' => 'https://example.org/tickets/', 'url' => 'https://example.org/tickets/'],
+    ]);
+});

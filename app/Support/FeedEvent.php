@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Event;
 use App\Models\Tag;
-use Illuminate\Support\Str;
 
 /**
  * Termin im Format von FullCalendar, für den Feed und die Termindetails.
@@ -45,7 +44,7 @@ class FeedEvent
                     'mapUrl' => $location->mapUrl(),
                 ] : null,
                 'locationRaw' => $event->location_raw,
-                'description' => $event->description ? Str::limit($event->description, 5000) : null,
+                'description' => $event->description ? LinkedText::parts($event->description, 5000) : null,
                 'link' => $event->link(),
                 'recurrence' => $event->recurrence,
                 'cancelled' => $event->isCancelled(),

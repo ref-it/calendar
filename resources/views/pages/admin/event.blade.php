@@ -307,7 +307,7 @@ new class extends Component {
                 @endif
 
                 <dt>{{ __('common.description') }}</dt>
-                <dd class="whitespace-pre-line [overflow-wrap:anywhere]" lang="{{ \App\Support\Locale::DEFAULT }}">{{ $event->description ?: '—' }}</dd>
+                <dd class="whitespace-pre-line [overflow-wrap:anywhere]" lang="{{ \App\Support\Locale::DEFAULT }}">{{ $event->description ? \App\Support\LinkedText::html($event->description) : '—' }}</dd>
             </dl>
         </div>
     @else

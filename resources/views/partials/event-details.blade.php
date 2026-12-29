@@ -61,7 +61,7 @@
             <x-map-consent />
         </div>
 
-        <div x-show="detail.description" class="max-h-72 overflow-y-auto whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300" x-text="detail.description"></div>
+        <div x-show="detail.description" class="max-h-72 overflow-y-auto pb-1.5 whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300"><template x-for="(part, index) in detail.description" :key="index"><span><template x-if="part.url"><a class="text-link" :href="part.url" target="_blank" rel="noopener noreferrer" x-text="part.text"></a></template><template x-if="!part.url"><span x-text="part.text"></span></template></span></template></div>
 
         <div class="flex flex-wrap gap-2">
             <a :href="detail.page" :target="embedded ? '_blank' : null" class="{{ $buttonClass }}">

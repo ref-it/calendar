@@ -10,7 +10,7 @@
             $lines[] = '*'.$event->title.'*';
             $lines[] = implode(' | ', array_filter([\App\Support\NewsletterIssue::time($event), $event->location->name ?? $event->location_raw, $event->group->name]));
             if ($event->description) {
-                $lines[] = Str::limit($event->description, 500);
+                $lines[] = implode('', array_column(\App\Support\LinkedText::parts($event->description, 500), 'text'));
             }
             if ($event->link()) {
                 $lines[] = $event->link();

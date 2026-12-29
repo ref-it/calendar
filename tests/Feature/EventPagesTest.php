@@ -96,3 +96,11 @@ test('groups and locations can be subscribed to', function () {
         ->and((string) $group->select('VEVENT')[1]->STATUS)->toBe('CANCELLED')
         ->and($titles($location))->toBe(['Konzert']);
 });
+
+test('web addresses in the description are links', function () {
+    $this->konzert->update(['description' => 'Tickets <b>unter</b>: https://example.org/tickets/']);
+
+    $this->get("/events/{$this->konzert->id}")
+        ->assertOk()
+        ->assertSee('Tickets &lt;b&gt;unter&lt;/b&gt;: <a href="https://example.org/tickets/"', false);
+});

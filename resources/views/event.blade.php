@@ -62,7 +62,7 @@
                 @if ($event->description)
                     <section class="space-y-2">
                         <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">{{ __('common.description') }}</h2>
-                        <div class="whitespace-pre-line text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">{{ $event->description }}</div>
+                        <div class="whitespace-pre-line text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">{{ \App\Support\LinkedText::html($event->description) }}</div>
                     </section>
                 @endif
 
