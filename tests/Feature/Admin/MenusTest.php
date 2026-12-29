@@ -77,18 +77,18 @@ test('one menu can be used for several events', function () {
     Monitor::create(['name' => 'Bar', 'slides' => ['menus']]);
 
     foreach ([$first, $second] as $event) {
-        Livewire::test('pages::admin.events')
-            ->call('manageHappyHours', $event->id)
-            ->set('menuIds', [(string) $menu->id]);
+        Livewire::test('pages::admin.event', ['event' => $event->id])
+            ->set('menuIds', [(string) $menu->id])
+            ->call('save');
     }
 
     expect($menu->events()->pluck('title')->all())->toEqualCanonicalizing(['Cocktailabend', 'Kneipenabend']);
     Event::assertDispatched(MonitorUpdated::class);
 
-    Livewire::test('pages::admin.events')
-        ->call('manageHappyHours', $first->id)
+    Livewire::test('pages::admin.event', ['event' => $first->id])
         ->assertSet('menuIds', [(string) $menu->id])
-        ->set('menuIds', []);
+        ->set('menuIds', [])
+        ->call('save');
 
     expect($menu->events()->pluck('title')->all())->toBe(['Kneipenabend']);
 });

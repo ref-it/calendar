@@ -110,7 +110,8 @@ function countdown(milliseconds) {
     return parts.map((part) => ({ ...part, value: String(part.value).padStart(2, '0') }));
 }
 
-const TIMED = ['lastRound', 'closing', 'closed', 'happyHour'];
+const TIMED_SLIDES = { last_round: 'lastRound', closing: 'closing', closed: 'closed', happy_hours: 'happyHour' };
+const TIMED = Object.values(TIMED_SLIDES);
 
 function running(items, now) {
     return items.filter((item) => new Date(item.start) <= now && now < new Date(item.end));
@@ -397,18 +398,18 @@ component('monitorDisplay', (config) => ({
 
         const timed = timedSlides(data, now);
         const previous = this.timedKey.split(',');
-        const started = timed.some((slide) => !previous.includes(slide.key));
+        const started = timed.find((slide) => !previous.includes(slide.key));
         this.timedKey = timed.map((slide) => slide.key).join();
-
-        for (const slide of timed) {
-            add(slide.type, this[slide.type](slide.item));
-        }
 
         const menus = runningMenus(data, now);
         this.menuKey = menus.map((menu) => menu.id).join();
 
         for (const type of data.slides) {
-            if (type === 'events') {
+            if (type in TIMED_SLIDES) {
+                for (const slide of timed.filter((item) => item.type === TIMED_SLIDES[type])) {
+                    add(slide.type, this[slide.type](slide.item));
+                }
+            } else if (type === 'events') {
                 for (const [position, event] of data.events.entries()) {
                     add('event', {
                         ...this.event(event, now),
@@ -479,7 +480,7 @@ component('monitorDisplay', (config) => ({
         if (!this.current || newWarning) {
             this.show(0);
         } else if (started) {
-            this.show(slides.findIndex((slide) => TIMED.includes(slide.type)));
+            this.show(slides.findIndex((slide) => slide.type === started.type));
         }
     },
 

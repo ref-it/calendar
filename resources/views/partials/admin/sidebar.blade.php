@@ -11,7 +11,7 @@
         <flux:sidebar.item icon="house" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
             {{ __('admin.dashboard.title') }}
         </flux:sidebar.item>
-        <flux:sidebar.item icon="calendar-days" :href="route('admin.events')" :current="request()->routeIs('admin.events')" wire:navigate>
+        <flux:sidebar.item icon="calendar-days" :href="route('admin.events')" :current="request()->routeIs('admin.events*')" wire:navigate>
             {{ __('common.events') }}
         </flux:sidebar.item>
 
@@ -29,7 +29,7 @@
         @endcan
 
         <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('common.monitors') }}</div>
-        <flux:sidebar.item icon="monitor" :href="route('admin.monitors')" :current="request()->routeIs('admin.monitors')" wire:navigate>
+        <flux:sidebar.item icon="monitor" :href="route('admin.monitors')" :current="request()->routeIs('admin.monitors*')" wire:navigate>
             {{ __('common.monitors') }}
         </flux:sidebar.item>
         <flux:sidebar.item icon="images" :href="route('admin.slides')" :current="request()->routeIs('admin.slides')" wire:navigate>

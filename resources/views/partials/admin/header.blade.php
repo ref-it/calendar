@@ -6,6 +6,11 @@
             <flux:breadcrumbs.item :href="route('dashboard')" :title="__('admin.dashboard.title')" wire:navigate>
                 <flux:icon.house variant="mini" class="text-zinc-600! dark:text-white!" />
             </flux:breadcrumbs.item>
+            @foreach (['admin.events' => __('common.events'), 'admin.monitors' => __('common.monitors')] as $parent => $label)
+                @if (request()->routeIs("{$parent}.*"))
+                    <flux:breadcrumbs.item :href="route($parent)" wire:navigate>{{ $label }}</flux:breadcrumbs.item>
+                @endif
+            @endforeach
             @if (filled($title ?? null) && ! request()->routeIs('dashboard'))
                 <flux:breadcrumbs.item>{{ $title }}</flux:breadcrumbs.item>
             @endif

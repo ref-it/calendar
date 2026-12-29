@@ -2,7 +2,6 @@
 
 return [
     'actions_for' => 'Aktionen für :name',
-    'add' => 'Hinzufügen',
     'address' => 'Adresse',
     'admin' => 'Verwaltung',
     'all_day' => 'ganztägig',
@@ -12,7 +11,6 @@ return [
     'bar' => 'Bar',
     'browse_icons' => 'Icons durchsuchen',
     'calendar' => 'Kalender',
-    'cancel' => 'Abbrechen',
     'cancelled' => 'Abgesagt',
     'canteen' => 'Mensa',
     'color_scheme' => 'Farbschema',
@@ -49,6 +47,7 @@ return [
     'remove' => 'Entfernen',
     'save' => 'Speichern',
     'saved_name' => '„:name“ gespeichert.',
+    'sections' => 'Bereiche',
     'slug' => 'Kurzname',
     'slug_url' => 'Kurzname (URL)',
     'tags' => 'Tags',

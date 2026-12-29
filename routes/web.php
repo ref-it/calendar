@@ -57,8 +57,11 @@ Route::get('{legal}', LegalPageController::class)
 Route::middleware('auth')->prefix('admin')->group(function () {
     Route::livewire('/', 'pages::admin.dashboard')->name('dashboard');
     Route::livewire('events', 'pages::admin.events')->name('admin.events');
+    Route::livewire('events/{event}', 'pages::admin.event')->whereNumber('event')->name('admin.events.edit');
     Route::livewire('embed', 'pages::admin.embed')->name('admin.embed');
     Route::livewire('monitors', 'pages::admin.monitors')->name('admin.monitors');
+    Route::livewire('monitors/create', 'pages::admin.monitor')->name('admin.monitors.create');
+    Route::livewire('monitors/{monitor}', 'pages::admin.monitor')->whereNumber('monitor')->name('admin.monitors.edit');
     Route::livewire('slides', 'pages::admin.slides')->name('admin.slides');
     Route::livewire('menus', 'pages::admin.menus')->name('admin.menus');
 

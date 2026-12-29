@@ -48,8 +48,12 @@ test('titles, dates and legal links are translated', function () {
 
 test('the administration is translated', function () {
     actingAsAdmin();
+    $event = Group::factory()->create()->events()->create(['uid' => 'a', 'instance_key' => 'a', 'title' => 'Party', 'starts_at' => now()->addDay()]);
+    $eventPages = array_map(fn (string $tab) => "/events/{$event->id}?tab={$tab}", ['details', 'happy-hours', 'menus', 'closing']);
 
-    foreach (['', '/events', '/embed', '/monitors', '/slides', '/menus', '/groups', '/locations', '/tags', '/newsletter', '/legal', '/canteens', '/monitor-icons'] as $path) {
+    $monitorPages = array_map(fn (string $tab) => "/monitors/create?tab={$tab}", ['settings', 'contents', 'events', 'bar', 'weather', 'canteen', 'media']);
+
+    foreach ([...$eventPages, ...$monitorPages, '', '/events', '/embed', '/monitors', '/slides', '/menus', '/groups', '/locations', '/tags', '/newsletter', '/legal', '/canteens', '/monitor-icons'] as $path) {
         $this->get("/admin{$path}", ['Accept-Language' => 'en'])->assertOk()->assertSee('lang="en"', false)->assertDontSee(['Speichern', 'Veranstaltungen', 'Löschen']);
     }
 });

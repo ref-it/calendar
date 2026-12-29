@@ -41,9 +41,9 @@ class Monitor extends Model
 {
     use HasOidcGroups;
 
-    /** Inhalte, Beschriftung in lang/…/admin.php (monitors.slides) */
+    /** Inhalte in der Reihenfolge für neue Monitore, Beschriftung in lang/…/admin.php (monitors.slides) */
     public const SLIDES = [
-        'events', 'weather', 'forecast', 'canteen', 'happy_hours', 'menus', 'last_round', 'closing', 'closed', 'media',
+        'last_round', 'closing', 'closed', 'happy_hours', 'events', 'weather', 'forecast', 'canteen', 'menus', 'media',
     ];
 
     public const THEMES = ['dark', 'light'];

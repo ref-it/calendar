@@ -141,8 +141,11 @@ test('users only manage their monitors and keep foreign media on them', function
 
     Livewire::test('pages::admin.monitors')
         ->assertSee('Bar')
-        ->assertDontSee('Eingang')
-        ->call('edit', $own->id)
+        ->assertDontSee('Eingang');
+
+    Livewire::test('pages::admin.monitor', ['monitor' => $own->id])
+        ->set('tab', 'media')
+        ->assertSee('Cocktailabend')
         ->assertDontSee('Semesterstart')
         ->set('media_ids', [(string) $ownSlide->id])
         ->call('save')
@@ -150,11 +153,21 @@ test('users only manage their monitors and keep foreign media on them', function
 
     expect($own->mediaSlides()->pluck('slides.id')->sort()->values()->all())->toBe([$ownSlide->id, $foreignSlide->id]);
 
-    foreach (['edit', 'regenerate', 'delete'] as $action) {
+    $this->get("/admin/monitors/{$own->id}")->assertOk();
+    $this->get("/admin/monitors/{$foreign->id}")->assertNotFound();
+    $this->get('/admin/monitors/create')->assertOk();
+
+    foreach (['regenerate', 'delete'] as $action) {
         Livewire::test('pages::admin.monitors')->call($action, $foreign->id)->assertNotFound();
     }
 
     expect($foreign->fresh())->not->toBeNull();
+});
+
+test('users without groups cannot create monitors', function () {
+    actingAsMember();
+
+    $this->get('/admin/monitors/create')->assertForbidden();
 });
 
 test('users only manage their media and put it on their monitors', function () {
@@ -193,22 +206,24 @@ test('users only change bar settings of events of their groups', function () {
 
     Livewire::test('pages::admin.events')
         ->assertSee('Cocktailabend')
-        ->assertDontSee('Chorprobe')
-        ->call('manageHappyHours', $party->id)
+        ->assertDontSee('Chorprobe');
+
+    Livewire::test('pages::admin.event', ['event' => $party->id])
         ->set('menuIds', [(string) $own->id])
-        ->set('lastRound', true);
+        ->set('lastRound', true)
+        ->call('save');
 
     expect($party->menus()->pluck('menus.id')->sort()->values()->all())->toBe([$own->id, $foreign->id])
         ->and($party->fresh()->last_round)->toBeTrue();
 
-    Livewire::test('pages::admin.events')->call('manageHappyHours', $rehearsal->id)->assertNotFound();
+    $this->get("/admin/events/{$party->id}")->assertOk();
+    $this->get("/admin/events/{$rehearsal->id}")->assertNotFound();
 
-    Livewire::test('pages::admin.events')
-        ->set('happyHourEventId', $rehearsal->id)
-        ->set('lastRound', true)
-        ->assertNotFound();
+    $component = Livewire::test('pages::admin.event', ['event' => $party->id])->set('closing', true);
+    $party->update(['group_id' => $choir->id]);
+    $component->call('save')->assertNotFound();
 
-    expect($rehearsal->fresh()->last_round)->toBeFalse();
+    expect($party->fresh()->closing)->toBeFalse();
 });
 
 test('users only synchronise calendars of their groups', function () {

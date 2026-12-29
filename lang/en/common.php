@@ -2,7 +2,6 @@
 
 return [
     'actions_for' => 'Actions for :name',
-    'add' => 'Add',
     'address' => 'Address',
     'admin' => 'Administration',
     'all_day' => 'all day',
@@ -12,7 +11,6 @@ return [
     'bar' => 'Bar',
     'browse_icons' => 'Browse icons',
     'calendar' => 'Calendar',
-    'cancel' => 'Cancel',
     'cancelled' => 'Cancelled',
     'canteen' => 'Canteen',
     'color_scheme' => 'Colour scheme',
@@ -49,6 +47,7 @@ return [
     'remove' => 'Remove',
     'save' => 'Save',
     'saved_name' => '“:name” saved.',
+    'sections' => 'Sections',
     'slug' => 'Short name',
     'slug_url' => 'Short name (URL)',
     'tags' => 'Tags',

@@ -231,6 +231,20 @@ test('happy hours are delivered only when enabled and match the chosen groups an
     expect(array_column(monitorData($this->monitor)['happyHours'], 'drink'))->toBe(['Bier', 'Cocktails']);
 });
 
+test('slides are delivered in the order of the monitor', function () {
+    $this->monitor->update(['slides' => ['media', 'happy_hours', 'unbekannt', 'events']]);
+
+    expect(monitorData($this->monitor)['slides'])->toBe(['media', 'happy_hours', 'events']);
+});
+
+test('existing monitors keep their previous order', function () {
+    $this->monitor->update(['slides' => ['media', 'happy_hours', 'events', 'closing']]);
+
+    (require database_path('migrations/2026_12_29_100000_order_monitor_slides.php'))->up();
+
+    expect($this->monitor->fresh()->slides)->toBe(['closing', 'happy_hours', 'events', 'media']);
+});
+
 test('last rounds are delivered for announced events within the bar filters', function () {
     $club = Group::factory()->create(['color' => '#ff0000']);
     $choir = Group::factory()->create();

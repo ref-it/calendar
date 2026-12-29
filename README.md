@@ -150,14 +150,14 @@ Nach Änderungen an `composer.lock` oder `package-lock.json` die Hashes mit `nix
 
 ### Monitore
 
-Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine geheime Adresse (`/display/…`), die im Vollbild-Browser des Bildschirms geöffnet wird. Er zeigt eine Auswahl dieser Folien:
+Monitore werden im Backend unter **Monitore** angelegt. Jeder Monitor hat eine geheime Adresse (`/display/…`), die im Vollbild-Browser des Bildschirms geöffnet wird. Er zeigt eine Auswahl dieser Folien, deren Reihenfolge sich unter **Inhalte** per Drag-and-drop festlegen lässt:
 
 - **Veranstaltungen** einzeln mit QR-Code, wahlweise gefiltert nach Gruppen, Orten und Tags. Das große Icon bestimmen Stichwörter in Titel oder Tags (**Veranstaltungs-Icons**), sonst das Gruppenlogo.
 - **Wetter** der nächsten Stunden und Tage einer Station des Deutschen Wetterdienstes.
 - **Mensa**: Tagesspeiseplan von Mensen des Studierendenwerks Thüringen.
-- **Happy Hours**: Unter **Veranstaltungen** lassen sich zu jeder Veranstaltung beliebig viele Happy Hours mit Getränk, Preis, Hinweis und Zeitraum anlegen. Laufende Happy Hours erscheinen mit Countdown am Anfang jeder Runde, wahlweise nur für bestimmte Gruppen und Orte.
-- **Letzte Runde**: Ebenfalls unter **Veranstaltungen** lässt sie sich für Veranstaltungen mit Endzeit ankündigen. Die Folie erscheint 30 bis 15 Minuten vor Ende mit Countdown bis zum Bestellschluss. Für Happy Hours, letzte Runde und Schließung gilt dieselbe Auswahl an Gruppen und Orten.
-- **Schließung**: Für Veranstaltungen mit Endzeit lässt sich unter **Veranstaltungen** auch die Schließung ankündigen. In den letzten 15 Minuten erscheint „Wir schließen in Kürze“ mit Countdown, danach 30 Minuten lang „Wir haben geschlossen“ mit einem zufälligen Spruch, die am Monitor hinterlegt werden.
+- **Happy Hours**: Unter **Veranstaltungen** lassen sich auf der Bearbeitungsseite jeder Veranstaltung beliebig viele Happy Hours mit Getränk, Preis, Hinweis und Zeitraum anlegen. Laufende Happy Hours erscheinen mit Countdown, wahlweise nur für bestimmte Gruppen und Orte.
+- **Letzte Runde**: Auf derselben Seite lässt sie sich unter **Letzte Runde & Schließung** für Veranstaltungen mit Endzeit ankündigen. Die Folie erscheint 30 bis 15 Minuten vor Ende mit Countdown bis zum Bestellschluss. Für Happy Hours, letzte Runde und Schließung gilt dieselbe Auswahl an Gruppen und Orten.
+- **Schließung**: Für Veranstaltungen mit Endzeit lässt sich dort auch die Schließung ankündigen. In den letzten 15 Minuten erscheint „Wir schließen in Kürze“ mit Countdown, danach 30 Minuten lang „Wir haben geschlossen“ mit einem zufälligen Spruch, die am Monitor hinterlegt werden.
 - **Bilder und Videos**, auf Wunsch nur in einem Zeitraum, an bestimmten Wochentagen oder zu bestimmten Uhrzeiten. Für verschiedene Bildschirmformate lassen sich mehrere Dateien hochladen.
 - **Warnungen** aus der Warn-App NINA für einen Landkreis (zwölfstelliger Regionalschlüssel, z. B. `160700000000` für den Ilm-Kreis). Sie erscheinen als eigene Folie und als Banner auf allen anderen.
 

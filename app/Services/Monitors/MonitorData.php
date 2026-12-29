@@ -32,7 +32,7 @@ class MonitorData
         return [
             'version' => self::version(),
             'name' => $monitor->name,
-            'slides' => array_values(array_intersect(Monitor::SLIDES, $monitor->slides)),
+            'slides' => array_values(array_intersect($monitor->slides, Monitor::SLIDES)),
             'duration' => $monitor->slide_duration,
             'events' => $monitor->shows('events')
                 ? $this->events($monitor)
