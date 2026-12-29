@@ -90,7 +90,7 @@ export default {
         ),
         rowEventInnerClass: (info) => isWeek(info) ? 'flex gap-1.5 px-2.5 py-2 text-sm leading-snug font-semibold' : 'flex gap-1 px-1.5 py-0.5 font-medium text-xs in-[.calendar-popover]:px-2 in-[.calendar-popover]:py-1 in-[.calendar-popover]:text-sm',
         rowEventTimeClass: 'shrink-0 tabular-nums',
-        rowEventTitleClass: 'min-w-0 overflow-hidden whitespace-nowrap',
+        rowEventTitleClass: (info) => joinClassNames('min-w-0', isWeek(info) ? 'hyphens-auto [overflow-wrap:anywhere]' : 'overflow-hidden whitespace-nowrap'),
         columnEventClass: ({ isStart, isEnd }) => joinClassNames(
             'ring ring-(--calendar-bg)',
             isStart && 'rounded-t-md',
