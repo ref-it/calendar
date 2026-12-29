@@ -14,6 +14,9 @@ class NewsletterIssue
     /** Längere Beschreibungen werden gekürzt und verweisen auf die Seite der Veranstaltung */
     public const DESCRIPTION_LIMIT = 250;
 
+    /** Was in der Nacht zu Montag bis zu dieser Stunde endet, zählt zum Sonntag (wie im Kalender, calendar.js) */
+    private const NIGHT_END = 4;
+
     /** @param Collection<int, Event> $events */
     private function __construct(
         public readonly Carbon $monday,
@@ -26,6 +29,9 @@ class NewsletterIssue
 
         return new self($monday, Event::query()
             ->between($monday, $monday->copy()->addWeek())
+            ->where(fn ($q) => $q
+                ->where('starts_at', '>=', $monday)
+                ->orWhere('ends_at', '>', $monday->copy()->setTime(self::NIGHT_END, 0)))
             ->notCancelled()
             ->whereHas('group', fn ($q) => $q->where('is_public', true))
             ->with(['group', 'location'])

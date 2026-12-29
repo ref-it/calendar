@@ -128,6 +128,18 @@ test('an issue contains the public events of the next week', function () {
         ->and(array_map(NewsletterIssue::time(...), $issue->events->all()))->toBe(['02.01. – 05.01.', '00:00', '23:00 – 01:00']);
 });
 
+test('events ending in the night to Monday belong to the week before', function () {
+    newsletterEvent('Bis eins', '2027-01-03 20:00', '2027-01-04 01:00');
+    newsletterEvent('Bis vier', '2027-01-03 20:00', '2027-01-04 04:00');
+    newsletterEvent('Bis fünf', '2027-01-03 20:00', '2027-01-04 05:00');
+    newsletterEvent('Nachts', '2027-01-04 01:00', '2027-01-04 03:00');
+    newsletterEvent('Ganztägig', '2027-01-03 00:00', '2027-01-05 00:00', ['all_day' => true]);
+    newsletterEvent('Sonntagabend', '2027-01-10 20:00', '2027-01-11 01:00');
+
+    expect(NewsletterIssue::nextWeek()->events->pluck('title')->all())
+        ->toBe(['Ganztägig', 'Bis fünf', 'Nachts', 'Sonntagabend']);
+});
+
 test('the title names month and year only once if they are the same', function (string $today, string $de, string $en) {
     $this->travelTo($today);
     $issue = NewsletterIssue::nextWeek();
