@@ -63,6 +63,8 @@ new #[TranslatedTitle('admin.legal.title')] class extends Component {
             </flux:field>
         @endforeach
 
-        <flux:button type="submit" variant="primary" icon="save">{{ __('common.save') }}</flux:button>
+        <div class="flex">
+            <flux:button type="submit" variant="primary" icon="save" class="ms-auto">{{ __('common.save') }}</flux:button>
+        </div>
     </form>
 </div>
