@@ -234,6 +234,8 @@ const eventDetails = (config) => ({
     embedded: !!config.embed,
     selected: null,
     detailMap: null,
+    descriptionOpen: false,
+    descriptionLong: false,
 
     // Für die Termindetails: der gewählte Termin, ohne Auswahl ein leerer, damit
     // die Ausdrücke in der Vorlage ohne ?. auskommen (CSP-sicheres Alpine).
@@ -266,8 +268,18 @@ const eventDetails = (config) => ({
             tags: props.tags ?? [],
         };
 
+        this.descriptionOpen = false;
+        this.descriptionLong = false;
         this.$flux.modal('event-details').show();
-        this.$nextTick(() => this.renderDetailMap());
+        this.$nextTick(() => {
+            const description = document.getElementById('event-detail-description');
+            this.descriptionLong = description.scrollHeight > description.clientHeight + 1;
+            this.renderDetailMap();
+        });
+    },
+
+    toggleDescription() {
+        this.descriptionOpen = !this.descriptionOpen;
     },
 
     async renderDetailMap() {

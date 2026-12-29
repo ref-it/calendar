@@ -14,19 +14,31 @@
                 <span x-text="detail.title" :class="detail.cancelled ? 'line-through decoration-2' : ''"></span>
                 <flux:badge x-show="detail.cancelled" color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
             </flux:heading>
-            <template x-if="detail.tags.length">
-                <div class="flex flex-wrap gap-1 pt-1">
-                    <template x-for="tag in selected.tags" :key="tag.slug">
-                        <flux:badge size="sm"><span x-text="tag.name"></span></flux:badge>
-                    </template>
-                </div>
-            </template>
+        </div>
+
+        <div x-show="detail.description" class="space-y-2">
+            <div id="event-detail-description" :class="descriptionOpen ? '' : 'line-clamp-4'" class="whitespace-pre-line [overflow-wrap:anywhere] text-sm leading-6 text-zinc-700 dark:text-zinc-300"><template x-for="(part, index) in detail.description" :key="index"><span><template x-if="part.url"><a class="text-link" :href="part.url" target="_blank" rel="noopener noreferrer" x-text="part.text"></a></template><template x-if="!part.url"><span x-text="part.text"></span></template></span></template></div>
+            <flux:button size="xs" x-show="descriptionLong" x-on:click="toggleDescription()" x-bind:aria-expanded="descriptionOpen" aria-controls="event-detail-description">
+                <span x-text="descriptionOpen ? '{{ __('calendar.event.show_less') }}' : '{{ __('calendar.event.show_more') }}'"></span>
+                <flux:icon.chevron-down variant="micro" class="size-3.5 transition-transform" x-bind:class="descriptionOpen ? 'rotate-180' : ''" />
+            </flux:button>
         </div>
 
         <div class="flex items-start gap-3">
             <flux:icon.clock variant="mini" class="mt-0.5 shrink-0 text-zinc-400" />
             <span x-text="detail.when"></span>
         </div>
+
+        <template x-if="detail.tags.length">
+            <div class="flex items-start gap-3">
+                <flux:icon.tags variant="mini" class="mt-0.5 shrink-0 text-zinc-400" />
+                <div class="flex min-w-0 flex-wrap gap-1">
+                    <template x-for="tag in selected.tags" :key="tag.slug">
+                        <flux:badge size="sm"><span x-text="tag.name"></span></flux:badge>
+                    </template>
+                </div>
+            </div>
+        </template>
 
         <template x-if="detail.location || detail.locationRaw">
             <div class="flex items-start gap-3">
@@ -60,8 +72,6 @@
             <div id="event-detail-map" class="size-full"></div>
             <x-map-consent />
         </div>
-
-        <div x-show="detail.description" class="max-h-72 overflow-y-auto pb-1.5 whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300"><template x-for="(part, index) in detail.description" :key="index"><span><template x-if="part.url"><a class="text-link" :href="part.url" target="_blank" rel="noopener noreferrer" x-text="part.text"></a></template><template x-if="!part.url"><span x-text="part.text"></span></template></span></template></div>
 
         <div class="flex flex-wrap gap-2">
             <a :href="detail.page" :target="embedded ? '_blank' : null" class="{{ $buttonClass }}">

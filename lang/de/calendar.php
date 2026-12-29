@@ -20,6 +20,8 @@ return [
         'more_of_group' => 'Weitere Veranstaltungen: :group',
         'open' => 'Veranstaltung öffnen',
         'open_map' => 'In OpenStreetMap öffnen',
+        'show_less' => 'Weniger anzeigen',
+        'show_more' => 'Mehr anzeigen',
     ],
     'filter' => [
         'remove' => 'Filter entfernen:',
