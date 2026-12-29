@@ -20,9 +20,13 @@
         </div>
 
         @persist('toast')
-            <flux:toast.group position="top end">
-                <flux:toast />
-            </flux:toast.group>
+            @foreach (['top end' => 'sm:hidden', 'bottom start' => 'max-sm:hidden'] as $position => $visibility)
+                <div class="{{ $visibility }}">
+                    <flux:toast.group :position="$position">
+                        <flux:toast />
+                    </flux:toast.group>
+                </div>
+            @endforeach
         @endpersist
 
 

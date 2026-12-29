@@ -169,7 +169,8 @@ ui-sidebar ui-tooltip button svg {
     @apply text-zinc-600! dark:text-white/80!;
 }
 
-ui-toast-group {
+/* unter der Kopfzeile */
+ui-toast-group[position*="top"] {
     @apply mt-[5.5rem]!;
 }
 
