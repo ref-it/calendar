@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\SelectsFilters;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
@@ -16,8 +17,7 @@ use Livewire\Component;
  * der URL (teilbare Links); FullCalendar lädt die Termine direkt aus dem Feed.
  */
 new #[Layout('components.layouts.public'), Title('Kalender')] class extends Component {
-    /** Ab so vielen Einträgen erhält eine Filterliste ein Suchfeld. */
-    public const FILTER_SEARCH_FROM = 8;
+    use SelectsFilters;
 
     /** @var list<string> */
     #[Url(except: [])]
@@ -60,31 +60,6 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
         return count($this->groups) + count($this->locations) + count($this->tags) + ($this->q !== '' ? 1 : 0);
     }
 
-    /**
-     * Ausgewählte Einträge als [Eigenschaft, Slug, Name, Farbe].
-     *
-     * @return list<array{string, string, string, string|null}>
-     */
-    public function activeFilters(): array
-    {
-        $active = [];
-
-        foreach (['groups' => $this->groupOptions, 'locations' => $this->locationOptions, 'tags' => $this->tagOptions] as $key => $options) {
-            foreach ($options->whereIn('slug', $this->{$key}) as $option) {
-                $active[] = [$key, $option->slug, $option->name, $option instanceof Group ? $option->color : null];
-            }
-        }
-
-        return $active;
-    }
-
-    public function removeFilter(string $key, string $slug): void
-    {
-        if (in_array($key, ['groups', 'locations', 'tags'], true)) {
-            $this->{$key} = array_values(array_diff($this->{$key}, [$slug]));
-        }
-    }
-
     public function resetFilters(): void
     {
         $this->reset(['groups', 'locations', 'tags', 'q']);
@@ -125,15 +100,7 @@ new #[Layout('components.layouts.public'), Title('Kalender')] class extends Comp
         @if ($this->activeFilterCount())
             <div class="flex flex-wrap items-center gap-2">
                 @foreach ($this->activeFilters() as [$key, $slug, $name, $color])
-                    <button type="button" wire:click="removeFilter(@js($key), @js($slug))" wire:key="active-{{ $key }}-{{ $slug }}"
-                            class="flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md bg-zinc-800/6 px-2.5 py-1 text-left text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-800/10 focus-visible:outline-2 focus-visible:outline-accent dark:bg-white/10 dark:text-white dark:hover:bg-white/15">
-                        @if ($color)
-                            <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $color }}"></span>
-                        @endif
-                        <span class="sr-only">{{ __('Filter entfernen:') }}</span>
-                        <span class="min-w-0 [overflow-wrap:anywhere]">{{ $name }}</span>
-                        <flux:icon.x class="size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
-                    </button>
+                    @include('partials.filter-pill')
                 @endforeach
                 <flux:button wire:click="resetFilters" variant="ghost" size="sm">{{ __('Filter zurücksetzen') }}</flux:button>
             </div>

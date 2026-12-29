@@ -1,15 +1,23 @@
-{{-- Mehrfachauswahl der Kalenderansicht; $key (Livewire-Eigenschaft), $label, $search, $options (Gruppen, Orte oder Tags) --}}
-<flux:dropdown align="end" wire:key="filter-{{ $key }}">
+{{-- Mehrfachauswahl der Kalenderansicht; $key (Livewire-Eigenschaft), $label, $search, $options (Gruppen, Orte oder Tags);
+    $all (optional): Darstellung als Formularfeld, Text ohne Auswahl --}}
+@php($all ??= null)
+<flux:dropdown :align="$all ? 'start' : 'end'" wire:key="filter-{{ $key }}">
     @php($count = count($this->{$key}))
-    <flux:button icon:trailing="chevron-down" :class="'w-full max-sm:px-2!'.($count ? ' max-sm:[&_[data-flux-icon]]:hidden' : '')">
-        {{ $label }}
-        @if ($count)
-            <span class="rounded-md bg-accent px-1.5 text-xs leading-5 font-medium text-accent-foreground tabular-nums">{{ $count }}</span>
-        @endif
-    </flux:button>
+    @if ($all)
+        <flux:button icon:trailing="chevron-down" class="w-full justify-between! px-3! font-normal!" :aria-label="$label.': '.($count ? __(':count ausgewählt', ['count' => $count]) : $all)">
+            {{ $count ? __(':count ausgewählt', ['count' => $count]) : $all }}
+        </flux:button>
+    @else
+        <flux:button icon:trailing="chevron-down" :class="'w-full max-sm:px-2!'.($count ? ' max-sm:[&_[data-flux-icon]]:hidden' : '')">
+            {{ $label }}
+            @if ($count)
+                <span class="rounded-md bg-accent px-1.5 text-xs leading-5 font-medium text-accent-foreground tabular-nums">{{ $count }}</span>
+            @endif
+        </flux:button>
+    @endif
 
     <div popover="manual" x-data="filterList(@js($key), {{ Js::encode($options->map->only('name', 'slug')->values()) }})"
-         class="w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-600 dark:bg-zinc-700">
+         @class([$all ? 'w-96' : 'w-72', 'max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-600 dark:bg-zinc-700'])>
         @if ($options->count() >= $this::FILTER_SEARCH_FROM)
             <label for="filter-{{ $key }}" class="sr-only">{{ $search }}</label>
             <flux:input id="filter-{{ $key }}" x-model="term" size="sm" icon="search" :placeholder="$search.' …'" class="mb-2" />

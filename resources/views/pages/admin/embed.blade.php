@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\SelectsFilters;
 use App\Models\Group;
 use App\Models\Location;
 use App\Models\Tag;
@@ -10,6 +11,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Einbetten')] class extends Component {
+    use SelectsFilters;
+
     /** @var list<string> */
     public array $groups = [];
 
@@ -80,29 +83,30 @@ new #[Title('Einbetten')] class extends Component {
         <flux:subheading>{{ __('Erzeugen Sie einen Code, um den Kalender auf einer anderen Website einzubinden.') }}</flux:subheading>
     </div>
 
-    <div class="grid gap-8 xl:grid-cols-[24rem_1fr]">
+    <div class="grid gap-8 xl:grid-cols-[24rem_minmax(0,1fr)]">
         <div class="space-y-6">
-            <flux:checkbox.group wire:model.live="groups" :label="__('Gruppen')" :description="__('Keine Auswahl = alle öffentlichen Gruppen')">
-                @foreach ($this->groupOptions as $option)
-                    <flux:checkbox :value="$option->slug" :label="$option->name" />
-                @endforeach
-            </flux:checkbox.group>
+            @php($active = collect($this->activeFilters())->groupBy(0))
+            @foreach ([
+                ['groups', __('Gruppen'), __('Alle öffentlichen Gruppen'), __('Gruppen filtern'), $this->groupOptions],
+                ['locations', __('Orte'), __('Alle Orte'), __('Orte filtern'), $this->locationOptions],
+                ['tags', __('Tags'), __('Alle Tags'), __('Tags filtern'), $this->tagOptions],
+            ] as [$key, $label, $all, $search, $options])
+                @if ($options->isNotEmpty())
+                    <div class="flex flex-col gap-2" wire:key="field-{{ $key }}">
+                        <flux:label>{{ $label }}</flux:label>
+                        @include('partials.filter-dropdown')
+                        @if ($active->has($key))
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($active[$key] as [, $slug, $name, $color])
+                                    @include('partials.filter-pill')
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @endif
+            @endforeach
 
-            @if ($this->locationOptions->isNotEmpty())
-                <flux:checkbox.group wire:model.live="locations" :label="__('Orte')" :description="__('Nur Termine an diesen Orten')">
-                    @foreach ($this->locationOptions as $option)
-                        <flux:checkbox :value="$option->slug" :label="$option->name" />
-                    @endforeach
-                </flux:checkbox.group>
-            @endif
-
-            @if ($this->tagOptions->isNotEmpty())
-                <flux:checkbox.group wire:model.live="tags" :label="__('Tags')" :description="__('Nur Termine mit einem dieser Tags')">
-                    @foreach ($this->tagOptions as $option)
-                        <flux:checkbox :value="$option->slug" :label="$option->name" />
-                    @endforeach
-                </flux:checkbox.group>
-            @endif
+            <flux:separator />
 
             <flux:select wire:model.live="view" :label="__('Ansicht')">
                 @foreach (CalendarOptions::VIEWS as $value => $label)
@@ -127,7 +131,7 @@ new #[Title('Einbetten')] class extends Component {
             <flux:field>
                 <flux:label>{{ __('Code zum Einbinden') }}</flux:label>
                 <div class="relative" x-data="copyText">
-                    <pre class="overflow-x-auto rounded-lg bg-zinc-900 p-4 pe-14 text-sm text-zinc-100"><code x-ref="source">{{ $this->snippet }}</code></pre>
+                    <pre class="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-zinc-900 p-4 pe-14 text-sm text-zinc-100"><code x-ref="source">{{ $this->snippet }}</code></pre>
                     <div class="absolute end-2 top-2">
                         <flux:button size="sm" variant="subtle" class="!text-zinc-200" :tooltip="__('Kopieren')"
                             x-on:click="copy()">

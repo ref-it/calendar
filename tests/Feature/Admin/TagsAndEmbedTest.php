@@ -44,3 +44,18 @@ test('the embed generator builds url and snippet', function () {
         ->toContain('height:900px')
         ->toContain(asset('embed.js'));
 });
+
+test('selected entries of the embed generator can be removed', function () {
+    Group::factory()->create(['name' => 'Chor', 'slug' => 'chor']);
+    Group::factory()->create(['name' => 'Sport', 'slug' => 'sport']);
+
+    Livewire::test('pages::admin.embed')
+        ->assertSee('Alle öffentlichen Gruppen')
+        ->set('groups', ['chor', 'sport'])
+        ->assertSee('2 ausgewählt')
+        ->call('removeFilter', 'groups', 'chor')
+        ->assertSet('groups', ['sport'])
+        ->assertSee('1 ausgewählt')
+        ->call('removeFilter', 'groups', 'sport')
+        ->assertSee('Alle öffentlichen Gruppen');
+});
