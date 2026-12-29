@@ -74,8 +74,8 @@ new #[TranslatedTitle('common.monitors')] class extends Component {
                 @foreach ($this->monitors as $monitor)
                     <flux:table.row :key="$monitor->id">
                         <flux:table.cell>
-                            <a href="{{ route('admin.monitors.edit', $monitor->id) }}" wire:navigate class="font-medium text-zinc-800 hover:underline dark:text-white">{{ $monitor->name }}</a>
-                            <div class="text-xs text-zinc-500">{{ __("common.theme_{$monitor->theme}") }}, {{ Locale::NAMES[$monitor->locale] ?? $monitor->locale }}, {{ trans_choice('admin.monitors.seconds_per_slide', $monitor->slide_duration) }}</div>
+                            <flux:link :href="route('admin.monitors.edit', $monitor->id)" wire:navigate>{{ $monitor->name }}</flux:link>
+                            <div class="mt-1 text-xs text-zinc-500">{{ __("common.theme_{$monitor->theme}") }}, {{ Locale::NAMES[$monitor->locale] ?? $monitor->locale }}, {{ trans_choice('admin.monitors.seconds_per_slide', $monitor->slide_duration) }}</div>
                         </flux:table.cell>
                         <flux:table.cell>
                             <div class="flex max-w-xl flex-wrap gap-1">

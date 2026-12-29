@@ -78,7 +78,7 @@ export function popupHeader(location, { newTab = false } = {}) {
     const name = location.page
         ? el('a', {
             href: location.page,
-            class: 'rounded-sm transition-colors hover:text-accent-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            class: 'text-link rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             target: newTab ? '_blank' : null,
             rel: newTab ? 'noopener' : null,
         }, location.name)

@@ -91,8 +91,8 @@ new #[TranslatedTitle('common.groups')] class extends Component {
                             <div class="flex items-center gap-3">
                                 <span class="size-3 shrink-0 rounded-full" style="background-color: {{ $group->color }}"></span>
                                 <div>
-                                    <a href="{{ route('admin.groups.edit', ['group' => $group->id]) }}" wire:navigate class="font-medium text-zinc-800 hover:underline dark:text-white">{{ $group->name }}</a>
-                                    <div class="text-xs text-zinc-500">{{ $group->slug }}</div>
+                                    <flux:link :href="route('admin.groups.edit', ['group' => $group->id])" wire:navigate>{{ $group->name }}</flux:link>
+                                    <div class="mt-1 text-xs text-zinc-500">{{ $group->slug }}</div>
                                 </div>
                                 @unless ($group->is_public)
                                     <flux:badge size="sm" color="zinc" icon="eye-off">{{ __('admin.groups.private') }}</flux:badge>

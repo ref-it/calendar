@@ -416,7 +416,7 @@ new #[TranslatedTitle('common.locations')] class extends Component {
                 {{-- Quellenhinweis, von der Nominatim-Nutzungsrichtlinie verlangt --}}
                 <flux:text size="sm">
                     {{ __('admin.locations.geocoding', ['service' => config('calendar.geocoder_name')]) }}
-                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-accent-content underline decoration-current/30 underline-offset-2 hover:decoration-current">{{ __('admin.locations.osm_contributors') }}</a>
+                    <flux:link href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ __('admin.locations.osm_contributors') }}</flux:link>
                     ({{ __('admin.locations.odbl') }})
                 </flux:text>
             </flux:field>

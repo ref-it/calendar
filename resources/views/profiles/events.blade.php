@@ -5,11 +5,11 @@
 <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-800">
     @foreach ($events as $event)
         <li>
-            <a href="{{ $event->pageUrl() }}" wire:navigate class="flex items-center gap-4 p-3 transition-colors hover:bg-zinc-800/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:hover:bg-white/10">
+            <a href="{{ $event->pageUrl() }}" wire:navigate class="group flex items-center gap-4 p-3 transition-colors hover:bg-zinc-800/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:hover:bg-white/10">
                 @include('partials.event-date')
                 <div class="min-w-0 [overflow-wrap:anywhere] hyphens-auto" lang="{{ \App\Support\Locale::DEFAULT }}">
                     <div class="flex flex-wrap items-center gap-x-2 font-semibold text-zinc-900 dark:text-white">
-                        <span @class(['line-through decoration-1' => $event->isCancelled()])>{{ $event->title }}</span>
+                        <span class="text-link font-semibold"><span @class(['line-through' => $event->isCancelled()])>{{ $event->title }}</span></span>
                         @if ($event->isCancelled())
                             <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
                         @endif

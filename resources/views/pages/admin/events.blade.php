@@ -157,7 +157,6 @@ new #[TranslatedTitle('common.events')] class extends Component {
                 <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
                 <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
                 <flux:table.column>{{ __('common.tags') }}</flux:table.column>
-                <flux:table.column />
             </flux:table.columns>
 
             <flux:table.rows>
@@ -171,7 +170,7 @@ new #[TranslatedTitle('common.events')] class extends Component {
                         </flux:table.cell>
                         <flux:table.cell>
                             <div class="flex items-center gap-2">
-                                <a href="{{ route('admin.events.edit', $event) }}" wire:navigate @class(['max-w-80 truncate font-medium text-zinc-800 hover:underline dark:text-white', 'line-through' => $event->isCancelled()]) title="{{ $event->title }}">{{ $event->title }}</a>
+                                <flux:link :href="route('admin.events.edit', $event)" wire:navigate class="-my-1 max-w-80 truncate py-1" :title="$event->title"><span @class(['line-through' => $event->isCancelled()])>{{ $event->title }}</span></flux:link>
                                 @if ($event->isCancelled())
                                     <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
                                 @endif
@@ -204,9 +203,6 @@ new #[TranslatedTitle('common.events')] class extends Component {
                                     <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('admin.events.hidden_tag')">{{ $tag->name }}</flux:badge>
                                 @endforeach
                             </div>
-                        </flux:table.cell>
-                        <flux:table.cell align="end">
-                            <flux:button size="sm" variant="ghost" icon="pencil" :href="route('admin.events.edit', $event)" wire:navigate :aria-label="__('admin.events.edit', ['title' => $event->title])" />
                         </flux:table.cell>
                     </flux:table.row>
                 @endforeach

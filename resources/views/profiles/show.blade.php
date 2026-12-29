@@ -49,9 +49,9 @@
             </header>
 
             @if ($next)
-                <a href="{{ $next->pageUrl() }}" wire:navigate class="block rounded-lg bg-white p-4 transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-accent dark:bg-zinc-900/50 dark:hover:bg-zinc-900/70">
+                <a href="{{ $next->pageUrl() }}" wire:navigate class="group block rounded-lg bg-white p-4 transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-accent dark:bg-zinc-900/50 dark:hover:bg-zinc-900/70">
                     <span class="event-ink block text-sm font-medium">{{ __('profiles.next_event') }}</span>
-                    <span class="mt-0.5 block text-lg font-semibold text-zinc-900 [overflow-wrap:anywhere] dark:text-white">{{ $next->title }}</span>
+                    <span class="mt-0.5 mb-1 block text-lg [overflow-wrap:anywhere]"><span class="text-link font-semibold">{{ $next->title }}</span></span>
                     <span class="block text-sm text-zinc-600 dark:text-zinc-300">{{ $next->timeLabel(withDate: true) }}</span>
                     @if ($place = $next->location->name ?? $next->location_raw)
                         <span class="block text-sm text-zinc-600 dark:text-zinc-300">{{ $place }}</span>

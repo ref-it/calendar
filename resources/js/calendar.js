@@ -88,7 +88,7 @@ function listEventContent(event, config, expanded) {
         if (!href) {
             return text;
         }
-        const attrs = { href, class: 'calendar-meta-link transition-colors hover:text-accent-content' };
+        const attrs = { href, class: 'calendar-meta-link text-link' };
         if (config.embed) {
             Object.assign(attrs, { target: '_blank', rel: 'noopener' });
         }

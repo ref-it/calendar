@@ -63,7 +63,6 @@ return [
         'details' => 'Details',
         'details_hint' => 'Diese Angaben kommen aus dem verknüpften Kalender und lassen sich nur dort ändern.',
         'drink' => 'Getränk',
-        'edit' => '„:title“ bearbeiten',
         'empty' => 'Keine Veranstaltungen gefunden.',
         'end' => 'Ende',
         'event_title' => 'Titel',

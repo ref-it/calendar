@@ -76,7 +76,7 @@ new #[TranslatedTitle('common.drinks_menus')] class extends Component {
                             </span>
                         </flux:table.cell>
                         <flux:table.cell>
-                            <a href="{{ route('admin.menus.edit', $menu) }}" wire:navigate class="font-medium text-zinc-800 hover:underline dark:text-white">{{ $menu->name }}</a>
+                            <flux:link :href="route('admin.menus.edit', $menu)" wire:navigate>{{ $menu->name }}</flux:link>
                         </flux:table.cell>
                         <flux:table.cell>
                             {{ count($menu->visibleProducts()) }}

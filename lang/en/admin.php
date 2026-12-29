@@ -63,7 +63,6 @@ return [
         'details' => 'Details',
         'details_hint' => 'This information comes from the linked calendar and can only be changed there.',
         'drink' => 'Drink',
-        'edit' => 'Edit “:title”',
         'empty' => 'No events found.',
         'end' => 'End',
         'event_title' => 'Title',

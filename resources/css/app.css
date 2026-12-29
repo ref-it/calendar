@@ -76,6 +76,16 @@ select:focus[data-flux-control] {
 }
 
 /* Zarte Tönung und passende Schriftfarbe zu einer Gruppenfarbe (--event-color) */
+/* wie flux:link; für Links aus JavaScript und Titel in ganz anklickbaren Zeilen und Karten (dort mit group) */
+@utility text-link {
+    @apply font-medium text-[var(--color-accent-content)] underline decoration-[color-mix(in_oklab,var(--color-accent-content),transparent_80%)] underline-offset-[6px];
+
+    &:hover,
+    .group:hover & {
+        text-decoration-color: currentColor;
+    }
+}
+
 @utility event-tint {
     background-color: color-mix(in oklab, var(--event-color) 9%, white);
 
@@ -185,8 +195,7 @@ ui-toast-group[position*="top"] {
 
     & h1, & h2 { @apply pt-2 text-lg font-semibold text-zinc-900 dark:text-white; }
     & h3, & h4 { @apply font-semibold text-zinc-900 dark:text-white; }
-    /* wie flux:link */
-    & a { @apply font-medium text-[var(--color-accent-content)] underline decoration-[color-mix(in_oklab,var(--color-accent-content),transparent_80%)] underline-offset-[6px] hover:decoration-current; }
+    & a { @apply text-link; }
     & ul { @apply list-disc space-y-1 ps-6; }
     & ol { @apply list-decimal space-y-1 ps-6; }
     & blockquote { @apply border-s-4 border-zinc-200 ps-4 dark:border-zinc-700; }

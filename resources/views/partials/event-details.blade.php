@@ -8,7 +8,7 @@
         <div class="space-y-2 pe-8">
             <div class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">
                 <span class="size-3 rounded-full" :style="{ backgroundColor: detail.group.color }"></span>
-                <a :href="detail.group.page" :target="embedded ? '_blank' : null" class="hover:underline" x-text="detail.group.name"></a>
+                <flux:link x-bind:href="detail.group.page" x-bind:target="embedded ? '_blank' : null" x-text="detail.group.name"></flux:link>
             </div>
             <flux:heading size="xl" level="2" class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span x-text="detail.title" :class="detail.cancelled ? 'line-through decoration-2' : ''"></span>
@@ -34,7 +34,7 @@
                 <div class="min-w-0 space-y-1">
                     <template x-if="selected.location">
                         <div>
-                            <a :href="selected.location.page" :target="embedded ? '_blank' : null" class="font-medium hover:underline" x-text="selected.location.name"></a>
+                            <flux:link x-bind:href="selected.location.page" x-bind:target="embedded ? '_blank' : null" x-text="selected.location.name"></flux:link>
                             <div class="text-sm text-zinc-500 dark:text-zinc-400" x-show="selected.location.address" x-text="selected.location.address"></div>
                             <div class="mt-1 whitespace-pre-line text-sm text-zinc-600 dark:text-zinc-300" x-show="selected.location.description" x-text="selected.location.description"></div>
                             <div class="mt-3 flex flex-wrap gap-2" x-show="selected.location.mapUrl || selected.location.url">
