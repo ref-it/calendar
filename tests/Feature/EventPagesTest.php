@@ -28,7 +28,7 @@ test('the event page shows the event and further events of the group', function 
 
     $this->get("/events/{$this->konzert->id}")
         ->assertOk()
-        ->assertSeeInOrder(['Donnerstag', '11', 'Mär 2027', 'Konzert', 'Do, 19:30 bis 21:30 Uhr', 'Gemeindesaal', 'Kirchplatz 1', 'Chor', 'Eintritt frei', 'Offen', 'Weitere Veranstaltungen: Chor', 'Probe'])
+        ->assertSeeInOrder(['Donnerstag', '11', 'Mär 2027', 'Konzert', 'Do, 19:30 bis 21:30 Uhr', 'Gemeindesaal', 'Chor', 'Offen', 'Eintritt frei', 'Kirchplatz 1', 'Weitere Veranstaltungen: Chor', 'Probe'])
         ->assertSee(route('events.ical', $this->konzert), false)
         ->assertSee('https://konzert.example.org')
         ->assertSee('locationMap(52.5, 13.4)', false)
