@@ -122,10 +122,8 @@ new #[TranslatedTitle('admin.dashboard.title')] class extends Component {
                 </div>
             @empty
                 @can('admin')
-                    <flux:text>
-                        {{ __('admin.groups.empty') }}
-                        <flux:link :href="route('admin.groups')" wire:navigate>{{ __('admin.dashboard.create_group') }}</flux:link>
-                    </flux:text>
+                    <flux:text>{{ __('admin.groups.empty') }}</flux:text>
+                    <flux:button size="sm" icon="plus" :href="route('admin.groups.create')" wire:navigate>{{ __('admin.dashboard.create_group') }}</flux:button>
                 @else
                     <flux:text>{{ __('admin.dashboard.no_linked_group') }}</flux:text>
                 @endcan

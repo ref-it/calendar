@@ -323,9 +323,9 @@ new class extends Component {
                         </div>
                     </flux:checkbox.group>
                 @else
-                    <flux:text>{{ __('admin.menus.empty') }}</flux:text>
+                    <flux:callout icon="info" :heading="__('admin.menus.empty')" />
                 @endif
-                <flux:link :href="route('admin.menus')" wire:navigate class="inline-block text-sm">{{ __('admin.events.manage_menus') }}</flux:link>
+                <flux:button size="sm" icon="martini" :href="route('admin.menus')" wire:navigate>{{ __('admin.events.manage_menus') }}</flux:button>
             @elseif ($tab === 'closing')
                 <flux:switch wire:model="lastRound" align="left" :label="__('admin.events.announce_last_round')" :disabled="! $event->hasEndTime()"
                     :description="$event->hasEndTime()

@@ -203,10 +203,8 @@ new #[TranslatedTitle('admin.icons.title')] class extends Component {
                     @endif
                 </div>
             </div>
-            <flux:text size="sm" class="-mt-4">
-                {{ __('common.icon_hint') }}
-                <flux:link href="https://fontawesome.com/search?ic=free&s=solid" target="_blank" rel="noopener">{{ __('common.browse_icons') }}</flux:link>
-            </flux:text>
+            <flux:text size="sm" class="-mt-4">{{ __('common.icon_hint') }}</flux:text>
+            <flux:button class="-mt-3" size="sm" icon="external-link" href="https://fontawesome.com/search?ic=free&s=solid" target="_blank" rel="noopener">{{ __('common.browse_icons') }}</flux:button>
 
             <div class="flex gap-2">
                 <flux:spacer />

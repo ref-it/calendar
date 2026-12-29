@@ -400,12 +400,10 @@ new class extends Component {
         @elseif ($tab === 'canteen')
             @php($canteens = Canteen::query()->orderBy('name')->get(['id', 'name']))
             @if ($canteens->isEmpty())
-                <flux:text size="sm">
-                    {{ __('admin.monitors.no_canteens') }}
-                    @can('admin')
-                        <flux:link :href="route('admin.canteens')" wire:navigate>{{ __('admin.monitors.manage_canteens') }}</flux:link>
-                    @endcan
-                </flux:text>
+                <flux:callout icon="info" :heading="__('admin.monitors.no_canteens')" />
+                @can('admin')
+                    <flux:button size="sm" icon="utensils" :href="route('admin.canteens')" wire:navigate>{{ __('admin.monitors.manage_canteens') }}</flux:button>
+                @endcan
             @else
                 <flux:checkbox.group wire:model="canteen_ids" :aria-label="__('common.canteen')">
                     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -418,7 +416,8 @@ new class extends Component {
         @elseif ($tab === 'media')
             @php($media = Slide::query()->manageableBy(auth()->user())->orderBy('name')->get(['id', 'name', 'type']))
             @if ($media->isEmpty())
-                <flux:text size="sm">{{ __('admin.slides.empty') }} <flux:link :href="route('admin.slides')" wire:navigate>{{ __('admin.monitors.manage_media') }}</flux:link></flux:text>
+                <flux:callout icon="info" :heading="__('admin.slides.empty')" />
+                <flux:button size="sm" icon="images" :href="route('admin.slides')" wire:navigate>{{ __('admin.monitors.manage_media') }}</flux:button>
             @else
                 <flux:checkbox.group wire:model="media_ids" :aria-label="__('admin.slides.title')">
                     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

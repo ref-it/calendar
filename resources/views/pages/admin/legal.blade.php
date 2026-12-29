@@ -52,10 +52,10 @@ new #[TranslatedTitle('admin.legal.title')] class extends Component {
     <form wire:submit="save" class="space-y-6">
         @foreach (LegalText::TYPES as $type => $slug)
             <flux:field>
-                <div class="flex items-baseline justify-between gap-4">
+                <div class="flex items-center justify-between gap-4">
                     <flux:label>{{ LegalText::title($type) }}</flux:label>
                     @if (filled($texts[$type] ?? ''))
-                        <flux:link :href="route('legal', $slug)" target="_blank" class="text-sm">{{ __('admin.legal.view') }}</flux:link>
+                        <flux:button size="sm" icon="external-link" :href="route('legal', $slug)" target="_blank">{{ __('admin.legal.view') }}</flux:button>
                     @endif
                 </div>
                 <flux:textarea wire:model="texts.{{ $type }}" rows="8" class="font-mono text-sm" />
