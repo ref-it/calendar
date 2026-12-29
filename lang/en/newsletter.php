@@ -23,6 +23,7 @@ return [
         'confirm_text' => 'Please confirm that you would like to receive our newsletter:',
         'ignore' => 'If you did not sign up, simply ignore this email.',
         'more' => 'You can also find all events in our',
+        'preview' => ':events and :count more',
         'title' => 'Events from :from to :to',
     ],
 ];

@@ -11,6 +11,9 @@ use Illuminate\Support\Carbon;
  */
 class NewsletterIssue
 {
+    /** Längere Beschreibungen werden gekürzt und verweisen auf die Seite der Veranstaltung */
+    public const DESCRIPTION_LIMIT = 250;
+
     /** @param Collection<int, Event> $events */
     private function __construct(
         public readonly Carbon $monday,
@@ -55,11 +58,32 @@ class NewsletterIssue
     public function title(string $locale): string
     {
         $sunday = $this->monday->copy()->addDays(6);
+        $format = match (true) {
+            $this->monday->isSameMonth($sunday) => __('formats.day', locale: $locale),
+            $this->monday->isSameYear($sunday) => __('formats.day_month', locale: $locale),
+            default => __('formats.day_month_year', locale: $locale),
+        };
 
         return __('newsletter.mail.title', [
-            'from' => $this->monday->copy()->settings(['locale' => $locale])->isoFormat(__('formats.day_month', locale: $locale)),
+            'from' => $this->monday->copy()->settings(['locale' => $locale])->isoFormat($format),
             'to' => $sunday->settings(['locale' => $locale])->isoFormat(__('formats.day_month_year', locale: $locale)),
         ], $locale);
+    }
+
+    /** Titel, in dem Datumsangaben beim Umbruch zusammenbleiben */
+    public function heading(string $locale): string
+    {
+        return (string) preg_replace('/(?<=\d|\d\.) (?=\p{Lu})|(?<=\p{L}) (?=\d{4})/u', "\u{A0}", $this->title($locale));
+    }
+
+    /** Vorschautext im Posteingang */
+    public function preview(): string
+    {
+        $titles = $this->events->pluck('title')->unique();
+        $shown = $titles->take(3)->implode(', ');
+        $more = $titles->count() - 3;
+
+        return $more > 0 ? __('newsletter.mail.preview', ['events' => $shown, 'count' => $more], 'de') : $shown;
     }
 
     public static function time(Event $event): string

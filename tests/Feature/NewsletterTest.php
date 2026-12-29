@@ -6,6 +6,7 @@ use AltchaOrg\Altcha\Payload;
 use AltchaOrg\Altcha\SolveChallengeOptions;
 use App\Mail\NewsletterConfirmation;
 use App\Mail\WeeklyNewsletter;
+use App\Models\Event;
 use App\Models\Group;
 use App\Models\NewsletterSubscriber;
 use App\Support\Captcha;
@@ -122,10 +123,21 @@ test('an issue contains the public events of the next week', function () {
     $titles = array_map(fn (array $events) => array_column($events, 'title'), $issue->days());
 
     expect($titles)->toBe(['2027-01-04' => ['Laufend', 'Montag'], '2027-01-10' => ['Sonntag']])
-        ->and($issue->title('de'))->toBe('Veranstaltungen vom 4. Januar bis 10. Januar 2027')
-        ->and($issue->title('en'))->toBe('Events from 4 January to 10 January 2027')
+        ->and($issue->title('de'))->toBe('Veranstaltungen vom 4. bis 10. Januar 2027')
+        ->and($issue->title('en'))->toBe('Events from 4 to 10 January 2027')
         ->and(array_map(NewsletterIssue::time(...), $issue->events->all()))->toBe(['02.01. – 05.01.', '00:00', '23:00 – 01:00']);
 });
+
+test('the title names month and year only once if they are the same', function (string $today, string $de, string $en) {
+    $this->travelTo($today);
+    $issue = NewsletterIssue::nextWeek();
+
+    expect($issue->title('de'))->toBe($de)->and($issue->title('en'))->toBe($en);
+})->with([
+    ['2027-01-24 12:00', 'Veranstaltungen vom 25. bis 31. Januar 2027', 'Events from 25 to 31 January 2027'],
+    ['2027-03-28 12:00', 'Veranstaltungen vom 29. März bis 4. April 2027', 'Events from 29 March to 4 April 2027'],
+    ['2026-12-27 12:00', 'Veranstaltungen vom 28. Dezember 2026 bis 3. Januar 2027', 'Events from 28 December 2026 to 3 January 2027'],
+]);
 
 test('the mail escapes html and offers one click unsubscribing', function () {
     newsletterEvent('Tanz & <b>Musik</b>', '2027-01-05 19:00', null, ['location_raw' => 'Saal', 'description' => "Zeile 1\nhttps://example.org/tickets"]);
@@ -144,6 +156,34 @@ test('the mail escapes html and offers one click unsubscribing', function () {
         'List-Unsubscribe' => '<'.$subscriber->url('newsletter.unsubscribe').'>',
         'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
     ]);
+});
+
+test('the mail starts with a preview of the events', function () {
+    foreach (['A & B', 'C', 'C', 'D'] as $i => $title) {
+        newsletterEvent($title, "2027-01-05 1{$i}:00", null, ['uid' => "e{$i}", 'instance_key' => "e{$i}"]);
+    }
+    expect(NewsletterIssue::nextWeek()->preview())->toBe('A & B, C, D');
+
+    newsletterEvent('E', '2027-01-06 10:00');
+    (new WeeklyNewsletter(NewsletterIssue::nextWeek()))
+        ->assertSeeInHtml('A &amp; B, C, D und 1 weitere', false)
+        ->assertSeeInHtml("Veranstaltungen vom 4. bis 10.\u{A0}Januar\u{A0}2027</h1>", false)
+        ->assertSeeInHtml("Events from 4 to 10\u{A0}January\u{A0}2027", false)
+        ->assertHasSubject('Veranstaltungen vom 4. bis 10. Januar 2027');
+});
+
+test('long descriptions are cut and link to the event', function () {
+    newsletterEvent('Kurz', '2027-01-05 19:00', null, ['description' => str_repeat('a', 250)]);
+    $short = Event::firstWhere('title', 'Kurz');
+    newsletterEvent('Lang', '2027-01-05 20:00', null, ['description' => str_repeat('Musik ', 42).'Ende']);
+    $long = Event::firstWhere('title', 'Lang');
+
+    (new WeeklyNewsletter(NewsletterIssue::nextWeek()))
+        ->assertSeeInHtml('Musik...')
+        ->assertDontSeeInHtml('Ende')
+        ->assertSeeInHtml('href="'.route('events.show', $long).'"', false)
+        ->assertSeeInText('Mehr anzeigen / Show more: '.route('events.show', $long))
+        ->assertDontSeeInHtml(route('events.show', $short).'"', false);
 });
 
 test('icons are embedded once per mail', function () {

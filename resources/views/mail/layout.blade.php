@@ -16,22 +16,26 @@
                 .bar { background-color: #18181b !important; color: #ffffff !important; }
                 .line { border-color: #3f3f46 !important; }
                 .text, .text a { color: #ffffff !important; }
+                .muted { color: #d4d4d8 !important; }
             }
         </style>
     </head>
-    <body class="page" style="margin: 0; padding: 0; background-color: #ffffff; color: #27272a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; font-size: 16px; line-height: 1.5;">
+    <body class="page" style="margin: 0; padding: 0; background-color: #ffffff; color: #27272a; font-family: 'Adwaita Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; font-size: 14px; line-height: 1.5;">
+        @isset($preview)
+            {{-- Die Füllzeichen halten den Anfang der Mail aus der Vorschau heraus --}}
+            <div style="display: none; max-height: 0; overflow: hidden;">{{ $preview }}{!! str_repeat('&#847;&zwnj;&nbsp;', 80) !!}</div>
+        @endisset
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
             <tr>
-                <td class="bar" align="center" style="padding: 24px 16px; background-color: #27272a; color: #ffd700;">
-                    <h1 style="margin: 0 0 8px; font-size: 22px; line-height: 1.3; color: #ffd700;">{{ $title }}</h1>
-                    <div lang="en" style="font-size: 18px; line-height: 1.3; color: #ffd700;">{{ $titleEn }}</div>
+                <td class="bar" align="center" style="padding: 24px 16px; border-bottom: 4px solid #ffd700; background-color: #27272a; color: #ffffff;">
+                    <h1 style="margin: 0 0 4px; font-size: 22px; line-height: 1.3;">{{ $title }}</h1>
+                    <div lang="en" style="font-size: 16px; line-height: 1.3;">{{ $titleEn }}</div>
                 </td>
             </tr>
             @yield('content')
             <tr>
-                <td class="bar" align="center" style="padding: 24px 16px; background-color: #27272a; color: #ffffff; font-size: 14px;">
-                    {{ $organization }}<br>
-                    <a href="{{ $website }}" style="color: #ffffff;">{{ preg_replace('#^https?://|/$#', '', $website) }}</a>
+                <td class="bar" align="center" style="padding: 8px 0; background-color: #27272a; color: #ffffff; font-size: 12px;">
+                    <a href="{{ $website }}" style="display: inline-block; padding: 13px 16px; color: #ffffff;">{{ $organization }}</a>
                     @yield('footer')
                 </td>
             </tr>

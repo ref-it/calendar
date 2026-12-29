@@ -81,7 +81,7 @@ final class LinkedText
             $length = mb_strlen($part['text']);
 
             if ($length > $limit) {
-                $result[] = ['text' => ($part['url'] === null ? rtrim(mb_substr($part['text'], 0, $limit)) : '').'...', 'url' => null];
+                $result[] = ['text' => ($part['url'] === null ? self::cut($part['text'], $limit, $result === []) : '').'...', 'url' => null];
 
                 break;
             }
@@ -91,5 +91,18 @@ final class LinkedText
         }
 
         return $result;
+    }
+
+    /** Kürzt nach einem ganzen Wort. Mitten im Wort nur, wenn sonst nichts übrig bliebe. */
+    private static function cut(string $text, int $limit, bool $start): string
+    {
+        $cut = mb_substr($text, 0, $limit);
+        $words = preg_match('/^\s/u', mb_substr($text, $limit, 1)) ? $cut : (string) preg_replace('/\S+$/u', '', $cut);
+
+        if (trim($words) === '') {
+            return $start ? $cut : (preg_match('/^\s/u', $text) ? ' ' : '');
+        }
+
+        return rtrim($words);
     }
 }

@@ -10,7 +10,10 @@
             $lines[] = '*'.$event->title.'*';
             $lines[] = implode(' | ', array_filter([\App\Support\NewsletterIssue::time($event), $event->location->name ?? $event->location_raw, $event->group->name]));
             if ($event->description) {
-                $lines[] = implode('', array_column(\App\Support\LinkedText::parts($event->description, 500), 'text'));
+                $lines[] = implode('', array_column(\App\Support\LinkedText::parts($event->description, \App\Support\NewsletterIssue::DESCRIPTION_LIMIT), 'text'));
+                if (mb_strlen($event->description) > \App\Support\NewsletterIssue::DESCRIPTION_LIMIT) {
+                    $lines[] = __('calendar.event.show_more', locale: 'de').' / '.__('calendar.event.show_more', locale: 'en').': '.route('events.show', $event);
+                }
             }
             if ($event->link()) {
                 $lines[] = $event->link();
@@ -29,7 +32,9 @@
 ......................................
 
 {!! config('calendar.newsletter.organization') ?: config('app.name') !!}
-{!! config('calendar.newsletter.website') ?: config('app.url') !!}
+@if (config('calendar.newsletter.website'))
+{!! config('calendar.newsletter.website') !!}
+@endif
 @if ($unsubscribeUrl)
 
 {!! __('newsletter.unsubscribe', locale: 'de') !!} / {!! __('newsletter.unsubscribe', locale: 'en') !!}: {!! $unsubscribeUrl !!}

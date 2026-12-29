@@ -30,3 +30,12 @@ test('addresses are never cut', function () {
         ->and(implode('', array_column(LinkedText::parts($text, 40), 'text')))->toBe('Tickets: https://example.org/tickets und...')
         ->and(LinkedText::parts($text, 100))->toBe(LinkedText::parts($text));
 });
+
+test('texts are cut after a whole word', function (string $text, int $limit, string $expected) {
+    expect(implode('', array_column(LinkedText::parts($text, $limit), 'text')))->toBe($expected);
+})->with([
+    'im Wort' => ['Musik und Comedy', 12, 'Musik und...'],
+    'nach dem Wort' => ['Musik und Comedy', 9, 'Musik und...'],
+    'ein einziges Wort' => ['Veranstaltungskalender', 13, 'Veranstaltung...'],
+    'nach einer Adresse' => ['https://example.org/a und mehr', 23, 'https://example.org/a ...'],
+]);

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'day' => 'D',
     'day_month' => 'D MMMM',
     'day_month_year' => 'D MMMM YYYY',
     'numeric' => 'D/M/YYYY',

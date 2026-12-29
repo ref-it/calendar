@@ -23,6 +23,7 @@ return [
         'confirm_text' => 'Bitte bestätige, dass du unseren Newsletter bekommen möchtest:',
         'ignore' => 'Wenn du dich nicht angemeldet hast, ignoriere diese E-Mail einfach.',
         'more' => 'Alle Veranstaltungen findest du auch in unserem',
+        'preview' => ':events und :count weitere',
         'title' => 'Veranstaltungen vom :from bis :to',
     ],
 ];
