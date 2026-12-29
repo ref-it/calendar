@@ -61,6 +61,8 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::livewire('monitors/{monitor}', 'pages::admin.monitor')->whereNumber('monitor')->name('admin.monitors.edit');
     Route::livewire('slides', 'pages::admin.slides')->name('admin.slides');
     Route::livewire('menus', 'pages::admin.menus')->name('admin.menus');
+    Route::livewire('menus/create', 'pages::admin.menu')->name('admin.menus.create');
+    Route::livewire('menus/{menu}', 'pages::admin.menu')->whereNumber('menu')->name('admin.menus.edit');
 
     // nur für Admins, alle anderen verwalten, was mit ihren OIDC-Gruppen verknüpft ist
     Route::middleware('can:admin')->group(function () {

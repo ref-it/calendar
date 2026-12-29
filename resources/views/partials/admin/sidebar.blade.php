@@ -40,7 +40,7 @@
                 {{ __('admin.canteens.title') }}
             </flux:sidebar.item>
         @endcan
-        <flux:sidebar.item icon="martini" :href="route('admin.menus')" :current="request()->routeIs('admin.menus')" wire:navigate>
+        <flux:sidebar.item icon="martini" :href="route('admin.menus')" :current="request()->routeIs('admin.menus*')" wire:navigate>
             {{ __('common.drinks_menus') }}
         </flux:sidebar.item>
         @can('admin')

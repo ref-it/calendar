@@ -6,6 +6,7 @@ import { component } from './alpine';
 
 const MEALS_PAGE = 4;
 const MENU_PAGE = 6.2;
+const MENU_SIZES = 8;
 const WARNINGS_PAGE = 4;
 const WEATHER_HOURS = 6;
 const POLL_INTERVAL = 5 * 60 * 1000;
@@ -140,12 +141,22 @@ function runningMenus(data, now) {
     return running(data.menus, now).filter((menu) => !seen.has(menu.id) && seen.add(menu.id));
 }
 
+function splitSizes(product) {
+    const parts = [];
+
+    for (let i = 0; i < product.sizes.length; i += MENU_SIZES) {
+        parts.push({ ...product, sizes: product.sizes.slice(i, i + MENU_SIZES) });
+    }
+
+    return parts;
+}
+
 function menuPages(products) {
     const pages = [[]];
     let weight = 0;
 
-    for (const product of products) {
-        const size = product.price2 ? 1.65 : 1;
+    for (const product of products.flatMap(splitSizes)) {
+        const size = 1 + (product.sizes.length - 1) * 0.65;
 
         if (weight + size > MENU_PAGE && pages[pages.length - 1].length) {
             pages.push([]);
@@ -644,12 +655,10 @@ component('monitorDisplay', (config) => ({
     },
 
     product(product, currency) {
-        const option = (size, price) => ({ size: size || '', price: `${price} ${currency}` });
-
         return {
             name: product.name,
             special: product.special,
-            options: [option(product.size, product.price), ...(product.price2 ? [option(product.size2, product.price2)] : [])],
+            options: product.sizes.map(({ size, price }) => ({ size: size || '', price: `${price} ${currency}` })),
         };
     },
 

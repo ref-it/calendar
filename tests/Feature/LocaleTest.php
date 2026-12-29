@@ -43,7 +43,7 @@ test('the administration is translated', function () {
 
     $monitorPages = array_map(fn (string $tab) => "/monitors/create?tab={$tab}", ['settings', 'contents', 'events', 'bar', 'weather', 'canteen', 'media']);
 
-    foreach ([...$eventPages, ...$monitorPages, '', '/events', '/embed', '/monitors', '/slides', '/menus', '/groups', '/locations', '/tags', '/newsletter', '/legal', '/canteens', '/monitor-icons'] as $path) {
+    foreach ([...$eventPages, ...$monitorPages, '', '/events', '/embed', '/monitors', '/slides', '/menus', '/menus/create', '/groups', '/locations', '/tags', '/newsletter', '/legal', '/canteens', '/monitor-icons'] as $path) {
         $this->get("/admin{$path}", ['Accept-Language' => 'en'])->assertOk()->assertSee('lang="en"', false)->assertDontSee(['Speichern', 'Veranstaltungen', 'Löschen']);
     }
 });

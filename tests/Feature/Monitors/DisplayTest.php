@@ -313,10 +313,10 @@ test('the display uses the language of the monitor', function () {
 test('menus of current and upcoming bar events are delivered', function () {
     $group = Group::factory()->create(['color' => '#ff0000']);
     $menu = Menu::create(['name' => 'Cocktails', 'icon' => 'martini-glass', 'products' => [
-        ['name' => 'Mojito', 'size' => '0,3 l', 'price' => '6,50', 'special' => true],
-        ['name' => 'Alt', 'price' => '1', 'disabled' => true],
+        ['name' => 'Mojito', 'sizes' => [['size' => '0,3 l', 'price' => '6,50']], 'special' => true],
+        ['name' => 'Alt', 'sizes' => [['price' => '1']], 'disabled' => true],
     ]]);
-    $empty = Menu::create(['name' => 'Leer', 'products' => [['name' => 'Alt', 'price' => '1', 'disabled' => true]]]);
+    $empty = Menu::create(['name' => 'Leer', 'products' => [['name' => 'Alt', 'sizes' => [['price' => '1']], 'disabled' => true]]]);
     $running = monitorEvent($group, 'Cocktailabend', '2027-03-01 11:00', ['ends_at' => '2027-03-01 23:00']);
     $over = monitorEvent($group, 'Gestern', '2027-02-28 20:00', ['ends_at' => '2027-03-01 01:00']);
     $later = monitorEvent($group, 'Nächste Woche', '2027-03-08 20:00', ['ends_at' => '2027-03-08 23:00']);
@@ -336,6 +336,6 @@ test('menus of current and upcoming bar events are delivered', function () {
         'name' => 'Cocktails',
         'icon' => 'martini-glass',
         'currency' => '€',
-        'products' => [['name' => 'Mojito', 'size' => '0,3 l', 'price' => '6,50', 'size2' => null, 'price2' => null, 'special' => true]],
+        'products' => [['name' => 'Mojito', 'sizes' => [['size' => '0,3 l', 'price' => '6,50']], 'special' => true]],
     ]]);
 });

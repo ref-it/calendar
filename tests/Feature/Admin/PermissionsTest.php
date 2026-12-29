@@ -22,7 +22,7 @@ function actingAsMember(string ...$groups): User
 
 function menuFor(string $name, ?array $groups): Menu
 {
-    return Menu::create(['name' => $name, 'currency' => '€', 'products' => [['name' => 'Mojito', 'price' => '6,50']], 'oidc_groups' => $groups]);
+    return Menu::create(['name' => $name, 'currency' => '€', 'products' => [['name' => 'Mojito', 'sizes' => [['price' => '6,50']]]], 'oidc_groups' => $groups]);
 }
 
 test('without admin groups every user is an admin', function () {
@@ -56,33 +56,30 @@ test('users only see and manage menus of their groups', function () {
 
     Livewire::test('pages::admin.menus')
         ->assertSee('Cocktails')
-        ->assertDontSee('Weine')
-        ->call('edit', $own->id)
-        ->assertSet('oidc_group_choices', ['bar'])
-        ->assertHasNoErrors();
-
-    Livewire::test('pages::admin.menus')->call('edit', $foreign->id)->assertNotFound();
+        ->assertDontSee('Weine');
     Livewire::test('pages::admin.menus')->call('delete', $foreign->id)->assertNotFound();
-    Livewire::test('pages::admin.menus')
-        ->set('editingId', $foreign->id)
-        ->set('name', 'Übernommen')
-        ->set('products', [['name' => 'Wasser', 'size' => '', 'price' => '1', 'size2' => '', 'price2' => '', 'special' => false, 'disabled' => false]])
-        ->set('oidc_group_choices', ['bar'])
-        ->call('save')
-        ->assertNotFound();
 
+    $this->get("/admin/menus/{$own->id}")->assertOk();
+    $this->get("/admin/menus/{$foreign->id}")->assertNotFound();
+
+    $component = Livewire::test('pages::admin.menu', ['menu' => $own->id])
+        ->assertSet('oidc_group_choices', ['bar'])
+        ->set('name', 'Übernommen');
+    $own->forceFill(['oidc_groups' => ['weinkeller']])->save();
+    $component->call('save')->assertNotFound();
+
+    expect($own->fresh()->name)->toBe('Cocktails');
     expect($foreign->fresh()->name)->toBe('Weine');
 });
 
 test('new content belongs to the chosen groups of the user', function () {
     actingAsMember('bar', 'technik');
 
-    Livewire::test('pages::admin.menus')
-        ->call('create')
+    Livewire::test('pages::admin.menu')
         ->assertSet('oidc_group_choices', ['bar', 'technik'])
         ->set('name', 'Cocktails')
         ->set('products.0.name', 'Mojito')
-        ->set('products.0.price', '6,50')
+        ->set('products.0.sizes.0.price', '6,50')
         ->set('oidc_group_choices', ['technik', 'kalender-admins'])
         ->call('save')
         ->assertHasErrors('oidc_group_choices.1')
@@ -100,8 +97,7 @@ test('groups the user is not a member of are kept', function () {
     actingAsMember('bar', 'technik');
     $menu = menuFor('Cocktails', ['bar', 'weinkeller']);
 
-    Livewire::test('pages::admin.menus')
-        ->call('edit', $menu->id)
+    Livewire::test('pages::admin.menu', ['menu' => $menu->id])
         ->assertSet('oidc_group_choices', ['bar'])
         ->set('oidc_group_choices', ['technik'])
         ->call('save')
@@ -114,16 +110,14 @@ test('admins assign any groups', function () {
     actingAsMember('kalender-admins');
     $menu = menuFor('Cocktails', null);
 
-    Livewire::test('pages::admin.menus')
-        ->call('edit', $menu->id)
+    Livewire::test('pages::admin.menu', ['menu' => $menu->id])
         ->set('oidc_groups', ' bar, weinkeller ,,bar')
         ->call('save')
         ->assertHasNoErrors();
 
     expect($menu->fresh()->oidc_groups)->toBe(['bar', 'weinkeller']);
 
-    Livewire::test('pages::admin.menus')
-        ->call('edit', $menu->id)
+    Livewire::test('pages::admin.menu', ['menu' => $menu->id])
         ->assertSet('oidc_groups', 'bar, weinkeller')
         ->set('oidc_groups', '')
         ->call('save');
@@ -164,10 +158,11 @@ test('users only manage their monitors and keep foreign media on them', function
     expect($foreign->fresh())->not->toBeNull();
 });
 
-test('users without groups cannot create monitors', function () {
+test('users without groups cannot create monitors or menus', function () {
     actingAsMember();
 
     $this->get('/admin/monitors/create')->assertForbidden();
+    $this->get('/admin/menus/create')->assertForbidden();
 });
 
 test('users only manage their media and put it on their monitors', function () {

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $name
  * @property string|null $icon
  * @property string $currency
- * @property list<array{name: string, size?: string, price: string, size2?: string, price2?: string, special?: bool, disabled?: bool}> $products
+ * @property list<array{name: string, sizes: list<array{size?: string, price: string}>, special?: bool, disabled?: bool}> $products
  * @property-read Collection<int, Event> $events
  */
 class Menu extends Model
@@ -46,16 +46,13 @@ class Menu extends Model
     }
 
     /**
-     * @return list<array{name: string, size: string|null, price: string, size2: string|null, price2: string|null, special: bool}>
+     * @return list<array{name: string, sizes: list<array{size?: string, price: string}>, special: bool}>
      */
     public function visibleProducts(): array
     {
         return array_values(array_map(fn (array $product) => [
             'name' => $product['name'],
-            'size' => ($product['size'] ?? '') !== '' ? $product['size'] : null,
-            'price' => $product['price'],
-            'size2' => ($product['size2'] ?? '') !== '' ? $product['size2'] : null,
-            'price2' => ($product['price2'] ?? '') !== '' ? $product['price2'] : null,
+            'sizes' => $product['sizes'],
             'special' => (bool) ($product['special'] ?? false),
         ], array_filter($this->products, fn (array $product) => ! ($product['disabled'] ?? false))));
     }
