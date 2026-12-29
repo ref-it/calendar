@@ -88,7 +88,7 @@ new #[Layout('components.layouts.public'), TranslatedTitle('common.newsletter')]
                         auto="onfocus"
                         configuration="{{ json_encode(['hideFooter' => true, 'hideLogo' => true, 'humanInteractionSignature' => false]) }}"
                     ></altcha-widget>
-                    <flux:text x-show="failed" x-cloak class="text-red-600 dark:text-red-400">{{ __('newsletter.captcha_failed') }}</flux:text>
+                    <flux:text x-show="failed" x-cloak role="alert" class="mt-2 text-red-600 dark:text-red-400">{{ __('newsletter.captcha_failed') }}</flux:text>
                 </div>
                 <flux:error name="captcha" />
             </div>

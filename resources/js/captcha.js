@@ -12,6 +12,7 @@ component('captcha', () => ({
     update(event) {
         const { state, payload } = event.detail;
 
+        this.failed = state === 'error';
         this.$wire.$set('captcha', state === 'verified' ? payload : '', false);
     },
 

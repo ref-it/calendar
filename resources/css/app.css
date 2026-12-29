@@ -474,21 +474,59 @@ html.monitor-light {
 }
 
 altcha-widget {
+    display: block;
+    min-height: 1.25rem;
     font-size: var(--text-sm);
     color-scheme: light;
     --altcha-max-width: 100%;
+    --altcha-padding: 0;
+    --altcha-border-width: 0;
     --altcha-border-radius: var(--radius-lg);
     --altcha-border-color: var(--color-zinc-200);
-    --altcha-color-base: var(--color-white);
+    --altcha-color-base: transparent;
+    --altcha-color-base-content: var(--color-zinc-800);
+    --altcha-color-neutral: var(--color-zinc-300);
+    --altcha-color-neutral-content: var(--color-zinc-600);
+    --altcha-checkbox-size: 1.125rem;
+    --altcha-checkbox-border-width: 1px;
+    --altcha-checkbox-border-radius: 0.3rem;
+    --altcha-checkbox-border-color: var(--color-zinc-300);
+    --altcha-checkbox-transition-duration: 0.15s;
+    --altcha-spinner-color: var(--altcha-color-base-content);
+    --altcha-input-background-color: var(--color-white);
     --altcha-color-primary: var(--color-accent);
     --altcha-color-primary-content: var(--color-accent-foreground);
     --altcha-color-success: var(--color-accent);
     --altcha-color-success-content: var(--color-accent-foreground);
+
+    .altcha-checkbox-wrap {
+        gap: 0.75rem;
+    }
+
+    .altcha-checkbox input {
+        box-shadow: var(--shadow-xs);
+
+        &::before {
+            display: none;
+        }
+    }
+
+    .altcha-checkbox-wrap label {
+        cursor: pointer;
+        font-weight: var(--font-weight-medium);
+    }
+
+    .altcha-popover[data-variant='error'] {
+        display: none;
+    }
 }
 
 .dark altcha-widget {
     color-scheme: dark;
     --altcha-border-color: var(--color-zinc-600);
-    --altcha-color-base: var(--color-zinc-800);
-    --altcha-checkbox-border-color: var(--color-zinc-400);
+    --altcha-color-base-content: var(--color-white);
+    --altcha-color-neutral: var(--color-zinc-600);
+    --altcha-color-neutral-content: var(--color-zinc-300);
+    --altcha-checkbox-border-color: --alpha(var(--color-white) / 10%);
+    --altcha-input-background-color: --alpha(var(--color-white) / 10%);
 }
