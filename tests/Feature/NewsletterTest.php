@@ -289,6 +289,25 @@ test('captchas expire', function () {
     expect($captcha->verify(solveCaptcha($captcha)))->toBeFalse();
 });
 
+test('the public signup can be switched off', function () {
+    newsletterEvent('Montag', '2027-01-04 10:00');
+    $subscriber = subscriber();
+    $page = Livewire::test('pages::newsletter');
+    config(['calendar.newsletter.signup' => false]);
+
+    $this->get('/newsletter')->assertNotFound();
+    $this->get('/newsletter/captcha.json')->assertNotFound();
+    $this->get('/')->assertOk()->assertDontSee('Newsletter');
+    $page->set('email', 'neu@example.org')->set('captcha', solveCaptcha())->call('subscribe')->assertNotFound();
+    expect(NewsletterSubscriber::count())->toBe(1);
+
+    $this->artisan('newsletter:send')->assertSuccessful();
+    Mail::assertSentCount(1);
+    $this->get("/newsletter/{$subscriber->token}")->assertOk()->assertSee('Abmelden');
+    $this->post("/newsletter/{$subscriber->token}/unsubscribe")->assertOk();
+    expect(NewsletterSubscriber::count())->toBe(0);
+});
+
 test('captcha challenges are signed and not cached', function () {
     $response = $this->get('/newsletter/captcha.json')->assertOk()
         ->assertJsonStructure(['parameters' => ['algorithm', 'nonce', 'salt', 'keyPrefix', 'expiresAt'], 'signature']);

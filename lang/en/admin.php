@@ -281,6 +281,7 @@ return [
         'pending' => 'pending',
         'search' => 'Search addresses',
         'search_placeholder' => 'Search addresses …',
+        'signup_disabled' => 'Public sign-up is switched off (NEWSLETTER_SIGNUP).',
     ],
     'oidc' => [
         'groups' => 'OIDC groups',

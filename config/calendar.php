@@ -117,6 +117,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | enabled       Anmeldung und Versand einschalten (braucht MAIL_*)
+    | signup        Öffentliche Anmeldung, sonst nur Adressen aus dem Backend
     | organization  Absender in der Fußzeile (Standard: APP_NAME)
     | website       Website in der Fußzeile (Standard: APP_URL)
     |
@@ -124,6 +125,7 @@ return [
 
     'newsletter' => [
         'enabled' => (bool) env('NEWSLETTER_ENABLED', false),
+        'signup' => (bool) env('NEWSLETTER_SIGNUP', true),
         'organization' => env('NEWSLETTER_ORGANIZATION'),
         'website' => env('NEWSLETTER_WEBSITE'),
     ],

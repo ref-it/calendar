@@ -60,6 +60,12 @@ class NewsletterSubscriber extends Model
         }
     }
 
+    /** Ob sich Besucher selbst anmelden können */
+    public static function signupEnabled(): bool
+    {
+        return config('calendar.newsletter.enabled') && config('calendar.newsletter.signup');
+    }
+
     /** Mit APP_URL statt des Hosts der Anfrage, der sich fälschen lässt */
     public function url(string $route = 'newsletter.show'): string
     {

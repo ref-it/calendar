@@ -22,6 +22,8 @@ new #[Layout('components.layouts.public'), TranslatedTitle('common.newsletter')]
 
     public function subscribe(): void
     {
+        abort_unless(NewsletterSubscriber::signupEnabled(), 404);
+
         $this->email = Str::lower(trim($this->email));
         $this->validate(['email' => NewsletterSubscriber::EMAIL_RULES], [], ['email' => __('newsletter.email')]);
 

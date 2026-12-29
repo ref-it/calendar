@@ -281,6 +281,7 @@ return [
         'pending' => 'ausstehend',
         'search' => 'Adressen durchsuchen',
         'search_placeholder' => 'Adressen durchsuchen …',
+        'signup_disabled' => 'Die öffentliche Anmeldung ist ausgeschaltet (NEWSLETTER_SIGNUP).',
     ],
     'oidc' => [
         'groups' => 'OIDC-Gruppen',

@@ -89,6 +89,7 @@ Jeden Sonntag ab 17 Uhr gehen die Veranstaltungen der nächsten Woche an alle, d
 
 ```dotenv
 NEWSLETTER_ENABLED=true
+NEWSLETTER_SIGNUP=true                         # false: Adressen nur über das Backend
 NEWSLETTER_ORGANIZATION="Studierendenrat"      # Fußzeile, Standard: APP_NAME
 NEWSLETTER_WEBSITE=https://www.example.org     # Fußzeile, Standard: APP_URL
 MAIL_MAILER=smtp

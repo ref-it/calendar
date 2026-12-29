@@ -21,7 +21,7 @@
                 <flux:sidebar.item icon="calendar-days" :href="route('home')" :current="request()->routeIs('home', 'events.show')" wire:navigate>{{ __('common.calendar') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="users" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('common.groups') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="map-pin" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('common.locations') }}</flux:sidebar.item>
-                @if (config('calendar.newsletter.enabled'))
+                @if (\App\Models\NewsletterSubscriber::signupEnabled())
                     <flux:sidebar.item icon="mail" :href="route('newsletter')" :current="request()->routeIs('newsletter*')" wire:navigate>{{ __('common.newsletter') }}</flux:sidebar.item>
                 @endif
 
@@ -51,7 +51,7 @@
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('home')" :current="request()->routeIs('home', 'events.show')" wire:navigate>{{ __('common.calendar') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('groups.index')" :current="request()->routeIs('groups.*')" wire:navigate>{{ __('common.groups') }}</flux:navbar.item>
                         <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('locations.index')" :current="request()->routeIs('locations.*')" wire:navigate>{{ __('common.locations') }}</flux:navbar.item>
-                        @if (config('calendar.newsletter.enabled'))
+                        @if (\App\Models\NewsletterSubscriber::signupEnabled())
                             <flux:navbar.item class="data-current:after:-bottom-4!" :href="route('newsletter')" :current="request()->routeIs('newsletter*')" wire:navigate>{{ __('common.newsletter') }}</flux:navbar.item>
                         @endif
                     </nav>

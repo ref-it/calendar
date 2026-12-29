@@ -8,7 +8,7 @@ use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\ProfilePageController;
-use App\Http\Middleware\EnsureNewsletterEnabled;
+use App\Http\Middleware\EnsureNewsletterSignup;
 use App\Models\LegalText;
 use App\Support\Csp\EmbedPolicy;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -34,9 +34,9 @@ Route::get('locations', [ProfilePageController::class, 'locations'])->name('loca
 Route::get('locations/{location}', [ProfilePageController::class, 'location'])->name('locations.show');
 Route::get('display/{monitor}', [MonitorController::class, 'show'])->name('monitors.show');
 Route::get('display/{monitor}/data.json', [MonitorController::class, 'data'])->middleware('throttle:60,1')->name('monitors.data');
-Route::livewire('newsletter', 'pages::newsletter')->middleware(EnsureNewsletterEnabled::class)->name('newsletter');
+Route::livewire('newsletter', 'pages::newsletter')->middleware(EnsureNewsletterSignup::class)->name('newsletter');
 Route::middleware('throttle:30,1')->group(function () {
-    Route::get('newsletter/captcha.json', [NewsletterController::class, 'captcha'])->middleware(EnsureNewsletterEnabled::class)->name('newsletter.captcha');
+    Route::get('newsletter/captcha.json', [NewsletterController::class, 'captcha'])->middleware(EnsureNewsletterSignup::class)->name('newsletter.captcha');
     Route::get('newsletter/{subscriber}', [NewsletterController::class, 'show'])->name('newsletter.show');
     Route::post('newsletter/{subscriber}/confirm', [NewsletterController::class, 'confirm'])->name('newsletter.confirm');
     // auch direkt aus dem Mailprogramm (List-Unsubscribe-Post), daher ohne CSRF-Token

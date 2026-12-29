@@ -43,3 +43,11 @@ test('addresses can be searched and deleted', function () {
 
     expect(NewsletterSubscriber::pluck('email')->all())->toBe(['ben@example.org']);
 });
+
+test('the page says when the public signup is switched off', function () {
+    config(['calendar.newsletter.enabled' => true]);
+    Livewire::test('pages::admin.newsletter')->assertDontSee('NEWSLETTER_SIGNUP');
+
+    config(['calendar.newsletter.signup' => false]);
+    Livewire::test('pages::admin.newsletter')->assertSee('Die öffentliche Anmeldung ist ausgeschaltet');
+});

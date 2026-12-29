@@ -92,9 +92,11 @@ new #[TranslatedTitle('common.newsletter')] class extends Component {
         <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.newsletter.create') }}</flux:button>
     </div>
 
-    @unless (config('calendar.newsletter.enabled'))
+    @if (! config('calendar.newsletter.enabled'))
         <flux:callout icon="info" :heading="__('admin.newsletter.disabled')" />
-    @endunless
+    @elseif (! NewsletterSubscriber::signupEnabled())
+        <flux:callout icon="info" :heading="__('admin.newsletter.signup_disabled')" />
+    @endif
 
     <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('admin.newsletter.search_placeholder')" :aria-label="__('admin.newsletter.search')" clearable />
 
