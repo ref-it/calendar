@@ -67,6 +67,8 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     // nur für Admins, alle anderen verwalten, was mit ihren OIDC-Gruppen verknüpft ist
     Route::middleware('can:admin')->group(function () {
         Route::livewire('groups', 'pages::admin.groups')->name('admin.groups');
+        Route::livewire('groups/create', 'pages::admin.group')->name('admin.groups.create');
+        Route::livewire('groups/{group}', 'pages::admin.group')->whereNumber('group')->name('admin.groups.edit');
         Route::livewire('locations', 'pages::admin.locations')->name('admin.locations');
         Route::livewire('tags', 'pages::admin.tags')->name('admin.tags');
         Route::livewire('newsletter', 'pages::admin.newsletter')->name('admin.newsletter');

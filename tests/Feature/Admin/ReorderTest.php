@@ -27,8 +27,7 @@ test('groups can be reordered by dragging and from the menu', function () {
 test('new groups are added at the end', function () {
     Group::factory()->create(['name' => 'A', 'sort_order' => 4]);
 
-    Livewire::test('pages::admin.groups')
-        ->call('create')
+    Livewire::test('pages::admin.group')
         ->set('name', 'Neu')
         ->call('save')
         ->assertHasNoErrors();

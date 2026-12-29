@@ -17,7 +17,7 @@
 
         @can('admin')
             <div class="mt-6 mb-2 leading-6 font-semibold text-zinc-600 dark:text-zinc-300">{{ __('common.admin') }}</div>
-            <flux:sidebar.item icon="users" :href="route('admin.groups')" :current="request()->routeIs('admin.groups')" wire:navigate>
+            <flux:sidebar.item icon="users" :href="route('admin.groups')" :current="request()->routeIs('admin.groups*')" wire:navigate>
                 {{ __('common.groups') }}
             </flux:sidebar.item>
             <flux:sidebar.item icon="map-pin" :href="route('admin.locations')" :current="request()->routeIs('admin.locations')" wire:navigate>

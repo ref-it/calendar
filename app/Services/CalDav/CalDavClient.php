@@ -77,18 +77,6 @@ class CalDavClient
         return $this->parseIcsResponse($response);
     }
 
-    /**
-     * Prüft die Verbindung und liefert eine kurze Beschreibung des Ergebnisses.
-     *
-     * @throws CalDavException
-     */
-    public function test(Group $group): string
-    {
-        $objects = $this->fetch($group, now()->subDays(config('calendar.sync_past_days')), now()->addDays(config('calendar.sync_future_days')));
-
-        return trans_choice('admin.sync.connected', count($objects));
-    }
-
     private function request(Group $group): PendingRequest
     {
         $request = Http::timeout(config('calendar.http_timeout'))

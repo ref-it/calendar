@@ -35,7 +35,7 @@ trait SyncsGroups
         $ok = 0;
         $failed = [];
 
-        foreach (Group::whereNotNull('caldav_url')->ordered()->get() as $group) {
+        foreach (Group::withCalendar()->ordered()->get() as $group) {
             try {
                 $sync->sync($group);
                 $ok++;

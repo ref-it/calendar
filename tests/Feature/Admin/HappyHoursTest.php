@@ -24,7 +24,7 @@ function happyHourRow(array $values = []): array
 
 test('several happy hours can be added to an event', function () {
     Livewire::test('pages::admin.event', ['event' => $this->event->id])
-        ->assertSee(['Semesterparty', 'aus dem Nextcloud-Kalender'])
+        ->assertSee(['Semesterparty', 'aus dem verknüpften Kalender'])
         ->set('tab', 'happy-hours')
         ->call('addHappyHour')
         ->assertSet('happyHours.0.from', '21:00')
@@ -223,5 +223,5 @@ test('the event list links to the edit page and shows the bar settings', functio
 
     $this->get("/admin/events/{$this->event->id}?tab=unbekannt")
         ->assertOk()
-        ->assertSee(['<title>Semesterparty', 'aus dem Nextcloud-Kalender'], false);
+        ->assertSee(['<title>Semesterparty', 'aus dem verknüpften Kalender'], false);
 });

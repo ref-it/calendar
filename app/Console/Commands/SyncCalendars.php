@@ -12,12 +12,12 @@ class SyncCalendars extends Command
 {
     protected $signature = 'calendar:sync {group? : Slug oder ID einer Gruppe (Standard: alle)}';
 
-    protected $description = 'Veranstaltungen aus den verknüpften CalDAV-Kalendern abrufen';
+    protected $description = 'Veranstaltungen aus den verknüpften Kalendern abrufen';
 
     public function handle(CalendarSync $sync): int
     {
         $groups = Group::query()
-            ->whereNotNull('caldav_url')
+            ->withCalendar()
             ->when($this->argument('group'), fn ($q, $g) => $q->where(fn ($q) => $q
                 ->where('slug', $g)
                 // Nur numerische Werte mit der ID vergleichen (PostgreSQL vergleicht typstreng).

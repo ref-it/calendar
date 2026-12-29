@@ -2,7 +2,7 @@
 
 Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCalendar.
 
-- **Gruppen** lassen sich jeweils mit einem CalDAV-Kalender aus Nextcloud verknüpfen: privat per App-Passwort oder über einen öffentlichen Freigabe-Link.
+- **Gruppen** lassen sich jeweils mit einem CalDAV-Kalender aus Nextcloud verknüpfen: privat per App-Passwort oder über einen öffentlichen Freigabe-Link. Alternativ kommen die Veranstaltungen aus einer oder mehreren Sektionen in [Lara](https://github.com/ILSCeV/Lara) (`https://lara.example.org/api/events/<sektion>`).
 - **Orte** haben Aliasse und Koordinaten. Veranstaltungen werden anhand ihrer Ortsangabe automatisch zugeordnet.
 - **Tags** werden aus den Kategorien der Veranstaltungen (`CATEGORIES`) übernommen.
 - **Frontend**: Kalender und Karte mit Filtern nach Gruppen, Orten, Tags und Volltext.

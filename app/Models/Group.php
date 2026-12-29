@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasOidcGroups;
 use App\Models\Concerns\HasProfile;
+use App\Support\CalendarType;
 use Database\Factories\GroupFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,9 +19,11 @@ use Illuminate\Support\Str;
  * @property string $slug
  * @property string|null $description
  * @property string $color
+ * @property CalendarType $calendar_type
  * @property string|null $caldav_url
  * @property string|null $caldav_username
  * @property string|null $caldav_password
+ * @property list<string>|null $lara_urls
  * @property bool $is_public
  * @property int $sort_order
  * @property Carbon|null $last_synced_at
@@ -41,13 +44,19 @@ class Group extends Model
         'slug',
         'description',
         'color',
+        'calendar_type',
         'caldav_url',
         'caldav_username',
         'caldav_password',
+        'lara_urls',
         'is_public',
         'sort_order',
         'last_synced_at',
         'last_sync_error',
+    ];
+
+    protected $attributes = [
+        'calendar_type' => CalendarType::CalDav->value,
     ];
 
     protected $hidden = [
@@ -57,7 +66,9 @@ class Group extends Model
     protected function casts(): array
     {
         return [
+            'calendar_type' => CalendarType::class,
             'caldav_password' => 'encrypted',
+            'lara_urls' => 'array',
             'is_public' => 'boolean',
             'sort_order' => 'integer',
             'last_synced_at' => 'datetime',
@@ -121,8 +132,29 @@ class Group extends Model
         return 'slug';
     }
 
+    /**
+     * @return list<string>
+     */
+    public function calendarUrls(): array
+    {
+        return match ($this->calendar_type) {
+            CalendarType::CalDav => filled($this->caldav_url) ? [$this->caldav_url] : [],
+            CalendarType::Lara => $this->lara_urls ?? [],
+        };
+    }
+
+    /**
+     * Gruppen mit verknüpftem Kalender.
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeWithCalendar(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNotNull('caldav_url')->orWhereNotNull('lara_urls'));
+    }
+
     public function hasCalendar(): bool
     {
-        return filled($this->caldav_url);
+        return $this->calendarUrls() !== [];
     }
 }
