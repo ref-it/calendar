@@ -21,7 +21,7 @@
             }
         </style>
     </head>
-    <body class="page" style="margin: 0; padding: 0; background-color: #ffffff; color: #27272a; font-family: 'Adwaita Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; font-size: 14px; line-height: 1.5;">
+    <body class="page" style="margin: 0; padding: 0; background-color: #ffffff; color: #27272a; font-family: 'Adwaita Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif; font-size: 14px; line-height: 1.7;">
         @isset($preview)
             {{-- Die Füllzeichen halten den Anfang der Mail aus der Vorschau heraus --}}
             <div style="display: none; max-height: 0; overflow: hidden;">{{ $preview }}{!! str_repeat('&#847;&zwnj;&nbsp;', 80) !!}</div>
