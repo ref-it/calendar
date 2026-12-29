@@ -57,7 +57,6 @@ new #[TranslatedTitle('common.events')] class extends Component {
         $query = Event::query()
             ->manageableBy($this->user())
             ->with(['group', 'location', 'tags'])
-            ->withCount(['happyHours', 'menus'])
             ->when($this->period === 'upcoming', fn ($q) => $q->upcoming())
             ->when($this->period === 'past', fn ($q) => $q->where('starts_at', '<', now()))
             ->when($this->group, fn ($q, $id) => $q->where('group_id', $id))
@@ -158,7 +157,6 @@ new #[TranslatedTitle('common.events')] class extends Component {
                 <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
                 <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
                 <flux:table.column>{{ __('common.tags') }}</flux:table.column>
-                <flux:table.column>{{ __('common.bar') }}</flux:table.column>
                 <flux:table.column />
             </flux:table.columns>
 
@@ -204,25 +202,6 @@ new #[TranslatedTitle('common.events')] class extends Component {
                             <div class="flex flex-wrap gap-1">
                                 @foreach ($event->tags as $tag)
                                     <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('admin.events.hidden_tag')">{{ $tag->name }}</flux:badge>
-                                @endforeach
-                            </div>
-                        </flux:table.cell>
-                        <flux:table.cell>
-                            <div class="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
-                                @foreach ([
-                                    ['beer', $event->happy_hours_count, trans_choice('admin.events.happy_hour_count', $event->happy_hours_count)],
-                                    ['martini', $event->menus_count, trans_choice('admin.events.menu_count', $event->menus_count)],
-                                    ['bell', (int) $event->last_round, __('admin.events.last_round')],
-                                    ['door-closed', (int) $event->closing, __('admin.events.closing')],
-                                ] as [$icon, $count, $label])
-                                    @if ($count)
-                                        <span class="flex items-center gap-1 tabular-nums" role="img" aria-label="{{ $label }}" title="{{ $label }}">
-                                            <flux:icon :icon="$icon" variant="micro" />
-                                            @if ($count > 1)
-                                                {{ $count }}
-                                            @endif
-                                        </span>
-                                    @endif
                                 @endforeach
                             </div>
                         </flux:table.cell>

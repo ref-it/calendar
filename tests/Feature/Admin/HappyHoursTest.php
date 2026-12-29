@@ -212,14 +212,9 @@ test('the closing can be announced and notifies monitors showing it', function (
     Event::assertDispatched(MonitorUpdated::class, fn (MonitorUpdated $event) => $event->monitor->name === 'Bar');
 });
 
-test('the event list links to the edit page and shows the bar settings', function () {
-    $this->event->happyHours()->create([
-        'drink' => 'Bier', 'price' => '2 €', 'starts_at' => '2027-03-05 21:00', 'ends_at' => '2027-03-05 22:00',
-    ]);
-
+test('the event list links to the edit page', function () {
     Livewire::test('pages::admin.events')
-        ->assertSee(["/admin/events/{$this->event->id}", '1 Happy Hour'], false)
-        ->assertDontSee('Letzte Runde');
+        ->assertSee("/admin/events/{$this->event->id}", false);
 
     $this->get("/admin/events/{$this->event->id}?tab=unbekannt")
         ->assertOk()
