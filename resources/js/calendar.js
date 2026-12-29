@@ -17,6 +17,8 @@ const UPCOMING_STEP = 14;
 // Wochenansicht auf schmalen Bildschirmen: so viele Tage nach der Woche laden, so viele „Nächste Termine“ zeigen
 const AGENDA_DAYS = 14;
 const AGENDA_NEXT = 5;
+// Veranstaltungen, die nachts bis zu dieser Stunde enden, zählen nur zum Vortag
+const NIGHT_END = 4;
 
 // Sprache der Seite; Texte aus lang/…/calendar.php (partials/calendar-texts)
 // Titel und Beschreibungen sind deutsch, auch auf englischen Seiten (Silbentrennung, Vorlesen)
@@ -214,6 +216,14 @@ function endOf(event) {
     return event.allDay ? addDays(start, 1) : start;
 }
 
+/** Ende für die Zuordnung zu Tagen: nächtliches Ende (NIGHT_END) gilt als Mitternacht */
+function lastDayEnd(event) {
+    const end = endOf(event);
+    const midnight = addDays(end, 0);
+    const night = !event.allDay && feedDate(event.start) < midnight && end - midnight <= NIGHT_END * 3600000;
+
+    return night ? midnight : end;
+}
 
 /**
  * Alpine-Komponente für die öffentliche Kalenderansicht und die Einbettung.
@@ -416,7 +426,7 @@ component('calendarView', (config) => withEventDetails(config, {
         return this.events.filter((event) => {
             const start = feedDate(event.start);
 
-            return start < next && (start >= date || endOf(event) > date);
+            return start < next && (start >= date || lastDayEnd(event) > date);
         });
     },
 
@@ -530,6 +540,10 @@ component('calendarView', (config) => withEventDetails(config, {
                 setTimeout(() => this.loading || this.renderOverview(true));
             },
             views: {
+                timeGrid: {
+                    slotMinTime: { hours: NIGHT_END },
+                    slotMaxTime: { hours: 24 + NIGHT_END },
+                },
                 timeGridWeek: {
                     titleFormat: { day: 'numeric', month: 'short', year: 'numeric' },
                     dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric', omitCommas: true },
@@ -564,6 +578,8 @@ component('calendarView', (config) => withEventDetails(config, {
             },
             height: 'auto',
             firstDay: 1,
+            // erst ab diesem Ende auch am Folgetag anzeigen, daher eine Sekunde später
+            nextDayThreshold: { hours: NIGHT_END, seconds: 1 },
             nowIndicator: true,
             slotEventOverlap: false,
             dayMaxEvents: 4,
@@ -752,7 +768,7 @@ component('calendarView', (config) => withEventDetails(config, {
             const location = event.extendedProps.location;
             // abgesagte Termine nicht auf der Karte
             if (event.extendedProps.cancelled || !location || location.lat == null || location.lng == null) continue;
-            if (view && (new Date(event.start) >= view.currentEnd || endOf(event) <= view.currentStart)) continue;
+            if (view && (new Date(event.start) >= view.currentEnd || lastDayEnd(event) <= view.currentStart)) continue;
 
             if (!byLocation.has(location.slug)) {
                 byLocation.set(location.slug, { location, events: [] });
