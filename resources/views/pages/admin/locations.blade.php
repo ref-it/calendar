@@ -282,76 +282,74 @@ new #[TranslatedTitle('common.locations')] class extends Component {
     <div class="space-y-4">
         <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('admin.locations.search')" clearable />
 
-        <flux:table>
-            <flux:table.columns>
-                <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
-                <flux:table.column>{{ __('admin.locations.matched_by') }}</flux:table.column>
-                <x-sort-column column="map" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.map') }}</x-sort-column>
-                <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
-                <flux:table.column></flux:table.column>
-            </flux:table.columns>
+        @if ($this->locations->isEmpty())
+            <flux:callout icon="info" :heading="$search ? __('admin.locations.none_found') : __('admin.locations.empty')" />
+        @else
+            <flux:table>
+                <flux:table.columns>
+                    <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
+                    <flux:table.column>{{ __('admin.locations.matched_by') }}</flux:table.column>
+                    <x-sort-column column="map" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.map') }}</x-sort-column>
+                    <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
+                    <flux:table.column></flux:table.column>
+                </flux:table.columns>
 
-            <flux:table.rows>
-                @forelse ($this->locations as $location)
-                    <flux:table.row :key="$location->id">
-                        <flux:table.cell>
-                            <div class="font-medium text-zinc-800 dark:text-white">{{ $location->name }}</div>
-                            @if ($location->address)
-                                <div class="max-w-72 truncate text-xs text-zinc-500">{{ $location->address }}</div>
-                            @endif
-                        </flux:table.cell>
-                        <flux:table.cell>
-                            <div class="flex max-w-96 flex-wrap gap-1">
-                                <flux:badge size="sm">{{ $location->name }}</flux:badge>
-                                @foreach ($location->aliases ?? [] as $alias)
-                                    <flux:badge size="sm" color="zinc" class="max-w-64"><span class="truncate">{{ $alias }}</span></flux:badge>
-                                @endforeach
-                            </div>
-                        </flux:table.cell>
-                        <flux:table.cell>
-                            @if ($location->latitude !== null)
-                                <flux:link :href="$location->mapUrl()" target="_blank" class="text-sm">
-                                    {{ number_format($location->latitude, 5, ',', '') }}, {{ number_format($location->longitude, 5, ',', '') }}
-                                </flux:link>
-                            @else
-                                <flux:badge size="sm" color="amber" icon="map-pin">{{ __('admin.locations.missing') }}</flux:badge>
-                            @endif
-                        </flux:table.cell>
-                        <flux:table.cell>{{ $location->upcoming_count }} / {{ $location->events_count }}</flux:table.cell>
-                        <flux:table.cell align="end">
-                            <flux:dropdown>
-                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $location->name])" />
-                                <flux:menu>
-                                    <flux:menu.item icon="pencil" wire:click="edit({{ $location->id }})">{{ __('common.edit') }}</flux:menu.item>
-                                    <flux:modal.trigger :name="'delete-location-'.$location->id">
-                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
-                                    </flux:modal.trigger>
-                                </flux:menu>
-                            </flux:dropdown>
-
-                            <flux:modal :name="'delete-location-'.$location->id" class="min-w-[22rem] whitespace-normal">
-                                <div class="space-y-6 text-start">
-                                    <div>
-                                        <flux:heading size="lg">{{ __('admin.locations.delete_heading') }}</flux:heading>
-                                        <flux:text class="mt-2">{{ __('admin.locations.delete_text', ['name' => $location->name]) }}</flux:text>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <flux:spacer />
-                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $location->id }})">{{ __('common.delete') }}</flux:button>
-                                    </div>
+                <flux:table.rows>
+                    @foreach ($this->locations as $location)
+                        <flux:table.row :key="$location->id">
+                            <flux:table.cell>
+                                <div class="font-medium text-zinc-800 dark:text-white">{{ $location->name }}</div>
+                                @if ($location->address)
+                                    <div class="max-w-72 truncate text-xs text-zinc-500">{{ $location->address }}</div>
+                                @endif
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                <div class="flex max-w-96 flex-wrap gap-1">
+                                    <flux:badge size="sm">{{ $location->name }}</flux:badge>
+                                    @foreach ($location->aliases ?? [] as $alias)
+                                        <flux:badge size="sm" color="zinc" class="max-w-64"><span class="truncate">{{ $alias }}</span></flux:badge>
+                                    @endforeach
                                 </div>
-                            </flux:modal>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @empty
-                    <flux:table.row>
-                        <flux:table.cell colspan="5" class="py-8 text-center">
-                            <flux:text>{{ $search ? __('admin.locations.none_found') : __('admin.locations.empty') }}</flux:text>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @endforelse
-            </flux:table.rows>
-        </flux:table>
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                @if ($location->latitude !== null)
+                                    <flux:link :href="$location->mapUrl()" target="_blank" class="text-sm">
+                                        {{ number_format($location->latitude, 5, ',', '') }}, {{ number_format($location->longitude, 5, ',', '') }}
+                                    </flux:link>
+                                @else
+                                    <flux:badge size="sm" color="amber" icon="map-pin">{{ __('admin.locations.missing') }}</flux:badge>
+                                @endif
+                            </flux:table.cell>
+                            <flux:table.cell>{{ $location->upcoming_count }} / {{ $location->events_count }}</flux:table.cell>
+                            <flux:table.cell align="end">
+                                <flux:dropdown>
+                                    <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $location->name])" />
+                                    <flux:menu>
+                                        <flux:menu.item icon="pencil" wire:click="edit({{ $location->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                        <flux:modal.trigger :name="'delete-location-'.$location->id">
+                                            <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
+                                        </flux:modal.trigger>
+                                    </flux:menu>
+                                </flux:dropdown>
+
+                                <flux:modal :name="'delete-location-'.$location->id" class="min-w-[22rem] whitespace-normal">
+                                    <div class="space-y-6 text-start">
+                                        <div>
+                                            <flux:heading size="lg">{{ __('admin.locations.delete_heading') }}</flux:heading>
+                                            <flux:text class="mt-2">{{ __('admin.locations.delete_text', ['name' => $location->name]) }}</flux:text>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <flux:spacer />
+                                            <flux:button variant="danger" icon="trash" wire:click="delete({{ $location->id }})">{{ __('common.delete') }}</flux:button>
+                                        </div>
+                                    </div>
+                                </flux:modal>
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
+        @endif
     </div>
 
     @if ($this->unmatched->isNotEmpty())

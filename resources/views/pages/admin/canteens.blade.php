@@ -125,67 +125,65 @@ new #[TranslatedTitle('admin.canteens.title')] class extends Component {
         <flux:button wire:click="create" variant="primary" icon="plus">{{ __('admin.canteens.create') }}</flux:button>
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>{{ __('common.canteen') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.canteens.number_short') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.canteens.english_number_short') }}</flux:table.column>
-            <flux:table.column>{{ __('common.today') }}</flux:table.column>
-            <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    @if ($this->canteens->isEmpty())
+        <flux:callout icon="info" :heading="__('admin.canteens.empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>{{ __('common.canteen') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.canteens.number_short') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.canteens.english_number_short') }}</flux:table.column>
+                <flux:table.column>{{ __('common.today') }}</flux:table.column>
+                <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->canteens as $canteen)
-                @php($menu = $canteen->todaysMenu())
-                <flux:table.row :key="$canteen->id">
-                    <flux:table.cell variant="strong">{{ $canteen->name }}</flux:table.cell>
-                    <flux:table.cell class="tabular-nums">{{ $canteen->external_id }}</flux:table.cell>
-                    <flux:table.cell class="tabular-nums">{{ $canteen->english_external_id ?? '–' }}</flux:table.cell>
-                    <flux:table.cell>
-                        @if ($menu === null)
-                            <flux:text size="sm">{{ __('admin.canteens.never_fetched') }}</flux:text>
-                        @else
-                            {{ trans_choice('admin.canteens.meals', $canteen->mealCount()) }}
-                            <flux:text size="sm">{{ __('admin.canteens.fetched_at', ['time' => $canteen->fetched_at?->format('H:i')]) }}</flux:text>
-                        @endif
-                    </flux:table.cell>
-                    <flux:table.cell>{{ $canteen->monitors_count }}</flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $canteen->name])" />
-                            <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $canteen->id }})">{{ __('common.edit') }}</flux:menu.item>
-                                <flux:menu.item icon="refresh-cw" wire:click="fetch({{ $canteen->id }})">{{ __('admin.canteens.fetch') }}</flux:menu.item>
-                                <flux:modal.trigger :name="'delete-canteen-'.$canteen->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
-                                </flux:modal.trigger>
-                            </flux:menu>
-                        </flux:dropdown>
+            <flux:table.rows>
+                @foreach ($this->canteens as $canteen)
+                    @php($menu = $canteen->todaysMenu())
+                    <flux:table.row :key="$canteen->id">
+                        <flux:table.cell variant="strong">{{ $canteen->name }}</flux:table.cell>
+                        <flux:table.cell class="tabular-nums">{{ $canteen->external_id }}</flux:table.cell>
+                        <flux:table.cell class="tabular-nums">{{ $canteen->english_external_id ?? '–' }}</flux:table.cell>
+                        <flux:table.cell>
+                            @if ($menu === null)
+                                <flux:text size="sm">{{ __('admin.canteens.never_fetched') }}</flux:text>
+                            @else
+                                {{ trans_choice('admin.canteens.meals', $canteen->mealCount()) }}
+                                <flux:text size="sm">{{ __('admin.canteens.fetched_at', ['time' => $canteen->fetched_at?->format('H:i')]) }}</flux:text>
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $canteen->monitors_count }}</flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:dropdown>
+                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $canteen->name])" />
+                                <flux:menu>
+                                    <flux:menu.item icon="pencil" wire:click="edit({{ $canteen->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                    <flux:menu.item icon="refresh-cw" wire:click="fetch({{ $canteen->id }})">{{ __('admin.canteens.fetch') }}</flux:menu.item>
+                                    <flux:modal.trigger :name="'delete-canteen-'.$canteen->id">
+                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
+                                    </flux:modal.trigger>
+                                </flux:menu>
+                            </flux:dropdown>
 
-                        <flux:modal :name="'delete-canteen-'.$canteen->id" class="min-w-[22rem] whitespace-normal">
-                            <div class="space-y-6 text-start">
-                                <div>
-                                    <flux:heading size="lg">{{ __('admin.canteens.delete_heading') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('admin.canteens.delete_text', ['name' => $canteen->name]) }}</flux:text>
+                            <flux:modal :name="'delete-canteen-'.$canteen->id" class="min-w-[22rem] whitespace-normal">
+                                <div class="space-y-6 text-start">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('admin.canteens.delete_heading') }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.canteens.delete_text', ['name' => $canteen->name]) }}</flux:text>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <flux:spacer />
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $canteen->id }})">{{ __('common.delete') }}</flux:button>
+                                    </div>
                                 </div>
-                                <div class="flex gap-2">
-                                    <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $canteen->id }})">{{ __('common.delete') }}</flux:button>
-                                </div>
-                            </div>
-                        </flux:modal>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="6" class="py-8 text-center">
-                        <flux:text>{{ __('admin.canteens.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                            </flux:modal>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 
     <flux:modal name="canteen-form" class="w-full md:w-[32rem]">
         <form wire:submit="save" class="space-y-6">

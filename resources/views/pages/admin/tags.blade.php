@@ -51,31 +51,29 @@ new #[TranslatedTitle('common.tags')] class extends Component {
         <flux:button wire:click="deleteUnused" icon="trash">{{ __('admin.tags.prune') }}</flux:button>
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.tag') }}</x-sort-column>
-            <x-sort-column column="slug" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.slug') }}</x-sort-column>
-            <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
-            <x-sort-column column="visible" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.visible') }}</x-sort-column>
-        </flux:table.columns>
+    @if ($this->tags->isEmpty())
+        <flux:callout icon="info" :heading="__('admin.tags.empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <x-sort-column column="name" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.tag') }}</x-sort-column>
+                <x-sort-column column="slug" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.slug') }}</x-sort-column>
+                <x-sort-column column="events" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.events') }}</x-sort-column>
+                <x-sort-column column="visible" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.tags.visible') }}</x-sort-column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->tags as $tag)
-                <flux:table.row :key="$tag->id">
-                    <flux:table.cell><flux:badge size="sm">{{ $tag->name }}</flux:badge></flux:table.cell>
-                    <flux:table.cell class="text-zinc-500">{{ $tag->slug }}</flux:table.cell>
-                    <flux:table.cell>{{ $tag->upcoming_count }} / {{ $tag->events_count }}</flux:table.cell>
-                    <flux:table.cell>
-                        <flux:switch :checked="$tag->is_visible" wire:click="toggle({{ $tag->id }})" />
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="4" class="py-8 text-center">
-                        <flux:text>{{ __('admin.tags.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+            <flux:table.rows>
+                @foreach ($this->tags as $tag)
+                    <flux:table.row :key="$tag->id">
+                        <flux:table.cell><flux:badge size="sm">{{ $tag->name }}</flux:badge></flux:table.cell>
+                        <flux:table.cell class="text-zinc-500">{{ $tag->slug }}</flux:table.cell>
+                        <flux:table.cell>{{ $tag->upcoming_count }} / {{ $tag->events_count }}</flux:table.cell>
+                        <flux:table.cell>
+                            <flux:switch :checked="$tag->is_visible" wire:click="toggle({{ $tag->id }})" />
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 </div>

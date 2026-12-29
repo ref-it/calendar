@@ -169,65 +169,63 @@ new #[TranslatedTitle('common.drinks_menus')] class extends Component {
         @endif
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column class="w-16">{{ __('common.icon') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.menus.menu') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.menus.products') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.menus.upcoming_events') }}</flux:table.column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    @if ($this->menus->isEmpty())
+        <flux:callout icon="info" :heading="__('admin.menus.empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column class="w-16">{{ __('common.icon') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.menus.menu') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.menus.products') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.menus.upcoming_events') }}</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->menus as $menu)
-                <flux:table.row :key="$menu->id">
-                    <flux:table.cell>
-                        <span class="flex size-10 items-center justify-center rounded-lg bg-zinc-100 text-lg dark:bg-zinc-700">
-                            <i class="fa-solid fa-{{ $menu->icon ?? 'table-list' }}" aria-hidden="true"></i>
-                        </span>
-                    </flux:table.cell>
-                    <flux:table.cell variant="strong">{{ $menu->name }}</flux:table.cell>
-                    <flux:table.cell>
-                        {{ count($menu->visibleProducts()) }}
-                        @if (($hidden = count($menu->products) - count($menu->visibleProducts())) > 0)
-                            <span class="text-zinc-500">· {{ trans_choice('admin.menus.hidden', $hidden) }}</span>
-                        @endif
-                    </flux:table.cell>
-                    <flux:table.cell>{{ $menu->upcoming_events_count }}</flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $menu->name])" />
-                            <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $menu->id }})">{{ __('common.edit') }}</flux:menu.item>
-                                <flux:modal.trigger :name="'delete-menu-'.$menu->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
-                                </flux:modal.trigger>
-                            </flux:menu>
-                        </flux:dropdown>
+            <flux:table.rows>
+                @foreach ($this->menus as $menu)
+                    <flux:table.row :key="$menu->id">
+                        <flux:table.cell>
+                            <span class="flex size-10 items-center justify-center rounded-lg bg-zinc-100 text-lg dark:bg-zinc-700">
+                                <i class="fa-solid fa-{{ $menu->icon ?? 'table-list' }}" aria-hidden="true"></i>
+                            </span>
+                        </flux:table.cell>
+                        <flux:table.cell variant="strong">{{ $menu->name }}</flux:table.cell>
+                        <flux:table.cell>
+                            {{ count($menu->visibleProducts()) }}
+                            @if (($hidden = count($menu->products) - count($menu->visibleProducts())) > 0)
+                                <span class="text-zinc-500">· {{ trans_choice('admin.menus.hidden', $hidden) }}</span>
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $menu->upcoming_events_count }}</flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:dropdown>
+                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $menu->name])" />
+                                <flux:menu>
+                                    <flux:menu.item icon="pencil" wire:click="edit({{ $menu->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                    <flux:modal.trigger :name="'delete-menu-'.$menu->id">
+                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
+                                    </flux:modal.trigger>
+                                </flux:menu>
+                            </flux:dropdown>
 
-                        <flux:modal :name="'delete-menu-'.$menu->id" class="min-w-[22rem] whitespace-normal">
-                            <div class="space-y-6 text-start">
-                                <div>
-                                    <flux:heading size="lg">{{ __('admin.menus.delete_heading', ['name' => $menu->name]) }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('admin.menus.delete_text') }}</flux:text>
+                            <flux:modal :name="'delete-menu-'.$menu->id" class="min-w-[22rem] whitespace-normal">
+                                <div class="space-y-6 text-start">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('admin.menus.delete_heading', ['name' => $menu->name]) }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.menus.delete_text') }}</flux:text>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <flux:spacer />
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $menu->id }})">{{ __('common.delete') }}</flux:button>
+                                    </div>
                                 </div>
-                                <div class="flex gap-2">
-                                    <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $menu->id }})">{{ __('common.delete') }}</flux:button>
-                                </div>
-                            </div>
-                        </flux:modal>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="5" class="py-8 text-center">
-                        <flux:text>{{ __('admin.menus.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                            </flux:modal>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 
     <flux:modal name="menu-form" class="w-full md:w-[48rem]">
         <form wire:submit="save" class="space-y-6">

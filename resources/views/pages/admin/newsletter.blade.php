@@ -98,50 +98,48 @@ new #[TranslatedTitle('common.newsletter')] class extends Component {
 
     <flux:input wire:model.live.debounce.300ms="search" icon="search" :placeholder="__('admin.newsletter.search_placeholder')" :aria-label="__('admin.newsletter.search')" clearable />
 
-    <flux:table :paginate="$this->subscribers">
-        <flux:table.columns>
-            <x-sort-column column="email" :sort-by="$sortBy" :direction="$sortDirection">{{ __('newsletter.email') }}</x-sort-column>
-            <x-sort-column column="confirmed" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.newsletter.confirmed') }}</x-sort-column>
-            <x-sort-column column="unsubscribe" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.newsletter.can_unsubscribe') }}</x-sort-column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    @if ($this->subscribers->total() === 0)
+        <flux:callout icon="info" :heading="$search === '' ? __('admin.newsletter.empty') : __('common.no_results')" />
+    @else
+        <flux:table :paginate="$this->subscribers">
+            <flux:table.columns>
+                <x-sort-column column="email" :sort-by="$sortBy" :direction="$sortDirection">{{ __('newsletter.email') }}</x-sort-column>
+                <x-sort-column column="confirmed" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.newsletter.confirmed') }}</x-sort-column>
+                <x-sort-column column="unsubscribe" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.newsletter.can_unsubscribe') }}</x-sort-column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->subscribers as $subscriber)
-                <flux:table.row :key="$subscriber->id">
-                    <flux:table.cell>{{ $subscriber->email }}</flux:table.cell>
-                    <flux:table.cell>{{ $subscriber->confirmed_at?->format('d.m.Y') ?? __('admin.newsletter.pending') }}</flux:table.cell>
-                    <flux:table.cell>
-                        <flux:switch :checked="$subscriber->can_unsubscribe" wire:click="toggleUnsubscribe({{ $subscriber->id }})" :aria-label="__('admin.newsletter.can_unsubscribe_for', ['email' => $subscriber->email])" />
-                    </flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:modal.trigger :name="'delete-subscriber-'.$subscriber->id">
-                            <flux:button size="sm" icon="trash" :aria-label="__('common.delete')" />
-                        </flux:modal.trigger>
+            <flux:table.rows>
+                @foreach ($this->subscribers as $subscriber)
+                    <flux:table.row :key="$subscriber->id">
+                        <flux:table.cell>{{ $subscriber->email }}</flux:table.cell>
+                        <flux:table.cell>{{ $subscriber->confirmed_at?->format('d.m.Y') ?? __('admin.newsletter.pending') }}</flux:table.cell>
+                        <flux:table.cell>
+                            <flux:switch :checked="$subscriber->can_unsubscribe" wire:click="toggleUnsubscribe({{ $subscriber->id }})" :aria-label="__('admin.newsletter.can_unsubscribe_for', ['email' => $subscriber->email])" />
+                        </flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:modal.trigger :name="'delete-subscriber-'.$subscriber->id">
+                                <flux:button size="sm" icon="trash" :aria-label="__('common.delete')" />
+                            </flux:modal.trigger>
 
-                        <flux:modal :name="'delete-subscriber-'.$subscriber->id" class="min-w-[22rem] whitespace-normal">
-                            <div class="space-y-6 text-start">
-                                <div>
-                                    <flux:heading size="lg">{{ __('admin.newsletter.delete_heading') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('admin.newsletter.delete_text', ['email' => $subscriber->email]) }}</flux:text>
+                            <flux:modal :name="'delete-subscriber-'.$subscriber->id" class="min-w-[22rem] whitespace-normal">
+                                <div class="space-y-6 text-start">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('admin.newsletter.delete_heading') }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.newsletter.delete_text', ['email' => $subscriber->email]) }}</flux:text>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <flux:spacer />
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $subscriber->id }})">{{ __('common.delete') }}</flux:button>
+                                    </div>
                                 </div>
-                                <div class="flex gap-2">
-                                    <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $subscriber->id }})">{{ __('common.delete') }}</flux:button>
-                                </div>
-                            </div>
-                        </flux:modal>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="4" class="py-8 text-center">
-                        <flux:text>{{ $search === '' ? __('admin.newsletter.empty') : __('common.no_results') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                            </flux:modal>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 
     <flux:modal name="subscriber-form" class="w-full md:w-[32rem]">
         <form wire:submit="save" class="space-y-6">

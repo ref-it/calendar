@@ -238,79 +238,77 @@ new #[TranslatedTitle('admin.slides.title')] class extends Component {
         @endif
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>{{ __('admin.slides.slide') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.slides.schedule') }}</flux:table.column>
-            <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.slides.active') }}</flux:table.column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    @if ($this->slides->isEmpty())
+        <flux:callout icon="info" :heading="__('admin.slides.empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>{{ __('admin.slides.slide') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.slides.schedule') }}</flux:table.column>
+                <flux:table.column>{{ __('common.monitors') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.slides.active') }}</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->slides as $slide)
-                @php($preview = $slide->sources->first())
-                <flux:table.row :key="$slide->id">
-                    <flux:table.cell>
-                        <div class="flex items-center gap-3">
-                            <div class="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md" style="background-color: {{ $slide->background }}">
-                                @if ($preview && $slide->type === 'image')
-                                    <img src="{{ Storage::disk(Slide::DISK)->url($preview->path) }}" alt="" class="size-full object-contain" />
-                                @else
-                                    <flux:icon name="film" class="size-6 text-white" />
-                                @endif
-                            </div>
-                            <div>
-                                <div class="font-medium text-zinc-800 dark:text-white">{{ $slide->name }}</div>
-                                <div class="text-xs text-zinc-500">
-                                    {{ collect([
-                                        $slide->type === 'video' ? __('admin.slides.type_video') : __('admin.slides.type_image'),
-                                        trans_choice('admin.slides.file_count', $slide->sources->count()),
-                                        $slide->type === 'image' ? trans_choice('admin.slides.seconds', $slide->duration ?? 12) : null,
-                                    ])->filter()->implode(', ') }}
+            <flux:table.rows>
+                @foreach ($this->slides as $slide)
+                    @php($preview = $slide->sources->first())
+                    <flux:table.row :key="$slide->id">
+                        <flux:table.cell>
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md" style="background-color: {{ $slide->background }}">
+                                    @if ($preview && $slide->type === 'image')
+                                        <img src="{{ Storage::disk(Slide::DISK)->url($preview->path) }}" alt="" class="size-full object-contain" />
+                                    @else
+                                        <flux:icon name="film" class="size-6 text-white" />
+                                    @endif
                                 </div>
-                            </div>
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell>{{ $this->schedule($slide) }}</flux:table.cell>
-                    <flux:table.cell>{{ $slide->monitors_count }}</flux:table.cell>
-                    <flux:table.cell>
-                        <flux:switch :checked="$slide->is_enabled" wire:click="toggle({{ $slide->id }})" :aria-label="__('admin.slides.show', ['name' => $slide->name])" />
-                    </flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $slide->name])" />
-                            <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $slide->id }})">{{ __('common.edit') }}</flux:menu.item>
-                                <flux:modal.trigger :name="'delete-slide-'.$slide->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
-                                </flux:modal.trigger>
-                            </flux:menu>
-                        </flux:dropdown>
-
-                        <flux:modal :name="'delete-slide-'.$slide->id" class="min-w-[22rem] whitespace-normal">
-                            <div class="space-y-6 text-start">
                                 <div>
-                                    <flux:heading size="lg">{{ __('admin.slides.delete_heading') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('admin.slides.delete_text', ['name' => $slide->name]) }}</flux:text>
-                                </div>
-                                <div class="flex gap-2">
-                                    <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $slide->id }})">{{ __('common.delete') }}</flux:button>
+                                    <div class="font-medium text-zinc-800 dark:text-white">{{ $slide->name }}</div>
+                                    <div class="text-xs text-zinc-500">
+                                        {{ collect([
+                                            $slide->type === 'video' ? __('admin.slides.type_video') : __('admin.slides.type_image'),
+                                            trans_choice('admin.slides.file_count', $slide->sources->count()),
+                                            $slide->type === 'image' ? trans_choice('admin.slides.seconds', $slide->duration ?? 12) : null,
+                                        ])->filter()->implode(', ') }}
+                                    </div>
                                 </div>
                             </div>
-                        </flux:modal>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="5" class="py-8 text-center">
-                        <flux:text>{{ __('admin.slides.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $this->schedule($slide) }}</flux:table.cell>
+                        <flux:table.cell>{{ $slide->monitors_count }}</flux:table.cell>
+                        <flux:table.cell>
+                            <flux:switch :checked="$slide->is_enabled" wire:click="toggle({{ $slide->id }})" :aria-label="__('admin.slides.show', ['name' => $slide->name])" />
+                        </flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:dropdown>
+                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('common.actions_for', ['name' => $slide->name])" />
+                                <flux:menu>
+                                    <flux:menu.item icon="pencil" wire:click="edit({{ $slide->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                    <flux:modal.trigger :name="'delete-slide-'.$slide->id">
+                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
+                                    </flux:modal.trigger>
+                                </flux:menu>
+                            </flux:dropdown>
+
+                            <flux:modal :name="'delete-slide-'.$slide->id" class="min-w-[22rem] whitespace-normal">
+                                <div class="space-y-6 text-start">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('admin.slides.delete_heading') }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.slides.delete_text', ['name' => $slide->name]) }}</flux:text>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <flux:spacer />
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $slide->id }})">{{ __('common.delete') }}</flux:button>
+                                    </div>
+                                </div>
+                            </flux:modal>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 
     <flux:modal name="slide-form" class="w-full md:w-[44rem]">
         <form wire:submit="save" class="space-y-6">

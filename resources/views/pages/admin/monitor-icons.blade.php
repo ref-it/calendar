@@ -122,74 +122,72 @@ new #[TranslatedTitle('admin.icons.title')] class extends Component {
         </div>
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column class="w-8"><span class="sr-only">{{ __('common.order') }}</span></flux:table.column>
-            <flux:table.column class="w-16">{{ __('common.icon') }}</flux:table.column>
-            <flux:table.column>{{ __('admin.icons.keywords') }}</flux:table.column>
-            <flux:table.column></flux:table.column>
-        </flux:table.columns>
+    @if ($this->iconRules->isEmpty())
+        <flux:callout icon="info" :heading="__('admin.icons.empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column class="w-8"><span class="sr-only">{{ __('common.order') }}</span></flux:table.column>
+                <flux:table.column class="w-16">{{ __('common.icon') }}</flux:table.column>
+                <flux:table.column>{{ __('admin.icons.keywords') }}</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows wire:sort="reorder">
-            @forelse ($this->iconRules as $rule)
-                <flux:table.row :key="$rule->id" wire:sort:item="{{ $rule->id }}">
-                    <flux:table.cell>
-                        <span wire:sort:handle class="flex cursor-grab items-center text-zinc-400 hover:text-zinc-600 active:cursor-grabbing dark:hover:text-zinc-200" title="{{ __('common.drag') }}">
-                            <flux:icon name="grip-vertical" class="size-5" />
-                        </span>
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        <span class="flex size-10 items-center justify-center rounded-lg bg-zinc-100 text-lg dark:bg-zinc-700" title="{{ $rule->icon }}">
-                            <i class="fa-solid fa-{{ $rule->icon }}" aria-hidden="true"></i>
-                        </span>
-                    </flux:table.cell>
-                    <flux:table.cell class="whitespace-normal">
-                        <div class="flex flex-wrap gap-1">
-                            @foreach ($rule->keywordList() as $keyword)
-                                <flux:badge size="sm" class="rounded-md!">{{ $keyword }}</flux:badge>
-                            @endforeach
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:dropdown>
-                            <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('admin.icons.actions')" />
-                            <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="edit({{ $rule->id }})">{{ __('common.edit') }}</flux:menu.item>
-                                @unless ($loop->first)
-                                    <flux:menu.item icon="arrow-up" wire:click="move({{ $rule->id }}, -1)">{{ __('common.move_up') }}</flux:menu.item>
-                                @endunless
-                                @unless ($loop->last)
-                                    <flux:menu.item icon="arrow-down" wire:click="move({{ $rule->id }}, 1)">{{ __('common.move_down') }}</flux:menu.item>
-                                @endunless
-                                <flux:modal.trigger :name="'delete-icon-'.$rule->id">
-                                    <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
-                                </flux:modal.trigger>
-                            </flux:menu>
-                        </flux:dropdown>
-
-                        <flux:modal :name="'delete-icon-'.$rule->id" class="min-w-[22rem] whitespace-normal">
-                            <div class="space-y-6 text-start">
-                                <div>
-                                    <flux:heading size="lg">{{ __('admin.icons.delete_heading') }}</flux:heading>
-                                    <flux:text class="mt-2">{{ __('admin.icons.delete_text') }}</flux:text>
-                                </div>
-                                <div class="flex gap-2">
-                                    <flux:spacer />
-                                    <flux:button variant="danger" icon="trash" wire:click="delete({{ $rule->id }})">{{ __('common.delete') }}</flux:button>
-                                </div>
+            <flux:table.rows wire:sort="reorder">
+                @foreach ($this->iconRules as $rule)
+                    <flux:table.row :key="$rule->id" wire:sort:item="{{ $rule->id }}">
+                        <flux:table.cell>
+                            <span wire:sort:handle class="flex cursor-grab items-center text-zinc-400 hover:text-zinc-600 active:cursor-grabbing dark:hover:text-zinc-200" title="{{ __('common.drag') }}">
+                                <flux:icon name="grip-vertical" class="size-5" />
+                            </span>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <span class="flex size-10 items-center justify-center rounded-lg bg-zinc-100 text-lg dark:bg-zinc-700" title="{{ $rule->icon }}">
+                                <i class="fa-solid fa-{{ $rule->icon }}" aria-hidden="true"></i>
+                            </span>
+                        </flux:table.cell>
+                        <flux:table.cell class="whitespace-normal">
+                            <div class="flex flex-wrap gap-1">
+                                @foreach ($rule->keywordList() as $keyword)
+                                    <flux:badge size="sm" class="rounded-md!">{{ $keyword }}</flux:badge>
+                                @endforeach
                             </div>
-                        </flux:modal>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="4" class="py-8 text-center">
-                        <flux:text>{{ __('admin.icons.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                        </flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:dropdown>
+                                <flux:button size="sm" icon="ellipsis-vertical" :aria-label="__('admin.icons.actions')" />
+                                <flux:menu>
+                                    <flux:menu.item icon="pencil" wire:click="edit({{ $rule->id }})">{{ __('common.edit') }}</flux:menu.item>
+                                    @unless ($loop->first)
+                                        <flux:menu.item icon="arrow-up" wire:click="move({{ $rule->id }}, -1)">{{ __('common.move_up') }}</flux:menu.item>
+                                    @endunless
+                                    @unless ($loop->last)
+                                        <flux:menu.item icon="arrow-down" wire:click="move({{ $rule->id }}, 1)">{{ __('common.move_down') }}</flux:menu.item>
+                                    @endunless
+                                    <flux:modal.trigger :name="'delete-icon-'.$rule->id">
+                                        <flux:menu.item icon="trash" variant="danger">{{ __('common.delete') }}</flux:menu.item>
+                                    </flux:modal.trigger>
+                                </flux:menu>
+                            </flux:dropdown>
+
+                            <flux:modal :name="'delete-icon-'.$rule->id" class="min-w-[22rem] whitespace-normal">
+                                <div class="space-y-6 text-start">
+                                    <div>
+                                        <flux:heading size="lg">{{ __('admin.icons.delete_heading') }}</flux:heading>
+                                        <flux:text class="mt-2">{{ __('admin.icons.delete_text') }}</flux:text>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <flux:spacer />
+                                        <flux:button variant="danger" icon="trash" wire:click="delete({{ $rule->id }})">{{ __('common.delete') }}</flux:button>
+                                    </div>
+                                </div>
+                            </flux:modal>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 
     <flux:modal name="icon-form" class="w-full md:w-[32rem]">
         <form wire:submit="save" class="space-y-6">

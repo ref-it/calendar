@@ -148,92 +148,90 @@ new #[TranslatedTitle('common.events')] class extends Component {
         </flux:select>
     </div>
 
-    <flux:table :paginate="$this->events">
-        <flux:table.columns>
-            <x-sort-column column="date" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.date') }}</x-sort-column>
-            <x-sort-column column="title" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.event_title') }}</x-sort-column>
-            <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
-            <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
-            <flux:table.column>{{ __('common.tags') }}</flux:table.column>
-            <flux:table.column>{{ __('common.bar') }}</flux:table.column>
-            <flux:table.column />
-        </flux:table.columns>
+    @if ($this->events->total() === 0)
+        <flux:callout icon="info" :heading="__('admin.events.empty')" />
+    @else
+        <flux:table :paginate="$this->events">
+            <flux:table.columns>
+                <x-sort-column column="date" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.date') }}</x-sort-column>
+                <x-sort-column column="title" :sort-by="$sortBy" :direction="$sortDirection">{{ __('admin.events.event_title') }}</x-sort-column>
+                <x-sort-column column="group" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.group') }}</x-sort-column>
+                <x-sort-column column="location" :sort-by="$sortBy" :direction="$sortDirection">{{ __('common.location') }}</x-sort-column>
+                <flux:table.column>{{ __('common.tags') }}</flux:table.column>
+                <flux:table.column>{{ __('common.bar') }}</flux:table.column>
+                <flux:table.column />
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->events as $event)
-                <flux:table.row :key="$event->id">
-                    <flux:table.cell class="tabular-nums">
-                        {{ $event->starts_at->isoFormat(__('formats.weekday_numeric')) }}
-                        <div class="text-xs text-zinc-500">
-                            {{ $event->all_day ? __('common.all_day') : $event->starts_at->format('H:i').($event->ends_at ? '–'.$event->ends_at->format('H:i') : '') }}
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('admin.events.edit', $event) }}" wire:navigate @class(['max-w-80 truncate font-medium text-zinc-800 hover:underline dark:text-white', 'line-through' => $event->isCancelled()]) title="{{ $event->title }}">{{ $event->title }}</a>
-                            @if ($event->isCancelled())
-                                <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
-                            @endif
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        <div class="flex items-center gap-2">
-                            <span class="size-2.5 rounded-full" style="background-color: {{ $event->group->color }}"></span>
-                            {{ $event->group->name }}
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        @if ($event->location)
-                            <div class="flex items-center gap-1">
-                                <flux:icon.map-pin variant="micro" class="text-green-600" />
-                                {{ $event->location->name }}
+            <flux:table.rows>
+                @foreach ($this->events as $event)
+                    <flux:table.row :key="$event->id">
+                        <flux:table.cell class="tabular-nums">
+                            {{ $event->starts_at->isoFormat(__('formats.weekday_numeric')) }}
+                            <div class="text-xs text-zinc-500">
+                                {{ $event->all_day ? __('common.all_day') : $event->starts_at->format('H:i').($event->ends_at ? '–'.$event->ends_at->format('H:i') : '') }}
                             </div>
-                        @elseif ($event->location_raw)
-                            <div class="flex max-w-64 items-center gap-1 text-zinc-500" title="{{ __('admin.events.unmatched') }}">
-                                <flux:icon.circle-question-mark variant="micro" class="shrink-0 text-amber-500" />
-                                <span class="truncate">{{ $event->location_raw }}</span>
-                            </div>
-                        @else
-                            <flux:text>—</flux:text>
-                        @endif
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        <div class="flex flex-wrap gap-1">
-                            @foreach ($event->tags as $tag)
-                                <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('admin.events.hidden_tag')">{{ $tag->name }}</flux:badge>
-                            @endforeach
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell>
-                        <div class="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
-                            @foreach ([
-                                ['beer', $event->happy_hours_count, trans_choice('admin.events.happy_hour_count', $event->happy_hours_count)],
-                                ['martini', $event->menus_count, trans_choice('admin.events.menu_count', $event->menus_count)],
-                                ['bell', (int) $event->last_round, __('admin.events.last_round')],
-                                ['door-closed', (int) $event->closing, __('admin.events.closing')],
-                            ] as [$icon, $count, $label])
-                                @if ($count)
-                                    <span class="flex items-center gap-1 tabular-nums" role="img" aria-label="{{ $label }}" title="{{ $label }}">
-                                        <flux:icon :icon="$icon" variant="micro" />
-                                        @if ($count > 1)
-                                            {{ $count }}
-                                        @endif
-                                    </span>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('admin.events.edit', $event) }}" wire:navigate @class(['max-w-80 truncate font-medium text-zinc-800 hover:underline dark:text-white', 'line-through' => $event->isCancelled()]) title="{{ $event->title }}">{{ $event->title }}</a>
+                                @if ($event->isCancelled())
+                                    <flux:badge color="red" size="sm">{{ __('common.cancelled') }}</flux:badge>
                                 @endif
-                            @endforeach
-                        </div>
-                    </flux:table.cell>
-                    <flux:table.cell align="end">
-                        <flux:button size="sm" variant="ghost" icon="pencil" :href="route('admin.events.edit', $event)" wire:navigate :aria-label="__('admin.events.edit', ['title' => $event->title])" />
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="7" class="py-8 text-center">
-                        <flux:text>{{ __('admin.events.empty') }}</flux:text>
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex items-center gap-2">
+                                <span class="size-2.5 rounded-full" style="background-color: {{ $event->group->color }}"></span>
+                                {{ $event->group->name }}
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            @if ($event->location)
+                                <div class="flex items-center gap-1">
+                                    <flux:icon.map-pin variant="micro" class="text-green-600" />
+                                    {{ $event->location->name }}
+                                </div>
+                            @elseif ($event->location_raw)
+                                <div class="flex max-w-64 items-center gap-1 text-zinc-500" title="{{ __('admin.events.unmatched') }}">
+                                    <flux:icon.circle-question-mark variant="micro" class="shrink-0 text-amber-500" />
+                                    <span class="truncate">{{ $event->location_raw }}</span>
+                                </div>
+                            @else
+                                <flux:text>—</flux:text>
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex flex-wrap gap-1">
+                                @foreach ($event->tags as $tag)
+                                    <flux:badge size="sm" @class(['opacity-50 line-through' => ! $tag->is_visible]) :title="$tag->is_visible ? null : __('admin.events.hidden_tag')">{{ $tag->name }}</flux:badge>
+                                @endforeach
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
+                                @foreach ([
+                                    ['beer', $event->happy_hours_count, trans_choice('admin.events.happy_hour_count', $event->happy_hours_count)],
+                                    ['martini', $event->menus_count, trans_choice('admin.events.menu_count', $event->menus_count)],
+                                    ['bell', (int) $event->last_round, __('admin.events.last_round')],
+                                    ['door-closed', (int) $event->closing, __('admin.events.closing')],
+                                ] as [$icon, $count, $label])
+                                    @if ($count)
+                                        <span class="flex items-center gap-1 tabular-nums" role="img" aria-label="{{ $label }}" title="{{ $label }}">
+                                            <flux:icon :icon="$icon" variant="micro" />
+                                            @if ($count > 1)
+                                                {{ $count }}
+                                            @endif
+                                        </span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell align="end">
+                            <flux:button size="sm" variant="ghost" icon="pencil" :href="route('admin.events.edit', $event)" wire:navigate :aria-label="__('admin.events.edit', ['title' => $event->title])" />
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    @endif
 </div>
