@@ -12,7 +12,7 @@ Kalenderanzeige für Gruppen auf Basis von Laravel, Livewire, Flux UI und FullCa
 - **Einbettung** per `<iframe>` mit Code-Generator im Backend.
 - **Newsletter** mit den Veranstaltungen der nächsten Woche, Anmeldung mit Bestätigung per E-Mail.
 - **Monitore**: Bildschirme mit wechselnden Folien für Veranstaltungen, Wetter, Mensa-Speisepläne, Bilder und Videos sowie amtliche Warnungen.
-- **Deutsch und Englisch**: Die Sprache richtet sich nach dem Browser und lässt sich umschalten. Die Texte stehen in `lang/`.
+- **Deutsch und Englisch**: Die Sprache richtet sich nach dem Browser. Die Texte stehen in `lang/`.
 - **Admin-Backend** mit Anmeldung ausschließlich per OpenID Connect.
 
 ## Einrichtung

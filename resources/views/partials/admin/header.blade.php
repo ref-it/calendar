@@ -18,8 +18,6 @@
     </div>
 
     <div class="ms-auto flex items-center gap-x-4">
-        @include('partials.locale-menu')
-
         {{-- Info-Menü mit den rechtlichen Seiten, wie im öffentlichen Bereich --}}
         @if (\App\Models\LegalText::menu())
             <flux:dropdown position="bottom" align="end">

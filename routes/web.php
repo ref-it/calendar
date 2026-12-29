@@ -5,14 +5,12 @@ use App\Http\Controllers\EventFeedController;
 use App\Http\Controllers\EventPageController;
 use App\Http\Controllers\IcalController;
 use App\Http\Controllers\LegalPageController;
-use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\ProfilePageController;
 use App\Http\Middleware\EnsureNewsletterEnabled;
 use App\Models\LegalText;
 use App\Support\Csp\EmbedPolicy;
-use App\Support\Locale;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Spatie\Csp\AddCspHeaders;
@@ -46,7 +44,6 @@ Route::middleware('throttle:30,1')->group(function () {
         ->withoutMiddleware(PreventRequestForgery::class)
         ->name('newsletter.unsubscribe');
 });
-Route::get('language/{locale}', LocaleController::class)->whereIn('locale', array_keys(Locale::NAMES))->name('locale');
 Route::get('{legal}', LegalPageController::class)
     ->whereIn('legal', LegalText::TYPES)
     ->name('legal');

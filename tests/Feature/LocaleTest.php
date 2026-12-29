@@ -3,7 +3,6 @@
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\LegalText;
-use App\Support\Locale;
 use Livewire\Livewire;
 
 test('the language follows the browser', function (string $header, string $locale, string $text) {
@@ -16,15 +15,6 @@ test('the language follows the browser', function (string $header, string $local
     'andere mit Englisch' => ['fr-FR,fr;q=0.9,en;q=0.8', 'en', 'Groups'],
     'unbekannt' => ['fr', 'de', 'Gruppen'],
 ]);
-
-test('the chosen language is kept', function () {
-    $this->from('/locations?a=1')->get('/language/en')->assertRedirect('/locations?a=1')->assertCookie(Locale::COOKIE, 'en');
-    $this->withCookie(Locale::COOKIE, 'en')->get('/groups')->assertSee('Groups');
-    $this->withCookie(Locale::COOKIE, 'xx')->get('/groups')->assertSee('Gruppen');
-
-    $this->get('/language/fr')->assertNotFound();
-    $this->from('https://example.org/evil')->get('/language/en')->assertRedirect(route('home'));
-});
 
 test('embeds use the language of the link, not of the browser', function () {
     $this->get('/embed', ['Accept-Language' => 'en'])->assertSee('lang="de"', false)->assertSee('Weitere Veranstaltungen');

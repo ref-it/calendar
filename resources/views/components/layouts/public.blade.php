@@ -33,8 +33,6 @@
                         <flux:sidebar.item icon="scale" :href="$link['url']" :current="url()->current() === $link['url']">{{ $link['label'] }}</flux:sidebar.item>
                     @endforeach
                 @endif
-
-                @include('partials.locale-switch')
             </flux:sidebar.nav>
         </flux:sidebar>
 
@@ -67,7 +65,6 @@
                                 </flux:navmenu>
                             </flux:dropdown>
                         @endif
-                        @include('partials.locale-menu')
                         <flux:button :href="route('dashboard')" icon="settings" variant="ghost" :tooltip="__('common.admin')" :aria-label="__('common.admin')" />
                     </div>
                 </div>

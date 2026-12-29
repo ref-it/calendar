@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sprache der Seite: die gewählte (Cookie), sonst die des Browsers. Einbettungen
- * richten sich nach dem Parameter lang, weil sie zur umgebenden Website passen sollen.
+ * Sprache der Seite ist die des Browsers. Einbettungen richten sich nach dem
+ * Parameter lang, weil sie zur umgebenden Website passen sollen.
  */
 class SetLocale
 {
@@ -29,10 +29,6 @@ class SetLocale
             return is_string($lang) && Locale::isSupported($lang) ? $lang : Locale::DEFAULT;
         }
 
-        $chosen = $request->cookie(Locale::COOKIE);
-
-        return is_string($chosen) && Locale::isSupported($chosen)
-            ? $chosen
-            : (string) $request->getPreferredLanguage(array_keys(Locale::NAMES));
+        return (string) $request->getPreferredLanguage(array_keys(Locale::NAMES));
     }
 }
